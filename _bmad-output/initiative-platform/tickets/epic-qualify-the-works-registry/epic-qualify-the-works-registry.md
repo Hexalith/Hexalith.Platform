@@ -15,7 +15,7 @@ status: in-progress
 
 ## Description
 
-**Next offline build · [13.24 · Enforce create-only Works releases with artifact reuse](tickets/story-enforce-create-only-works-releases-with-artifact-reuse.md).** The [reconciled board](#board-reconciliation) puts 13.19–13.23 in review. [13.18 · Package eligibility](#reassess-1318) remains blocked. [13.13 · Readiness](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) waits for an explicit resolution. See the [policy decisions](#release-dependency), [work order](#caller-work-order) and [developer prompt](#next-development-prompt).
+**Next offline story · [13.28 · Stop Works delivery and release even on controller fallback](tickets/story-stop-works-delivery-and-release-even-on-controller-fallback.md).** The [13.24–13.27 offline results](epic-qualify-the-works-registry-result.md) are in review. Only the [CiCd 3B follow-ups](#cicd-offline-follow-ups) are approved for planning. [13.18 · Package eligibility](#reassess-1318) remains blocked and [13.13 · Readiness](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) remains independently held. See the [work order](#caller-work-order) and [developer prompt](#next-development-prompt).
 
 ## Outcome
 
@@ -106,6 +106,9 @@ Verify the bundle digest, prerequisite, commit, tree and [eight guard hashes](..
 
 - Decision: 2026-12-25. The user approved the four offline stories 13.24–13.27 and their verification checks. Keep the planning changes uncommitted. No implementation has started. This approval supplies none of the protected owner decisions.
 
+- Decision: 2026-12-25. The user approved the three CiCd 3B offline stories 13.28–13.30 and their verification criteria only. Use the unsigned 13.27 packet to check controller fallback first because a renderer change cannot protect an old controller. Bind the complete render to those stops before comparing package evidence. The comparison informs the existing 13.18 review. No prior story, receipt, requirement or invariant changes. No story was dropped.
+- Decision: 2026-12-25. Keep Works 1B, Builds 2B and CiCd 3B WITHHELD. This approval starts no implementation and grants no operational authority. Preserve the separate 13.13–13.17 holds, 13.1 open, 13.2 HOLD, Step 5b NO-GO and every release and runtime restriction.
+
 ## Caller work order
 
 All rows bind INV-1–INV-4. The completed offline builds remain in review. They supply evidence to [13.1 · Development caller](tickets/story-authorize-a-development-ui-caller-across-works-restarts.md), whose plan and acceptance criteria remain unchanged. Review satisfies ordinary board dependencies only. The original caller, deployment and joint acceptance sequence still governs live work.
@@ -130,6 +133,9 @@ All rows bind INV-1–INV-4. The completed offline builds remain in review. They
 | [13.25 · Align the five Works packages with verified dependencies](tickets/story-align-the-five-works-packages-with-verified-dependencies.md) | Works | 13.22, 13.24 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 | [13.26 · Render manual Works qualification on main with parity held](tickets/story-render-manual-works-qualification-on-main-with-parity-held.md) | CiCd | 13.21, 13.25 | E13-REQ-01, E13-REQ-06 |
 | [13.27 · Prepare the three Works package policy records](tickets/story-prepare-the-three-works-package-policy-records.md) | Platform · unsigned requests | 13.24, 13.25, 13.26 | E13-REQ-01, E13-REQ-06 |
+| [13.28 · Stop Works delivery and release even on controller fallback](tickets/story-stop-works-delivery-and-release-even-on-controller-fallback.md) | CiCd | 13.27 | E13-REQ-01, E13-REQ-06 |
+| [13.29 · Verify the complete held Works delivery on the new baseline](tickets/story-verify-the-complete-held-works-delivery-on-the-new-baseline.md) | CiCd | 13.28 | E13-REQ-01, E13-REQ-06 |
+| [13.30 · Reject stale Works package evidence before owner review](tickets/story-reject-stale-works-package-evidence-before-owner-review.md) | CiCd · advisory comparison | 13.29 | E13-REQ-01, E13-REQ-06 |
 | [13.18 · Qualify Works package inputs independently of the race](tickets/story-qualify-works-package-inputs-independently-of-the-race.md) | Works, CiCd, Builds | 13.11, 13.27 + protected decisions | E13-REQ-01, E13-REQ-06 |
 | [13.13 · Check Registry readiness and redact evidence automatically](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) | Platform | 13.12, 13.18, 13.21, 13.22, 13.23, 13.27 + explicit resolution | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 | [13.14 · Release the approved owner inputs in dependency order](tickets/story-release-the-approved-owner-inputs-in-dependency-order.md) | EventStore, Builds, Works and CiCd | 13.13 | E13-REQ-01, E13-REQ-06 |
@@ -137,7 +143,8 @@ All rows bind INV-1–INV-4. The completed offline builds remain in review. They
 | [13.16 · Qualify the isolated Development infrastructure](tickets/story-qualify-the-isolated-development-infrastructure.md) | Platform | 13.15 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 | [13.17 · Witness the protected two-start caller matrix](tickets/story-witness-the-protected-two-start-caller-matrix.md) | Platform | 13.16 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 
-- **Offline engineering · 13.24 → 13.25 → 13.26 → 13.27.** Work in order. Each successor consumes the preceding evidence. See [implementation inputs](#implementation-inputs). All three owners may review the same final selection in parallel.
+- **Offline results · 13.24 → 13.25 → 13.26 → 13.27.** Preserve the [original inputs](#implementation-inputs), [final delivery comparison](review/13-26-final.md) and [unsigned packet](review/requests/proposal.json) as historical evidence.
+- **CiCd 3B only · 13.28 → 13.29 → 13.30.** Follow the [offline scope](#cicd-offline-follow-ups) in order. The handoff identifies evidence gaps. It cannot change a protected disposition or remove a hold.
 - **Policy and readiness · 13.18 → 13.13.** [Reassess the existing hold](#reassess-1318) after the owner decisions. Keep readiness on hold until explicit resolution.
 - **Explicit authorization · 13.14–13.16.** Owner releases and final source qualification precede the separately authorized component rehearsal. Clear a ticket’s board hold only after checking its specific authorization. A status change grants no operational authority. No human caller, selected run realm or Works writer in this phase.
 - **Protected live qualification · 13.17.** Require the [approval records](../../../../docs/implementation/story-13-1-approval-templates.md), complete [readiness checks](../../../../docs/implementation/story-13-1-readiness.md) and fresh human login on each start. The review owner checks both reports against the original matrix and confirms independent cleanup before considering completion. No automatic progression to 13.2, Step 5b or the race.
@@ -211,10 +218,27 @@ For the **historical controls**, the 13.21 adapter expects uncommitted changes o
 
 For 13.24–13.27 apply the [verification conventions](#verification-conventions) with these inputs. Use `run-with-temp`, direct-only local sources, offline caches and inert decisions, transports and sinks. Preserve useful sanitized evidence outside scratch. Show exact source deltas and refusals. Keep edits unstaged and uncommitted. No new framework, production trust, remote access, services, listeners, shipping pin or active workflow changes, pushes, PRs, delivery, publication, dispatch, live work, parity, race or recovery XML. All offline findings remain `qualifying=false` and `publication=withheld`.
 
+## CiCd offline follow-ups
+
+**25 December 2026 · Planning and verification criteria only.** Use these exact local Git objects for the new comparison. Keep the [13.26 historical fixture](review/13-26-final.md) and [13.27 proposed selection](review/requests/proposal.json) intact. Neither a cached ref nor a scratch tree establishes hosted acceptance.
+
+| Input | Commit | Tree |
+| --- | --- | --- |
+| Works delivery | `5e4a19748d4769f7cae10955adf38a780908adf3` | `a15c6bbe1cd65b8044121c3387e952a7b2136af3` |
+| CiCd delivery source | `70f79dd2e33f88eff201333cef294a8257030549` | `2eeec65e8d75e71b48a824cdd3c880d7ecc4e80f` |
+| Builds v6.24.0 | `6c46e86d4660713d3091757a8eeaebfdf6d234c4` | `d23e68b3d8279c7656c3dc904edf8c747aa06401` |
+
+- **Delivery.** Works changed its configuration, CI, release caller and Builds gitlink from `e509ba06`. It retains the Platform test reference and separate published Builds tool v6.23.2. Automatic parity remains. Six positions select v6.24.0. Package preparation is absent. The [pinned bootstrap](../../../../../cicd/.github/workflows/deliver.yml#L220) at `03d130f82366dec8ed70a21a14177ae55ea09ca1` predates the stop. Treat this delivery as an unsafe rollback target.
+- **Comparison.** Start from the [final 15-file CiCd inventory](review/13-26-final.md#exact-evidence-and-commands), reviewed source tree `175bc427ac0671684f541d44f88b4e095add0593`. Preserve the later runtime, coordinator and Platform candidate checks. Apply only verified deltas in private copies. Compare shared CI, both preparations, configuration, perimeter and product gitlink, reusable release and publish action. A detached v6.24.0 render fills all seven positions. Its five-file tree is `aea43132a1c74b133933e6288f05e30fad422b73` and its bundle with perimeter is `fb601746034d0e473cc7e1acae3cc0aba5482f5f`. Both remain nonqualifying.
+- **Enforcement.** The tag fails four competing-draft cases and one replacement-CI case. The fixes at `53a5c9881adb6958b38c109dd7ff45f95f248aab` are outside the tag. Keep the observed tag and later source distinct. Require evidence of enforcement, trusted check identities and protected single-use transfer before considering any transition. Keep the nightly aggregate failed for held Works pending owner policy.
+- **Owner review.** Preserve the [recorded decisions](.memlog.md). Works must identify an applicable five-package policy before parity. Builds 2B remains conditional on that scope. CiCd must bind immutable renderer and delivery revisions and trees, the protected controller and bootstrap, seven enforcing pins, environment, evidence route, operator and rollback owner. Require a separately verified safe rollback target. Recompute the common scope for all three owners after any binding changes. The [13.18 worksheet](review/story-13-18-reassessment.md) remains unsigned.
+
+Apply the [verification conventions](#verification-conventions) to these inputs. Use only direct local objects, offline caches and inert observations in disposable copies under `run-with-temp`. Keep sanitized evidence outside scratch. Stop on missing or conflicting inputs. No remote access, active workflow or shipping pin edits, delivery, deployment, release, publication, workflow dispatch, live tests, parity, writer, race or recovery XML. Keep `qualifying=false`, `publication=withheld` and `allowedActions=[]`.
+
 ## Next development prompt
 
-Run in a fresh Platform chat when starting the first implementation story.
+Use only after a separate implementation start in a fresh Platform chat.
 
 ```text
-$bmad-agent-dev 13.24 — Enforce create-only Works releases with artifact reuse. Work from Platform on this story only, high review, offline. Read Epic 13’s release dependency and implementation inputs, the 13.19–13.21 results and the 13.18 decision. Use an isolated Builds successor from 456508ed108cca32a0ddbae7db6504897e6b1447 after verifying the 12 canonical files. Reuse the resolver, staging, release adapters and tests. Fix the deferred defects. Prove one build and byte-identical handoff through a recording publisher. Reject every draft resume. Use run-with-temp, direct-only local inputs and inert authority. No commits, remote access, active workflow or pin changes, delivery, publication, dispatch, services, parity, race or recovery XML. Report exact inputs, tests, refusals and remaining gates. Leave 13.18 blocked, 13.13 waiting, 13.1 open, 13.2 held and Step 5b NO-GO. Stop after 13.24.
+$bmad-agent-dev 13.28 — Stop Works delivery and release even on controller fallback. Work from Platform on this story only, high review, offline. Read Epic 13’s CiCd offline follow-ups, the final 13.26 comparison and the unsigned 13.27 packet. Rehearse the controller and bootstrap stops in isolated CiCd copies with inert transports. Preserve every hold, the failed nightly aggregate for held Works and independent Builds eligibility. No remote access, active changes, commits, delivery, release, deployment, publication, dispatch, live tests, parity, race or recovery XML. Report exact inputs, refusal evidence and remaining protected bindings. Stop after 13.28.
 ```

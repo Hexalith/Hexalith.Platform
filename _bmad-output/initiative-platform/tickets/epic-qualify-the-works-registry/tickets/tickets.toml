@@ -284,6 +284,51 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 28
+type = "story"
+title = "Stop Works delivery and release even on controller fallback"
+description = "CiCd uses the unsigned 13.27 packet to replay the 13.26 stops on delivery 70f79dd2 and its pinned bootstrap in isolation. The renderer review receives the controller, bootstrap and rollback checks, including independent central nightly refusal."
+verify = "Force failed validation, historical repair, in-flight work, a ready draft and unsafe rollback. Verify no Works grant, write, ref advance, dispatch or publication, a failed aggregate for held Works, and independent Builds eligibility."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/13-26-final.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/requests/cicd-release-request.json", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/story-13-18-reassessment.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/requests/proposal.json", "docs/implementation/story-13-18-release-approval-request.md", "docs/works-host-parity.md"]
+references = ["architecture — Platform AD-6 and AD-14", "evidence — _bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/13-26-final.md", "review — _bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/story-13-18-reassessment.md"]
+after = [27]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 29
+type = "story"
+title = "Verify the complete held Works delivery on the new baseline"
+description = "CiCd binds the controller checks to a scratch render against Works 5e4a1974 and Builds v6.24.0, keeping the old comparison separate. The handoff review receives the full file and pin inventory and the tested trigger matrix."
+verify = "Compare six observed pins and missing package preparation with all seven proposed pins across 128 combinations and eight legacy subsets. Of 25 cases, only the default and explicit package selections on manual main may start the package job. Require ordinary blocking CI, both SDK guards, no parity or direct release and no acceptance of non-enforcing pins."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/13-26-final.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/requests/cicd-release-request.json", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/story-13-18-reassessment.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/requests/proposal.json", "docs/implementation/story-13-18-release-approval-request.md", "docs/works-host-parity.md"]
+references = ["architecture — Platform AD-6 and AD-14", "evidence — _bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/13-26-final.md", "review — _bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/story-13-18-reassessment.md"]
+after = [28]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 30
+type = "story"
+title = "Reject stale Works package evidence before owner review"
+description = "CiCd joins the new render to the actual preparation and release interfaces with inert records. Platform receives an unsigned advisory delivery comparison and missing bindings against 13.27 for the existing blocked 13.18 review."
+verify = "Refuse the unchanged v6.24.0 path, missing action, mixed selection, obsolete packet, superseded attempt and any repacked, substituted or twice-consumed archive. Check that the release and parity holds stand, name each missing owner input and grant no action."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/13-26-final.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/requests/cicd-release-request.json", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/story-13-18-reassessment.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/requests/proposal.json", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/requests/gaps.json", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/13-25-final.md", "docs/implementation/story-13-18-release-approval-request.md", "docs/works-host-parity.md"]
+references = ["architecture — Platform AD-6 and AD-14", "evidence — _bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/13-26-final.md", "review — _bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/review/story-13-18-reassessment.md"]
+after = [29]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
 id = 18
 type = "story"
 title = "Qualify Works package inputs independently of the race"
