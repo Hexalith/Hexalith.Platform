@@ -34,6 +34,7 @@ public sealed partial class StagingRealmManagement : IDisposable
     /// <summary>Human creation input only. Contains no manager, applications, credentials or grants.</summary>
     public static JsonElement ClosedSeed(Uri issuer)
     {
+        ArgumentNullException.ThrowIfNull(issuer);
         PlatformStagingRealm.RequireIssuer(issuer);
         return JsonSerializer.SerializeToElement(new
         {
@@ -92,8 +93,11 @@ public sealed partial class StagingRealmManagement : IDisposable
     }
 
     /// <summary>Exchange the custodian's job credential only on the approved private TLS path.</summary>
-    public static Task<StagingRealmManagement> ConnectAsync(StagingRealmTarget target, string secret, CancellationToken token) =>
-        ConnectAsync(target, secret, new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false }, token);
+    public static Task<StagingRealmManagement> ConnectAsync(StagingRealmTarget target, string secret, CancellationToken token)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return ConnectAsync(target, secret, new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false }, token);
+    }
 
     internal static async Task<StagingRealmManagement> ConnectAsync(StagingRealmTarget target, string secret,
         HttpMessageHandler handler, CancellationToken token)
@@ -146,6 +150,8 @@ public sealed partial class StagingRealmManagement : IDisposable
         Func<StagingRealmReadback, CancellationToken, Task<StagingRealmPermit>> authorize, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(approved);
+        ArgumentNullException.ThrowIfNull(authorize);
         Require(approved.Target == _target && approved.Method is not null);
         // A failed session remains read-only. Reconciliation needs a fresh grant.
         Require(Interlocked.Exchange(ref _writing, 1) == 0);

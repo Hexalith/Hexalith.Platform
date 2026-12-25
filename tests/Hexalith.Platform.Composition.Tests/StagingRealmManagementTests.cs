@@ -167,6 +167,30 @@ public sealed class StagingRealmManagementTests
     }
 
     [Fact]
+    public async Task MissingInputsAreRejectedBeforeAnyRequest()
+    {
+        var token = TestContext.Current.CancellationToken;
+        Should.Throw<ArgumentNullException>(() => StagingRealmManagement.ClosedSeed(null!)).ParamName.ShouldBe("issuer");
+        (await Should.ThrowAsync<ArgumentNullException>(async () =>
+            await StagingRealmManagement.ConnectAsync(null!, "unused", token))).ParamName.ShouldBe("target");
+
+        using var server = new SeedServer();
+        using var session = await server.ConnectAsync(token);
+        var release = PlatformStagingRealmTests.Publication();
+        var attempt = Attempt(release);
+        var plan = PlatformStagingRealm.Prepare(release, [PlatformLocalRealmTests.PreviewDeclarations()[0]], new(Issuer),
+            PlatformStagingRealmTests.Tenant, PlatformStagingRealmTests.Callback);
+        var intent = await session.InspectAsync(plan, token);
+        int requests = server.Requests.Count;
+        (await Should.ThrowAsync<ArgumentNullException>(() => session.ApplyNextAsync(plan, null!, attempt.Reference,
+            Operations, (_, _) => throw new InvalidOperationException(), token))).ParamName.ShouldBe("approved");
+        (await Should.ThrowAsync<ArgumentNullException>(() => session.ApplyNextAsync(plan, intent, attempt.Reference,
+            Operations, null!, token))).ParamName.ShouldBe("authorize");
+        server.Requests.Count.ShouldBe(requests);
+        server.Writes.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task ServerOrderingAndManagerRotationPreserveTheSettingsReceipt()
     {
         using var server = new SeedServer();
