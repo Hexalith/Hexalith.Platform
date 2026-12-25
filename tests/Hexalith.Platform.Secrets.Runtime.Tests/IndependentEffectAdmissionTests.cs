@@ -31,7 +31,16 @@ public sealed class IndependentEffectAdmissionTests
             fixture.RecordingSource.RegisterAsync(Arg.Any<TrustedEnvelopeReplayIntent>(),Arg.Any<DateTimeOffset>(),Arg.Any<TimeSpan>(),Arg.Any<CancellationToken>()).Returns(async call=>
             { admitted.TrySetResult();await finish.Task;return (TrustedEnvelopeReplayReceipt?)new TrustedEnvelopeReplayReceipt(call.ArgAt<TrustedEnvelopeReplayIntent>(0),DateTimeOffset.UtcNow,DateTimeOffset.UtcNow.AddDays(7),1,"actual-isolated-native-receipt"); });
             var task=fixture.Client().InvokeAsync<JsonElement>(custom?"fixture-owner-effect":"replay-register-exact",Payload(custom),TestContext.Current.CancellationToken);
-            await admitted.Task.WaitAsync(TimeSpan.FromSeconds(5),TestContext.Current.CancellationToken);fixture.RevokeCaller();finish.SetResult();await task;
+            try
+            {
+                await admitted.Task.WaitAsync(TimeSpan.FromSeconds(5),TestContext.Current.CancellationToken);
+                fixture.RevokeCaller();
+            }
+            finally
+            {
+                finish.TrySetResult();
+                await task;
+            }
             fixture.Restart();_=await fixture.Client().InvokeAsync<JsonElement>(custom?"fixture-owner-effect":"replay-register-exact",Payload(custom),TestContext.Current.CancellationToken);
             if(custom) handler.Effects.ShouldBe(1);else await fixture.RecordingSource.Received(1).RegisterAsync(Arg.Any<TrustedEnvelopeReplayIntent>(),Arg.Any<DateTimeOffset>(),Arg.Any<TimeSpan>(),Arg.Any<CancellationToken>());
         }

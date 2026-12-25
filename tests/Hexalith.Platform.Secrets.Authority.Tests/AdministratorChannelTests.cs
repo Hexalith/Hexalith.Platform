@@ -187,13 +187,16 @@ public sealed class AdministratorChannelTests
         using var mount = new StalledMount(stallOpen: true, expectedWorkers: 1);
         var reader = new AdministratorChannelTokenReader(mount.Open, TimeSpan.FromSeconds(15));
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        await using var server = await AuthorityHttpFixture.StartWithCancellation(seeded: false, reader, cancellation.Token);
+        // A shared signal can let Kestrel return a response before HttpClient sees cancellation.
+        using var requestAborted = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await using var server = await AuthorityHttpFixture.StartWithCancellation(seeded: false, reader, requestAborted.Token);
         Task<HttpResponseMessage> pending = Send(server, "admin/operations", server.AdministratorToken, token: cancellation.Token, operationId: "cancelled-operation");
         try
         {
             await mount.AllEntered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
             cancellation.Cancel();
             await Should.ThrowAsync<OperationCanceledException>(async () => await pending.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
+            requestAborted.Cancel();
         }
         finally { mount.Release.Set(); }
         await mount.AllClosed.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
@@ -248,7 +251,9 @@ public sealed class AdministratorChannelTests
             return new MemoryStream(Encoding.UTF8.GetBytes("offline-administrator-channel"));
         }, TimeSpan.FromSeconds(cancel ? 15 : 1), () => faultObserved.TrySetResult());
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        await using var server = await AuthorityHttpFixture.StartWithCancellation(seeded: false, reader, cancellation.Token);
+        // A shared signal can let Kestrel return a response before HttpClient sees cancellation.
+        using var requestAborted = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        await using var server = await AuthorityHttpFixture.StartWithCancellation(seeded: false, reader, requestAborted.Token);
         Task<HttpResponseMessage> pending = Send(server, "admin/operations", server.AdministratorToken,
             token: cancel ? cancellation.Token : null, operationId: "late-refused-operation");
         try
@@ -258,6 +263,7 @@ public sealed class AdministratorChannelTests
             {
                 cancellation.Cancel();
                 await Should.ThrowAsync<OperationCanceledException>(async () => await pending.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken));
+                requestAborted.Cancel();
             }
             else
             {
@@ -310,11 +316,12 @@ public sealed class AdministratorChannelTests
         internal readonly TaskCompletionSource AllEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly TaskCompletionSource AllClosed = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int _entered;
+        private int _waiting;
         private int _closed;
         internal int Entered => Volatile.Read(ref _entered);
         internal Stream Open(string path)
         {
-            if (Interlocked.Increment(ref _entered) == expectedWorkers) { AllEntered.TrySetResult(); }
+            Interlocked.Increment(ref _entered);
             if (stallOpen) { Wait(); }
             return new HeldStream(this);
         }
@@ -323,7 +330,12 @@ public sealed class AdministratorChannelTests
         private void Closed()
         { if (Interlocked.Increment(ref _closed) == expectedWorkers) { AllClosed.TrySetResult(); } }
         private void Wait()
-        { if (!Release.Wait(TimeSpan.FromSeconds(20))) { throw new IOException("Fixture mount did not release."); } }
+        {
+            // Signal only at the selected blocking operation. Cancellation between
+            // Open and Read can otherwise let a worker exit before it stalls.
+            if (Interlocked.Increment(ref _waiting) == expectedWorkers) { AllEntered.TrySetResult(); }
+            if (!Release.Wait(TimeSpan.FromSeconds(20))) { throw new IOException("Fixture mount did not release."); }
+        }
         private sealed class HeldStream(StalledMount owner) : MemoryStream(Encoding.UTF8.GetBytes("offline-administrator-channel"))
         {
             public override int Read(Span<byte> buffer)
