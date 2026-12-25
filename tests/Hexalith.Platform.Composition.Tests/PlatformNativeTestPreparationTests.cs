@@ -16,6 +16,40 @@ using Shouldly;
 /// <summary>Exercises native owner source/refusal checks and controlled readiness transport without live runtime qualification.</summary>
 public sealed class PlatformNativeTestPreparationTests
 {
+    /// <summary>The native test operator can only provision during startup and has no tenant or gateway grants.</summary>
+    [Fact]
+    public void MemoriesProvisioningIsLimitedToTheOwningTestRun()
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        using var workspace = new PreparationWorkspace(now.AddMinutes(2));
+        CompositionRunPlan plan = workspace.Plan;
+        CompositionTokenRequest identity = PlatformMemoriesTestProvisioning.Identity(plan, TimeSpan.FromMinutes(2));
+        identity.Tenants.ShouldBeEmpty();
+        identity.Domains.ShouldBeEmpty();
+        identity.Permissions.ShouldBeEmpty();
+        identity.GlobalAdministrator.ShouldBeFalse();
+        identity.Subject.ShouldNotBe("g4-native-tests");
+        identity.Subject.ShouldNotBe(PlatformMemoriesTestProvisioning.Identity(plan with { RunId = CompositionRunPlanFactory.NewRunId() }, identity.Lifetime).Subject);
+        Should.Throw<InvalidOperationException>(() => PlatformMemoriesTestProvisioning.WriteComponent(plan with { SelectedTest = null }, workspace.Root, "memories", now));
+        Should.Throw<OperationCanceledException>(() => PlatformMemoriesTestProvisioning.WriteComponent(plan, workspace.Root, "memories", now.AddMinutes(3)));
+
+        string path = PlatformMemoriesTestProvisioning.WriteComponent(plan, workspace.Root, "memories", now);
+        File.ReadAllText(path).TrimEnd().ShouldEndWith("scopes:\n  - \"memories\"");
+        string secrets = Path.Combine(workspace.Root, "memories-operator.json");
+        if (!OperatingSystem.IsWindows()) File.GetUnixFileMode(secrets).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        using var store = JsonDocument.Parse(File.ReadAllBytes(secrets));
+        using var artifact = JsonDocument.Parse(store.RootElement.GetProperty("operator-identity-artifact").GetString()!);
+        JsonElement root = artifact.RootElement;
+        root.GetProperty("expiresAtUtc").GetDateTimeOffset().ShouldBe(now.AddMinutes(2));
+        root.GetProperty("workloads").GetArrayLength().ShouldBe(0);
+        root.GetProperty("channelRoutes").GetArrayLength().ShouldBe(0);
+        JsonElement principal = root.GetProperty("humanOperators").EnumerateArray().Single();
+        principal.GetProperty("issuer").GetString().ShouldBe(CompositionEnvironment.TokenIssuer);
+        principal.GetProperty("subject").GetString().ShouldBe(identity.Subject);
+        principal.GetProperty("operatorScoped").GetBoolean().ShouldBeTrue();
+        principal.GetProperty("allowedLifecycleOperations").EnumerateArray().Single().GetString().ShouldBe("TenantProvisioning");
+    }
+
     private const string ClosureRefusal = "The retained catalog closure differs from the owning composition.";
     private const string ScopeRefusal = "The native consumer scope differs from this owning run.";
 

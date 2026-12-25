@@ -182,10 +182,11 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
         PlatformNativeInvocationAccess memoriesAccess = await MemoriesInvocationAsync(services, cancellationToken).ConfigureAwait(false);
         CompositionNativeHttpEndpoint memoriesEndpoint = memoriesAccess.Endpoint;
         string daprToken = memoriesAccess.ApiToken;
-        using var memories = Client(memoriesEndpoint.Uri, nativeProbe);
-        memories.DefaultRequestHeaders.Add("dapr-api-token", daprToken);
+        string provisioningToken = CompositionTokenFactory.Create(signingKey, PlatformMemoriesTestProvisioning.Identity(plan, remaining), now);
+        using var provisioner = Client(memoriesEndpoint.Uri, provisioningToken);
+        provisioner.DefaultRequestHeaders.Add("dapr-api-token", daprToken);
         await WriteProgressAsync("memories-submit-started", null, cancellationToken).ConfigureAwait(false);
-        using (var response = await memories.PostAsJsonAsync("tenants", new TenantProvisioningInput(plan.TenantNamespace, "Synthetic native test tenant")
+        using (var response = await provisioner.PostAsJsonAsync("tenants", new TenantProvisioningInput(plan.TenantNamespace, "Synthetic native test tenant")
             { VectorDimensions = 3 }, JsonOptions, cancellationToken).ConfigureAwait(false))
         {
             await WriteProgressAsync(response.StatusCode == HttpStatusCode.Accepted ? "memories-submit-accepted" : "memories-submit-refused",
@@ -193,6 +194,8 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
             if (response.StatusCode != HttpStatusCode.Accepted)
                 throw new InvalidOperationException("The real Memories tenant provisioning workflow was not accepted: " + (int)response.StatusCode);
         }
+        using var memories = Client(memoriesEndpoint.Uri, nativeProbe);
+        memories.DefaultRequestHeaders.Add("dapr-api-token", daprToken);
         await WriteProgressAsync("memories-active-observing", null, cancellationToken).ConfigureAwait(false);
         await PollAsync("memories-active-observing", memories, "tenants/" + Uri.EscapeDataString(plan.TenantNamespace), element =>
         {

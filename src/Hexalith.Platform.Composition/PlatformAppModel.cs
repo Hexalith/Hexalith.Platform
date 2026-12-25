@@ -518,10 +518,17 @@ public static class PlatformAppModel
                 if (catalog is null || options.RunPlan is null) throw PlatformFixturePackageQualification.Refusal();
                 builder.Services.AddSingleton<ICompositionRunPreparation>(_ => new PlatformFixtureHostPreparation(options.RunPlan, fixtureProof.Producer, catalog.Directory));
             }
+            IResourceBuilder<IDaprComponentResource>? memoriesOperator = null;
             if (catalog is not null && options.RunPlan?.SelectedTest?.ModuleId == "parties")
+            {
+                PlatformServerBinding memories = servers.Single(server => server.ResourceId == "memories");
+                string operatorComponent = PlatformMemoriesTestProvisioning.WriteComponent(options.RunPlan, rendered, memories.AppId, DateTimeOffset.UtcNow);
+                memoriesOperator = builder.AddDaprComponent(PlatformMemoriesTestProvisioning.Store, PlatformMemoriesTestProvisioning.StoreType,
+                    new DaprComponentOptions { LocalPath = operatorComponent });
                 builder.Services.AddSingleton<ICompositionRunPreparation>(_ => new PlatformNativeTestPreparation(options.RunPlan, catalog.Directory,
                     servers.Single(server => server.ResourceId == "eventstore").Environment["Authentication__JwtBearer__SigningKey"], catalog.TenantBootstrapAccess,
-                    servers.Single(server => server.ResourceId == "memories"), catalog.ExpectedHosts, options));
+                    memories, catalog.ExpectedHosts, options));
+            }
             options.RetentionProfile?.Prepare(rendered, localPorts.Redis);
             PlatformLocalRealm.RealmResource? realm = null;
             PlatformLocalRealm.PreparedRealm? preparedRealm = null;
@@ -813,6 +820,7 @@ public static class PlatformAppModel
                                 AppHealthProbeTimeout = discoverViaAppHealth ? 2000 : null,
                                 PlacementHostAddress = placementAddress,
                                 SchedulerHostAddress = schedulerAddress });
+                            if (server.ResourceId == "memories" && memoriesOperator is not null) sidecar.WithReference(memoriesOperator);
                             if (server.ResourceId == "timesheets") sidecar.WithReference(timesheetsReadModels!);
                             if (server.ResourceId == "projects") sidecar.WithReference(projectsConversationStartSetup!);
                             foreach (var component in daprComponents.Where(component => dapr.Consumes(component.Key, server.AppId))) sidecar.WithReference(component.Value);

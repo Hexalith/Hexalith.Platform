@@ -57,7 +57,7 @@
         "Hexalith.Platform.Composition.Tests.PlatformCommittedCatalogProofTests",
         "Hexalith.Platform.Composition.Tests.PlatformNativeTestPreparationTests"
       ],
-      "requiredCount": 51,
+      "requiredCount": 52,
       "purpose": "current-model-boundary",
       "collector": "current"
     },
