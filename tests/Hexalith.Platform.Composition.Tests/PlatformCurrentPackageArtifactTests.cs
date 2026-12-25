@@ -84,8 +84,8 @@ public sealed class PlatformCurrentPackageArtifactTests
         foreach (string name in new[] { "Hexalith.Parties.Contracts", "Hexalith.Parties.EventStoreExtensions" })
             Hash(Path.Combine(reader, "output", name + ".dll")).ShouldBe(proof.Bodies[name]);
         using JsonDocument canonical = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(catalog, "catalog.json")));
-        foreach (string name in new[] { "routes", "operations", "declarations" }) canonical.RootElement.GetProperty(name).GetArrayLength().ShouldBe(73);
-        canonical.RootElement.GetProperty("idempotency").GetArrayLength().ShouldBe(49);
+        foreach (string name in new[] { "routes", "operations", "declarations" }) canonical.RootElement.GetProperty(name).GetArrayLength().ShouldBe(74);
+        canonical.RootElement.GetProperty("idempotency").GetArrayLength().ShouldBe(50);
         proof.Matches(options).ShouldBeTrue();
     }
 

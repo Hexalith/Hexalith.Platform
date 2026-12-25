@@ -227,15 +227,15 @@ internal static class PlatformReaderMutationControls
     private static void AssertFullReader(PlatformPartiesPackageFixture fixture, PlatformRoutingCatalog catalog)
     {
         using JsonDocument generated = JsonDocument.Parse(File.ReadAllBytes(catalog.CatalogPath));
-        generated.RootElement.GetProperty("routes").GetArrayLength().ShouldBe(73);
-        generated.RootElement.GetProperty("operations").GetArrayLength().ShouldBe(73);
-        generated.RootElement.GetProperty("idempotency").GetArrayLength().ShouldBe(49);
+        generated.RootElement.GetProperty("routes").GetArrayLength().ShouldBe(74);
+        generated.RootElement.GetProperty("operations").GetArrayLength().ShouldBe(74);
+        generated.RootElement.GetProperty("idempotency").GetArrayLength().ShouldBe(50);
         var declarations = generated.RootElement.GetProperty("declarations").EnumerateArray().ToArray();
-        declarations.Count(declaration => declaration.GetProperty("kind").GetString() == "command").ShouldBe(49);
+        declarations.Count(declaration => declaration.GetProperty("kind").GetString() == "command").ShouldBe(50);
         declarations.Count(declaration => declaration.GetProperty("kind").GetString() == "query").ShouldBe(20);
         declarations.Count(declaration => declaration.GetProperty("kind").GetString() == "projection").ShouldBe(4);
         TestContext.Current.TestOutputHelper!.WriteLine("full-reader catalog sha256=" + Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(catalog.CatalogPath)))
-            + " root=" + catalog.RootDigest + " mapping=" + fixture.Options.Mapping.ContentHash + " public-bodies=12 routes=73 policies=49");
+            + " root=" + catalog.RootDigest + " mapping=" + fixture.Options.Mapping.ContentHash + " public-bodies=12 routes=74 policies=50");
         using JsonDocument request = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(fixture.Reader, "request.json")));
         request.RootElement.GetProperty("ownerPackageLock").GetString().ShouldBe(fixture.Options.CurrentOwnerProof!.OwnerPackages.Path);
         request.RootElement.GetProperty("sourceMappingHash").GetString().ShouldBe(fixture.Options.Mapping.ContentHash);

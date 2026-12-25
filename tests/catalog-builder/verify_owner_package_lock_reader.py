@@ -114,9 +114,9 @@ def qualify(args):
                     receipt = json.loads((destination / "receipt.json").read_text())
                     counts = {key: len(catalog[key]) for key in ["routes", "operations", "declarations", "idempotency"]}
                     private = len(owners) == 1
-                    # Memories 4.2.0 adds one command and its idempotency policy to the full owner catalog.
+                    # Memories 4.3.0 adds AmendTenantGrantCommand and its idempotency policy to the full owner catalog.
                     assert counts == ({"routes": 25, "operations": 25, "declarations": 25, "idempotency": 14} if private
-                                      else {"routes": 73, "operations": 73, "declarations": 73, "idempotency": 49}), counts
+                                      else {"routes": 74, "operations": 74, "declarations": 74, "idempotency": 50}), counts
                     # The approved Tenants policy rides on the locked package, not on counts that 8.0.2 and 8.0.4 share.
                     audit = [o["eligibility"] for o in catalog["operations"] if o["routeId"] == "tenants-get-global-administrator-audit"]
                     assert audit == ["UI-only"], audit
