@@ -23,7 +23,7 @@ done
 (cd "$D/repairs26/verify3" && sha256sum --quiet -c evidence.sha256)
 python3 -IB "$D/count24.py" | diff - "$D/count24.json"
 bash "$D/namespace.sh" bash "$D/check-final.sh"
-python3 -IB "$D/repairs25/verify-joined-cache.py" "$S/packages25/reviewed"
+python3 -IB "$D/joined25-final/verify-joined-cache.py" "$S/packages25/sealed"
 ```
 
 [Story 13.24](../tickets/story-enforce-create-only-works-releases-with-artifact-reuse-result.md) documents the historical 296 methods, the reviewed repeat and final publisher fixes. [Producer reproduction](/home/administrator/.local/state/epic13.L2V86rSb/producer25/REPRODUCE.md), [G5 reproduction](/home/administrator/.local/state/epic13.L2V86rSb/g525/REPRODUCE.md), [publisher controls](/home/administrator/.local/state/epic13.L2V86rSb/gapfix/report.md) and [renderer checks](/home/administrator/.local/state/epic13.L2V86rSb/render26/report.md) contain the detailed launch commands and local cache requirements. Reuse an existing empty evidence parent only for a new, distinct output name.
@@ -43,10 +43,10 @@ cmp "$D/repairs26/verify-$suffix/review.json" "$D/repairs26/verify3/review.json"
 bash "$D/namespace.sh" bash "$D/repairs26/job" support
 (cd ../works-registry-13-25-final && bash "$S/namespace.sh" bash "$S/packages25/run.sh" "staging-$suffix")
 (cd ../platform-registry-13-27 && bash "$S/namespace.sh" bash "$S/render26/join" "create-$suffix" full)
-(cd ../platform-registry-13-27 && JOIN_CALLBACK="$D/joined25/callback.sh" bash "$S/namespace.sh" bash "$S/render26/join" "bound-$suffix" one)
+(cd ../platform-registry-13-27 && JOIN_CALLBACK="$D/joined25-final/callback.sh" bash "$S/namespace.sh" bash "$S/render26/join" "bound-$suffix" one)
 "$S/render26/canonical" "$S/packages25/bound-$suffix/report.json"
 bash "$D/namespace.sh" bash "$D/check-final.sh" "create-$suffix" "staging-$suffix" "bound-$suffix"
-python3 -IB "$D/repairs25/verify-joined-cache.py" "$S/packages25/bound-$suffix"
+python3 -IB "$D/joined25-final/verify-joined-cache.py" "$S/packages25/bound-$suffix"
 ```
 
 The historical Platform adapter reconstructs the separate 13.20 and 13.21 copies. The serial launcher only changes MSBuild worker count through an SDK wrapper. The action and reviewed verifier stay byte-identical. The final job verifies all six render outputs and the real preflight, then uses reviewed Builds preparation in the inert driver. Bare execution of the package action cannot supply a protected export. The current released pin still lacks that capability. No hosted result follows from this command.

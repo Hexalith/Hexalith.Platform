@@ -47,9 +47,9 @@ The review uses [Works feat/registry-13-25-final](../../../../../../works-regist
 
 [Repair evidence](/home/administrator/.local/state/epic13.L2V86rSb/repairs25/SHA256SUMS) SHA-256 `6cab869159985093cb802b8b2ad603811e7707070234b90c80de22e1724c80f8` includes the [repeat instructions](/home/administrator/.local/state/epic13.L2V86rSb/repairs25/REPRODUCE.md). ShellCheck was unavailable. Ruff, shell parsing, Python compilation and diff hygiene passed.
 
-## Original recording for the policy worksheets
+## Intermediate reviewed recording
 
-Use only [this attempt](/home/administrator/.local/state/epic13.L2V86rSb/selection/packages25/reviewed/) for the review. No archive bytes, signature, operational identifier or authority were exported for reuse. The scratch exercise models the private handoff. The recording publisher never contacted a registry. Each of the five consumers ran from packages. Collection, build, draft, outcome, authentication and recording all matched the same ten archive hashes. The unit inventory contains 919 passing IDs, zero skips. The declared 2.3.0 remains an observation of the reachable tag history.
+The pre-sweep control uses [this attempt](/home/administrator/.local/state/epic13.L2V86rSb/selection/packages25/reviewed/) for comparison only. No archive bytes, signature, operational identifier or authority were exported for reuse. The scratch exercise models the private handoff. The recording publisher never contacted a registry. Each of the five consumers ran from packages. Collection, build, draft, outcome, authentication and recording all matched the same ten archive hashes. The unit inventory contains 919 passing IDs, zero skips. The declared 2.3.0 remains an observation of the reachable tag history.
 
 | Input or evidence | SHA-256 |
 | --- | --- |
