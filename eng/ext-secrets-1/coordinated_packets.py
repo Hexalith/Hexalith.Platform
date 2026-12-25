@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 from joint_live_phase_runner import calendar_date, digest, full_plan
 from case_driver_inventory import blockers as driver_blockers
 from packet_snapshot import PublicPacketSnapshot, AdmittedCoordination, snapshot_for
@@ -24,6 +25,37 @@ def section(text, record, *, complete=False):
     for name in (('Owner','Repository','RequiredArtifact','TargetVersionOrCommit','TargetIntegrationDate','CompatibilityContractAndVerificationCommand','RequiredEvidenceLevel','AcceptedStatus','ConsumingStories') if complete else ()):
         if names.count(name)!=1: raise ValueError('ExactlyOneAcceptedCommitment.'+record+'.'+name)
     return value
+
+
+def protection_contract_matches(record, binding, *, profile_path=None):
+    """Recognize the EventStore owner's pins and qualification command without executing it."""
+    row = re.search(r"^\| `CompatibilityContractAndVerificationCommand` \| (.*) \|\r?$", record, re.M)
+    if not row:
+        return False
+    contract = row[1]
+    for label, key, size in (("ProtectionProfileSha256=", "protectionProfileSha256", 64),
+                             ("ProtectionPlatformTargetCommit=", "platformCommit", 40)):
+        pin = re.search(rf"(?<!\w){label}([0-9a-f]{{{size}}})(?![\w-])", contract)
+        if contract.count(label) != 1 or pin is None or pin[1] != binding.get(key):
+            return False
+    command = re.search(r'(?<!\w)Command: `([^`\r\n]+)`', contract)
+    if contract.count('Command:') != 1 or command is None:
+        return False
+    try:
+        args = shlex.split(command[1])
+    except ValueError:
+        return False
+    if len(args) != 8:
+        return False
+    profile, evidence = Path(args[5]), Path(args[7])
+    if not profile.is_absolute() or not evidence.is_absolute():
+        return False
+    if profile_path is not None and str(profile) != profile_path:
+        return False
+    # Match EventStore require_owner_command. Recovery cannot qualify a fresh attempt.
+    return command[1] == shlex.join([
+        'python3', '../eventstore/tools/verify-ext-protection-1.py', '--mode', 'Live',
+        '--profile', str(profile), '--evidence-root', str(evidence)])
 
 
 def admission(context_path, register_path, candidate, clean, profile_date=None):
@@ -93,6 +125,8 @@ def _admission(context_path, register_path, candidate, clean, profile_date=None)
                 "configurationSha256": hashes["jointConfigurationSha256"], "planSha256": digest(full_plan())}
             accepted_protection = re.search(r"\| `ProtectionQualificationBinding` \| `([^`]+)` \|", protection)
             if (accepted_protection is None or q.decode_json(accepted_protection[1]) != expected_protection
+                    or not protection_contract_matches(protection, joint["binding"],
+                        profile_path=context["installedArtifacts"]["protectionProfile"]["path"])
                     or f'| `TargetVersionOrCommit` | `{expected_protection["targetCommit"]}` |' not in protection
                     or not re.search(r"\| `AcceptedStatus` \| `(?:Committed|Available)` \|", protection)):
                 missing.append("ExactAcceptedCompleteProtectionBinding")
@@ -145,7 +179,6 @@ def _admission(context_path, register_path, candidate, clean, profile_date=None)
             if not isinstance(command, str) or not candidate or candidate not in command or "status --porcelain" not in command:
                 missing.append(record + ".CompleteExactCommand")
             else:
-                import shlex
                 try:
                     accepted_command=re.search(r'Command: `([^`]+)`',section(text,record))
                     tokens=shlex.split(command)
@@ -178,7 +211,6 @@ def _admission(context_path, register_path, candidate, clean, profile_date=None)
 
 def valid_owner_command(command, record, candidate, joint_path):
     """Recognize the shipped shell grammar without evaluating any untrusted command."""
-    import shlex
     prefix = (f'test "$(git -C ../platform rev-parse HEAD)" = "{candidate}" && '
               'test -z "$(git -C ../platform status --porcelain)" && ')
     if not isinstance(command, str) or not re.fullmatch(r'[a-f0-9]{40}', candidate or '') or not command.startswith(prefix):
@@ -330,6 +362,9 @@ def validate_joint_configuration(config, installed_hashes=None, context=None, *,
                 missing.append('JointConfiguration.CrossArtifact.configurationSha256')
             protection = snapshot_for(context).json(context['installedArtifacts']['protectionProfile']['path'])
             if protection.get('targetCommit') != binding.get('protectionCommit'): missing.append('JointConfiguration.CrossArtifact.protectionCommit')
+            if (protection.get('schema') != 'ext-protection-1-profile/v3'
+                    or protection.get('platformTargetCommit') != binding.get('platformCommit')):
+                missing.append('JointConfiguration.CrossArtifact.protectionProfile')
             profile = snapshot_for(context).json(context['installedArtifacts']['hostProfile']['path'])
             if profile.get('integrationDate') != context.get('platformIntegrationDate'): missing.append('JointConfiguration.CrossArtifact.hostDate')
         except (OSError, KeyError, ValueError, TypeError): missing.append('JointConfiguration.CrossArtifact.Structure')

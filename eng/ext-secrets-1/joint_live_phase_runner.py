@@ -459,7 +459,7 @@ def _prepare_installed_cohort(configuration_path, register_path):
     if not isinstance(config, dict) or not isinstance(config.get("binding"), dict): raise Blocked("JointConfiguration.Structure")
     binding = config["binding"]
     validate_source_checkout(binding)
-    from coordinated_packets import validate_joint_configuration
+    from coordinated_packets import protection_contract_matches, validate_joint_configuration
     missing = validate_joint_configuration(config)
     if missing: raise Blocked(*missing)
     register = q.bounded_public_file(register_path, 1024 * 1024)
@@ -483,7 +483,7 @@ def _prepare_installed_cohort(configuration_path, register_path):
             expected = {"targetCommit": binding["protectionCommit"], "integrationDate": integration,
                         "profileSha256": binding["protectionProfileSha256"],
                         "configurationSha256": hashlib.sha256(configuration_bytes).hexdigest(), "planSha256": digest(full_plan())}
-            if pins is None or q.decode_json(pins.group(1)) != expected:
+            if pins is None or q.decode_json(pins.group(1)) != expected or not protection_contract_matches(section, binding):
                 raise Blocked("ExactAcceptedProtectionConfigurationProfileAndPlan")
     endpoint = config["daprEndpoint"]
     from urllib.parse import urlparse

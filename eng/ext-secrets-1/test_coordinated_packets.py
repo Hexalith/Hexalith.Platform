@@ -66,7 +66,10 @@ class CoordinatedPacketTests(unittest.TestCase):
         pin = {"anchorFile": str(anchor), "anchorSha256": hashlib.sha256(anchor.read_bytes()).hexdigest(), "identity": "fixture-authority", "revision": "fixture-1"}
         parts = []
         for record in ("EXT-SECRETS-1", "EXT-HOST-1", "EXT-PROTECTION-1"):
-            command = self.commands.get(record, "fixture-protection-owner")
+            command = self.commands.get(record, shlex.join([
+                'python3', '../eventstore/tools/verify-ext-protection-1.py', '--mode', 'Live',
+                '--profile', str(self.directory / 'protectionProfile.json'),
+                '--evidence-root', str(self.directory / 'fixture evidence')]))
             fields = {"Owner": "fixture-owner", "Repository": "fixture-repository", "RequiredArtifact": "S1–S4/v23; H1–H4/v21/v23",
                       "TargetVersionOrCommit": self.fixture.target, "TargetIntegrationDate": self.profile["integrationDate"],
                       "CompatibilityContractAndVerificationCommand": "Complete fixture scope. Command: `" + command + "`.",
@@ -92,7 +95,8 @@ class CoordinatedPacketTests(unittest.TestCase):
                 path.write_bytes(q.canonical({'fixtureOnly': name}))
             artifacts[name] = {'path': str(path), 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'enrollmentReference': 'fixture-enrollment-' + name}
         protection = Path(artifacts['protectionProfile']['path'])
-        protection.write_bytes(q.canonical({'targetCommit':'c'*40,'fixtureOnly':True}))
+        protection.write_bytes(q.canonical({'targetCommit':'c'*40, 'platformTargetCommit':self.fixture.target,
+                                             'schema':'ext-protection-1-profile/v3', 'fixtureOnly':True}))
         artifacts['protectionProfile']['sha256'] = hashlib.sha256(protection.read_bytes()).hexdigest()
         executable = self.directory / 'fixture-owner-executable'
         executable.write_text('fixture executable: never invoked')
@@ -121,6 +125,9 @@ class CoordinatedPacketTests(unittest.TestCase):
             'profileSha256': artifacts['protectionProfile']['sha256'], 'configurationSha256': artifacts['jointConfiguration']['sha256'], 'planSha256': digest(full_plan())}
         protection_section = coordinated.section(self.fixture.register.read_text(), 'EXT-PROTECTION-1')
         protection_section_retargeted = protection_section.replace(f'| `TargetVersionOrCommit` | `{self.fixture.target}` |', f'| `TargetVersionOrCommit` | `{binding["protectionCommit"]}` |')
+        protection_section_retargeted = protection_section_retargeted.replace(
+            'Complete fixture scope.', f'ProtectionProfileSha256={binding["protectionProfileSha256"]} '
+            f'ProtectionPlatformTargetCommit={binding["platformCommit"]}')
         revised = coordinated.replace_binding_row(protection_section_retargeted, 'ProtectionQualificationBinding', protection_binding)
         self.fixture.register.write_text(self.fixture.register.read_text().replace(protection_section, revised))
         self.context = {'sourceCommit': self.fixture.target, 'acceptedRegisterSha256': hashlib.sha256(self.fixture.register.read_bytes()).hexdigest(),
@@ -147,9 +154,25 @@ class CoordinatedPacketTests(unittest.TestCase):
         for record in ('EXT-SECRETS-1','EXT-HOST-1'):
             before=coordinated.section(text,record);text=text.replace(before,coordinated.replace_binding_row(before,'JointQualificationBinding',pins))
         original=coordinated.section(text,'EXT-PROTECTION-1')
-        for fault in ('missing','profile','configuration','plan'):
+        for fault in ('missing','profile','configuration','plan','owner-profile','owner-platform','duplicate',
+                      'source-command','relative-root','extra-argument','duplicate-command'):
             if fault=='missing':
                 changed=__import__('re').sub(r'\| `ProtectionQualificationBinding` \| `[^`]+` \|\n','',original)
+            elif fault == 'owner-profile':
+                changed = original.replace('ProtectionProfileSha256=', 'ProtectionProfileSha256=0')
+            elif fault == 'owner-platform':
+                changed = original.replace('ProtectionPlatformTargetCommit=' + binding['platformCommit'],
+                                           'ProtectionPlatformTargetCommit=' + 'f' * 40)
+            elif fault == 'duplicate':
+                changed = original.replace('Command: ', 'ProtectionProfileSha256=' + binding['protectionProfileSha256'] + ' Command: ')
+            elif fault == 'source-command':
+                changed = original.replace('--mode Live', '--mode Source')
+            elif fault == 'relative-root':
+                changed = original.replace(str(self.directory / 'fixture evidence'), 'fixture evidence')
+            elif fault == 'extra-argument':
+                changed = original.replace('--mode Live', '--mode Live --recover-journal /fixture')
+            elif fault == 'duplicate-command':
+                changed = original.replace('Command: ', 'Command: `other` Command: ')
             else:
                 value=q.decode_json(__import__('re').search(r'\| `ProtectionQualificationBinding` \| `([^`]+)` \|',original).group(1))
                 value[{'profile':'profileSha256','configuration':'configurationSha256','plan':'planSha256'}[fault]]='f'*64
@@ -158,6 +181,35 @@ class CoordinatedPacketTests(unittest.TestCase):
             with patch.object(runner,'validate_source_checkout'),patch.object(runner,'DaprCohortRpc',side_effect=AssertionError('no live ports')) as ports:
                 with self.assertRaises(runner.Blocked) as refusal:runner.run_installed_cohort(self.joint,self.fixture.register)
                 self.assertIn('ExactAcceptedProtectionConfigurationProfileAndPlan',refusal.exception.missing);ports.assert_not_called()
+
+    def test_packet_rejects_missing_eventstore_pin_even_with_matching_joint_row(self):
+        text = self.fixture.register.read_text()
+        for label in ('ProtectionProfileSha256=', 'ProtectionPlatformTargetCommit='):
+            with self.subTest(label=label):
+                self.fixture.register.write_text(text.replace(label, 'retired-' + label.lower()))
+                self.context['acceptedRegisterSha256'] = hashlib.sha256(self.fixture.register.read_bytes()).hexdigest()
+                self.sign_context()
+                missing, _, _ = coordinated.admission(self.context_path, self.fixture.register, self.fixture.target, True)
+                self.assertIn('ExactAcceptedCompleteProtectionBinding', missing)
+
+    def test_packet_checks_eventstore_profile_schema_and_paired_platform_revision(self):
+        profile = Path(self.context['installedArtifacts']['protectionProfile']['path'])
+        original = q.read_json(profile)
+        for field, value in (('platformTargetCommit', 'd' * 40), ('schema', 'ext-protection-1-profile/v2')):
+            with self.subTest(field=field):
+                profile.write_bytes(q.canonical({**original, field: value}))
+                self.context['installedArtifacts']['protectionProfile']['sha256'] = hashlib.sha256(profile.read_bytes()).hexdigest()
+                self.sign_context()
+                missing, _, _ = coordinated.admission(self.context_path, self.fixture.register, self.fixture.target, True)
+                self.assertIn('JointConfiguration.CrossArtifact.protectionProfile', missing)
+
+    def test_packet_requires_owner_command_to_name_the_installed_protection_profile(self):
+        text = self.fixture.register.read_text()
+        self.fixture.register.write_text(text.replace('protectionProfile.json', 'other-profile.json'))
+        self.context['acceptedRegisterSha256'] = hashlib.sha256(self.fixture.register.read_bytes()).hexdigest()
+        self.sign_context()
+        missing, _, _ = coordinated.admission(self.context_path, self.fixture.register, self.fixture.target, True)
+        self.assertIn('ExactAcceptedCompleteProtectionBinding', missing)
 
     def test_complete_pair_preserves_commitments_scope_and_exact_coupled_commands(self):
         secret = secrets_prepare.prepare(self.fixture.root, self.fixture.path, self.secret_output,

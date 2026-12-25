@@ -25,9 +25,9 @@ The Administrator supplies a current read-only assessment of the shared Keycloak
 
 ### Records review
 
-**25 December 2026 · [Absent by Administrator attestation](../staging-sequence.md#story-434-keycloak-inventory). Story 4.34 remains blocked.** The Administrator confirmed visibility of all realms, including disabled ones, and attested that `hexalith-staging` was absent. Retain that decision with the 24 December console observation. The authenticated exact-name receipt and evidence for the administration path are still missing.
+**25 December 2026 · HOLD at check 1 of 4.** The Administrator confirmed using only the local HTTP console. The [access records](../staging-sequence.md#story-434-keycloak-inventory) leave any other private HTTPS route to this installation unverified. Start with the [request for the Administrator and Network owner](#request-for-the-administrator).
 
-Use the [four-item checklist](#request-for-the-administrator) for one private reply. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. Neither an attestation nor a lookup authorizes shared creation.
+The Administrator attested on 25 December that `hexalith-staging` was absent with disabled realms visible. Retain the 24 December console observation. Authenticated verification remains pending. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. No shared creation is authorized.
 
 For [Tenants Backlog 8](../staging-sequence.md#tenants-backlog-8-zot-identity), seek separate attestations of exact publisher-name exclusion, isolated Zot, clients and provider applications. Keep the publisher disabled. Return the Keycloak findings even if Zot stays on hold.
 
@@ -79,9 +79,18 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 
 ## Request for the Administrator
 
-**Use existing protected records only.** Cite dated references for the same shared installation and observation period. One record can cover several boxes. Reuse the 25 December visibility and absence attestation. Do not repeat the realm list.
+- [ ] **Check 1 · Private HTTPS.** Only this check is open for review now. HTTP loopback and the proposed public issuer cannot establish the private administration route.
 
-- [ ] **Private HTTPS.** Match the saved admin origin (scheme, host and port) to the network owner’s private route and shared Keycloak target. Cite both references. HTTP loopback and the proposed public issuer cannot establish this path.
+> Platform Administrator and Network owner, please compare existing protected records offline. Does the saved private HTTPS administration origin (scheme, host and port) match the Network owner’s private route to the same shared Keycloak installation?
+>
+> In one authenticated private reply, cite dated, redacted references for the origin and route over the same observation period. One record can establish both. Include decision, target, reader and reviewer references, observation time in UTC, validity and any changes since capture. If the evidence is missing, stale or inconsistent, return **HOLD** with the gap and responsible owner.
+>
+> Confirm zero new target reads and zero changes. Keep addresses, internal IDs and raw records private. Do not sign in, refresh the realm list, issue requests or change infrastructure.
+
+### After a route match
+
+Reconcile checks 2–4 from existing records for that installation and observation period in [one private reply](#private-reply). One record can cover several checks. Reuse the 25 December visibility and absence attestation.
+
 - [ ] **TLS trust.** In the saved validation record, match the admin hostname to the certificate’s subject alternative names. Check that the certificate was valid at observation time and the chain verified to the approved trust anchor. Cite the result and anchor. Reject warnings or bypasses.
 - [ ] **Phishing-resistant MFA.** Match the existing sign-in audit to the named human’s Keycloak admin session and observation time. Cite the successful method and its policy classification, for example a verified WebAuthn security key. Enrollment, OTP alone or a Rancher login is insufficient.
 - [ ] **Exact name.** Find the authorized, authenticated Admin REST receipt for `GET /admin/realms/hexalith-staging` on that origin. Compare the reader, effective visibility, UTC time, target and [outcome](../staging-sequence.md#how-to-classify-the-private-reply) with the attestation. A console search, public 404 or discovery result cannot substitute.

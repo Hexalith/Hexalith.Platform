@@ -35,7 +35,7 @@ New-Item -ItemType Directory -Path $nativeEvidence | Out-Null
 $nativeBuildLog = Join-Path $nativeEvidence 'build.log'
 $nativeTestLog = Join-Path $nativeEvidence 'tests.log'
 $nativeProject = Join-Path $root 'infrastructure/Hexalith.Platform.Custody.Dapr.Tests/Hexalith.Platform.Custody.Dapr.Tests.csproj'
-$nativeBuildArgs = @('build', $nativeProject, '-c', 'Debug', '--artifacts-path', $nativeArtifacts, '-m:1', '-p:NuGetAudit=false', '-p:MinVerVersionOverride=1.0.0', '-p:UseHexalithProjectReferences=true', "-p:HexalithEventStoreRoot=$EventStoreSourceRoot", '-p:UseNuGetDeps=false', '-p:HexalithCommonsFromSource=true', "-p:HexalithCommonsRoot=$commonsSourceRoot", ('-p:NuGetLockFilePath=' + (Join-Path $nativeArtifacts 'locks/$(MSBuildProjectName).lock.json')))
+$nativeBuildArgs = @('build', $nativeProject, '-c', 'Debug', '--artifacts-path', $nativeArtifacts, '-m:1', '-p:MinVerVersionOverride=1.0.0', '-p:UseHexalithProjectReferences=true', "-p:HexalithEventStoreRoot=$EventStoreSourceRoot", '-p:UseNuGetDeps=false', '-p:HexalithCommonsFromSource=true', "-p:HexalithCommonsRoot=$commonsSourceRoot", ('-p:NuGetLockFilePath=' + (Join-Path $nativeArtifacts 'locks/$(MSBuildProjectName).lock.json')))
 & dotnet @nativeBuildArgs *> $nativeBuildLog
 if ($LASTEXITCODE -ne 0) { throw "Local native console build failed; see $nativeBuildLog" }
 $nativeBuildOutput = Get-Content -LiteralPath $nativeBuildLog -Raw
@@ -53,7 +53,7 @@ $testLog = Join-Path $EvidenceDirectory 'local-tests.log'
 $xmlPath = Join-Path $EvidenceDirectory 'local-tests.xml'
 $modelReportPath = Join-Path $EvidenceDirectory 'custody-shared-cut-model.json'
 . (Join-Path $PSScriptRoot 'ext-secrets-1/model_audit.ps1')
-$buildArgs = @('build', $project, '-c', 'Debug', '--artifacts-path', $ArtifactsDirectory, '-m:1', '-p:NuGetAudit=false', '-p:MinVerVersionOverride=1.0.0', '-p:UseHexalithProjectReferences=true', "-p:HexalithEventStoreRoot=$EventStoreSourceRoot", '-p:UseNuGetDeps=false', '-p:HexalithCommonsFromSource=true', "-p:HexalithCommonsRoot=$commonsSourceRoot", ('-p:NuGetLockFilePath=' + (Join-Path $ArtifactsDirectory 'locks/$(MSBuildProjectName).lock.json')))
+$buildArgs = @('build', $project, '-c', 'Debug', '--artifacts-path', $ArtifactsDirectory, '-m:1', '-p:MinVerVersionOverride=1.0.0', '-p:UseHexalithProjectReferences=true', "-p:HexalithEventStoreRoot=$EventStoreSourceRoot", '-p:UseNuGetDeps=false', '-p:HexalithCommonsFromSource=true', "-p:HexalithCommonsRoot=$commonsSourceRoot", ('-p:NuGetLockFilePath=' + (Join-Path $ArtifactsDirectory 'locks/$(MSBuildProjectName).lock.json')))
 & dotnet @buildArgs *> $buildLog
 if ($LASTEXITCODE -ne 0) { throw "Local custody build failed; see $buildLog" }
 $buildOutput = Get-Content -LiteralPath $buildLog -Raw

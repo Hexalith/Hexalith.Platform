@@ -6,9 +6,9 @@ parent: epic-qualify-the-works-registry
 covers: [E13-REQ-01, E13-REQ-06]
 invariants: [INV-1, INV-2, INV-3, INV-4]
 context: [docs/implementation/story-13-1-readiness.md, docs/implementation/story-13-1-operator-decision.md, docs/implementation/story-13-1-approval-templates.md, docs/works-host-parity.md, _bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md]
-after: [11]
+after: [11, 27]
 refined: true
-hitl: false
+hitl: true
 risk: high
 ---
 
@@ -20,9 +20,9 @@ risk: high
 
 **Repository owner** · Works and CiCd · delivery with Builds release owners
 
-Owners can verify exactly which candidate package checks are independent of full parity before readiness requests any release.
+The reviewer reassesses independent package eligibility against the 13.27 records and three protected policy decisions. Readiness requires an explicit positive 13.18 disposition.
 
-Requires [13.11 · Rehearse the released Registry binding offline](story-rehearse-the-released-registry-binding-offline.md).
+**Reassessment only · 25 December 2026.** Preserve the [13.11 input](story-rehearse-the-released-registry-binding-offline.md) and [original blocked result](story-qualify-works-package-inputs-independently-of-the-race-result.md). Require [13.27 · Owner records](story-prepare-the-three-works-package-policy-records.md) and independently authenticated Works, Builds and CiCd decisions before [explicit review](../epic-qualify-the-works-registry.md#reassess-1318). Use the [13.26 locked offline checks](story-render-manual-works-qualification-on-main-with-parity-held.md#verification) for the new render. Record the disposition separately from any action permission. Keep [13.13 · Readiness](story-check-registry-readiness-and-redact-evidence-automatically.md) held on any gap.
 
 ## Requirements
 
@@ -46,7 +46,7 @@ Use inert fixtures in isolated copies. No provisioning, listeners, live tests, p
 | Proposed delivery and latest-run fixtures | Show the exact owner decision needed for a supported package-only release. Fail on missing approval, stale SHA, changed product, missing check, cancelled or superseded attempt. |
 | Feed the package report to full parity validation | Reject it. Preserve all R1–R11 proofs, callback checks, rollback and the race requirement for later independently authorized work. |
 
-Verify by running the following checks from Platform under the [verification conventions](../epic-qualify-the-works-registry.md#verification-conventions). New commands and suites are deliverables of this ticket or its prerequisites.
+The commands below document the original rehearsal under the [verification conventions](../epic-qualify-the-works-registry.md#verification-conventions). For reassessment use the locked successor checks linked above.
 
 ```bash
 (cd "$WORKS_ROOT" && python3 -B -m unittest discover -s scripts/tests -p 'test_platform_parity_ci.py' -v)

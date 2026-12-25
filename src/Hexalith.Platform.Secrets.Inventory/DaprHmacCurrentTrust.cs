@@ -24,8 +24,10 @@ public sealed class DaprHmacCurrentTrust(SecretsRuntimeConfiguration configurati
         try
         {
             var profileReader = new DaprHmacAuthorityAdapter(configuration, invoker, clock);
-            PlatformSigningProfile? profile = await WaitObservedAsync(
-                profileReader.GetCurrentProfileAsync(profileReference, budget.Token).AsTask(), budget.Token).ConfigureAwait(false);
+            // SecretsDaprSession bounds the transport wait and observes late faults. A second
+            // wait here can return before cancellation reaches the session's linked token.
+            PlatformSigningProfile? profile = await profileReader.GetCurrentProfileAsync(
+                profileReference, budget.Token).ConfigureAwait(false);
             DateTimeOffset now = clock.GetUtcNow();
             if (budget.IsCancellationRequested)
             {

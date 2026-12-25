@@ -575,7 +575,7 @@ class LiveBackend:
         return self.k.Installer.bao(self, *args, data=data, allowed=allowed)
 
     def observe_kubernetes(self):
-        register = Path('/home/administrator/projects/hexalith/agents/_bmad-output/planning-artifacts/external-dependency-register.md')
+        register = Path('/home/administrator/projects/hexalith/agents/_bmad-output/initiative-agents/external-dependency-register.md')
         return {'snapshot': self.k.snapshot(), 'registerSha256': digest(register.read_bytes())}
 
     def observe_authority(self):

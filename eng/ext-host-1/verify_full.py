@@ -546,7 +546,7 @@ def verify(root, artifacts, profile, configuration="Debug"):
             joint = decode_json(bounded_public_file(cohort_configuration, 1024 * 1024))
             if not isinstance(supplied, dict) or hashlib.sha256(profile_bytes).hexdigest() != joint["binding"]["profileSha256"]:
                 raise Blocked("ExactSuppliedAcceptedHostProfileBytes")
-            result = run_installed_cohort(cohort_configuration, Path(root).parent / "agents/_bmad-output/planning-artifacts/external-dependency-register.md")
+            result = run_installed_cohort(cohort_configuration, Path(root).parent / "agents/_bmad-output/initiative-agents/external-dependency-register.md")
         except Blocked as error:
             destination = Path(artifacts) / "joint-cohort-failure.json"
             destination.parent.mkdir(parents=True, exist_ok=True)

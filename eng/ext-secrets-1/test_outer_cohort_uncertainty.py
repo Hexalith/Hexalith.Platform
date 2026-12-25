@@ -52,8 +52,10 @@ class OuterUncertaintyTests(unittest.TestCase):
                 directory=Path(temp);root=directory/"platform";root.mkdir();profile=directory/"profile.json";profile.write_bytes(b'{"fixture":true}')
                 configuration=directory/"joint.json";configuration.write_text(json.dumps({"binding":{"profileSha256":hashlib.sha256(profile.read_bytes()).hexdigest()}}))
                 args=["qualify.py","--root",str(root),"--caller",str(root),"--eventstore-argument","../eventstore","--artifacts-argument",str(directory/"artifacts"),"--evidence-argument",str(directory/"evidence")]
-                with patch.dict(os.environ,{"PLATFORM_JOINT_COHORT_CONFIGURATION":str(configuration)}),patch.object(sys,"argv",args),patch.object(joint,"run_installed_cohort",side_effect=failure):
+                with patch.dict(os.environ,{"PLATFORM_JOINT_COHORT_CONFIGURATION":str(configuration)}),patch.object(sys,"argv",args),patch.object(joint,"run_installed_cohort",side_effect=failure) as cohort:
                     self.assertEqual(2,q.main());self.assertEqual(1,host.verify(root,directory/"host",profile))
+                    register = directory / "agents/_bmad-output/initiative-agents/external-dependency-register.md"
+                    self.assertEqual([register, register], [call.args[1] for call in cohort.call_args_list])
                 for report in (q.read_json(next((directory/"evidence").glob("attempt-*/live-evidence.json"))),q.read_json(directory/"host/joint-cohort-failure.json")):
                     self.assertEqual("Unknown",report["qualificationEffects"]);self.assertEqual("Unknown",report["effectState"])
                     self.assertEqual("ReservationUnknown",report["attemptState"]);self.assertEqual(failure.attempt_id,report["attemptId"])

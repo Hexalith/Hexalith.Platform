@@ -1234,7 +1234,7 @@ def main():
     journal = None
     try:
         root = Path(args.root).resolve()
-        register = root.parent / "agents/_bmad-output/planning-artifacts/external-dependency-register.md"
+        register = root.parent / "agents/_bmad-output/initiative-agents/external-dependency-register.md"
         cohort_configuration = os.environ.get("PLATFORM_JOINT_COHORT_CONFIGURATION")
         if cohort_configuration:
             from joint_live_phase_runner import run_installed_cohort, Blocked

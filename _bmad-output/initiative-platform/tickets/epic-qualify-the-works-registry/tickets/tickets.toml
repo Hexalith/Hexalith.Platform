@@ -134,21 +134,6 @@ risk = "high"
 refine = true
 
 [[entry]]
-id = 18
-type = "story"
-title = "Qualify Works package inputs independently of the race"
-description = "Owners can verify exactly which candidate package checks are independent of full parity before readiness requests any release."
-verify = "Render the delivered workflows offline and prove package evidence cannot satisfy parity or authorize a release by itself."
-covers = ["E13-REQ-01","E13-REQ-06"]
-invariants = ["INV-1","INV-2","INV-3","INV-4"]
-context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md"]
-references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
-after = [11]
-hitl = false
-risk = "high"
-refine = true
-
-[[entry]]
 id = 12
 type = "story"
 title = "Exercise both caller starts without the race"
@@ -239,16 +224,91 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 24
+type = "story"
+title = "Enforce create-only Works releases with artifact reuse"
+description = "Builds enforces one immutable Works package set from staging through publication in an isolated rehearsal. Works receives the enforcing source and the artifact contract for dependency checks."
+verify = "Count one pack and compare the ten verified hashes through a recording publisher. Refuse resume, stale metadata, supersession, malformed outcomes and duplicate consumption."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/implementation/story-13-18-release-decision.md", "docs/implementation/story-13-18-release-approval-request.md", "docs/implementation/story-13-1-approval-templates.md", "docs/works-host-parity.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-gate-both-works-release-paths-in-builds-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-stage-the-immutable-works-product-for-package-checks-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-verify-the-proposed-works-delivery-without-dispatch-result.md"]
+references = ["decision — docs/implementation/story-13-18-release-decision.md", "policy request — docs/implementation/story-13-18-release-approval-request.md", "contract — docs/works-host-parity.md"]
+after = [21]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 25
+type = "story"
+title = "Align the five Works packages with verified dependencies"
+description = "Works uses the Builds handoff to evaluate EventStore 7.6.0 and verify one audited product. CiCd receives the selected graph, action and evidence or an explicit blocker."
+verify = "Check source and package identities, both G5 directions, caller binding and five independent consumers. Substitute a same-version binary and require refusal."
+covers = ["E13-REQ-01", "E13-REQ-02", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/implementation/story-13-18-release-decision.md", "docs/implementation/story-13-18-release-approval-request.md", "docs/works-host-parity.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-rehearse-the-released-registry-binding-offline-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-stage-the-immutable-works-product-for-package-checks-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-recheck-works-compatibility-with-audited-inputs-result.md"]
+references = ["decision — docs/implementation/story-13-18-release-decision.md", "policy request — docs/implementation/story-13-18-release-approval-request.md", "contract — docs/works-host-parity.md"]
+after = [22, 24]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 26
+type = "story"
+title = "Render manual Works qualification on main with parity held"
+description = "CiCd binds the aligned Works product to the enforcing Builds revision without delivering it. The owners receive the full render, trigger checks and rollback findings."
+verify = "Compare all seven pins and the trigger matrix, reject aliases and held parity, then check the preserved parity setup and both release paths offline."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/implementation/story-13-18-release-decision.md", "docs/implementation/story-13-18-release-approval-request.md", "docs/works-host-parity.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-stage-the-immutable-works-product-for-package-checks-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-verify-the-proposed-works-delivery-without-dispatch-result.md"]
+references = ["decision — docs/implementation/story-13-18-release-decision.md", "policy request — docs/implementation/story-13-18-release-approval-request.md", "contract — docs/works-host-parity.md"]
+after = [21, 25]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 27
+type = "story"
+title = "Prepare the three Works package policy records"
+description = "Prepare one unsigned request for each of Works, Builds and CiCd on the same verified proposal. The existing 13.18 review receives the records and any missing inputs."
+verify = "Recompute the shared selection from the proposed inputs and compare all roles. Omit a binding or mix two deliveries and require withholding."
+covers = ["E13-REQ-01", "E13-REQ-06"]
+invariants = ["INV-1", "INV-2", "INV-3", "INV-4"]
+context = ["docs/implementation/story-13-18-release-decision.md", "docs/implementation/story-13-18-release-approval-request.md", "docs/implementation/story-13-1-approval-templates.md", "docs/works-host-parity.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-verify-the-proposed-works-delivery-without-dispatch-result.md", "_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-recheck-works-compatibility-with-audited-inputs-result.md"]
+references = ["decision — docs/implementation/story-13-18-release-decision.md", "policy request — docs/implementation/story-13-18-release-approval-request.md", "contract — docs/works-host-parity.md"]
+after = [24, 25, 26]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 18
+type = "story"
+title = "Qualify Works package inputs independently of the race"
+description = "The reviewer reassesses independent package eligibility against the 13.27 records and three protected policy decisions. Readiness requires an explicit positive 13.18 disposition."
+verify = "Review all three decisions and the offline proof on one selection. Remove a decision or substitute a package report for parity and confirm the hold remains."
+covers = ["E13-REQ-01","E13-REQ-06"]
+invariants = ["INV-1","INV-2","INV-3","INV-4"]
+context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md"]
+references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
+after = [11, 27]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
 id = 13
 type = "story"
 title = "Check Registry readiness and redact evidence automatically"
-description = "The read-only readiness check joins the reviewed package policy and delivery, G5 findings and caller evidence with the records for each stage. It identifies missing prerequisites for release owners."
+description = "The read-only readiness check consumes the explicit 13.18 disposition, three-owner records, audited graph, delivery and caller findings. It reports missing prerequisites for each stage."
 verify = "Run offline against the current inputs and mutated reports and confirm stage-specific refusals without side effects."
 covers = ["E13-REQ-01","E13-REQ-02","E13-REQ-06"]
 invariants = ["INV-1","INV-2","INV-3","INV-4"]
 context = ["docs/implementation/story-13-1-readiness.md","docs/implementation/story-13-1-operator-decision.md","docs/implementation/story-13-1-approval-templates.md","docs/works-host-parity.md","_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-authorize-a-development-ui-caller-across-works-restarts.md","docs/contracts/candidate-and-attachment-policy-v1.md","docs/implementation/story-13-18-release-approval-request.md"]
 references = ["architecture — Platform AD-6 and AD-14","design — docs/implementation/story-13-1-operator-decision.md","verification — docs/implementation/story-13-1-readiness.md"]
-after = [12, 18, 21, 22, 23]
+after = [12, 18, 21, 22, 23, 27]
 hitl = false
 risk = "high"
 refine = true

@@ -24,7 +24,7 @@ from native_journal import durable_write, journal_lock
 KUBE = ['kubectl', '--kubeconfig', '/home/administrator/.kube/hexalith-production', '--request-timeout=30s']
 NS = 'ext-secrets-1-isolated'
 ROOT = Path(__file__).resolve().parents[2]
-REGISTER = ROOT.parent / 'agents/_bmad-output/planning-artifacts/external-dependency-register.md'
+REGISTER = ROOT.parent / 'agents/_bmad-output/initiative-agents/external-dependency-register.md'
 BAO_CA = '/openbao/userconfig/openbao-server-tls/ca.crt'
 BAO_NAME = 'hexalith-keys.openbao.svc.cluster.local'
 IDP_HOST = 'registry-idp.ext-secrets-1-isolated.svc.cluster.local'
