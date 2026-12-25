@@ -104,3 +104,17 @@ Pass the inventory, controller pair, refusal logs and [open owner bindings](../r
 The recorded Works files match the four rendered files on `70f79dd2`. Automatic parity remains, six positions select v6.24.0 and package preparation is absent. Builds `53a5c9881adb6958b38c109dd7ff45f95f248aab` lies outside that tag. Keep the [Epic 13 enforcement gaps](../epic-qualify-the-works-registry.md#cicd-offline-follow-ups) open. Works still needs an applicable five-package policy and exclusion of older readers. Builds needs enforcement, trusted check identities and protected single-use transfer of original artifacts. Recompute the common scope after any change and require three current independent owner decisions.
 
 Fence in-flight consumers, revoke stale authority and account for original bytes before any future transition. Escalate discrepancies to the owners. Keep the stop until a separate target proves every hold. No safe rollback target, switch operator or rollback owner has been established. No later story started.
+
+## Code Review
+
+### 2026-12-25
+
+> **Code review complete.** 0 `decision-needed`, 2 `patch`, 0 `defer`, 1 rejected.
+
+- **Scope:** Medium sharded review (`two-pass-tools`, `two-pass-tests`, `two-pass-docs`, `two-pass-seam`) over `/home/administrator/projects/hexalith/cicd-registry-13-28-offline` (`70f79dd2..f24231ba`, 13 files, +740/-57 LOC). Hosted workflow enforcement and pinned hosted bootstrap `03d130f8` remain unverified offline by design.
+- [x] [Review][Patch] Pin `target_budget` exclusion of later held Works targets in `tools/tests/test_works_hold.py` [tools/nightly.py:553]
+- [x] [Review][Patch] Pin `publication_failure` reset of unbound publication flags without a valid `runId` in `tools/tests/test_works_hold.py` [tools/nightly_runtime.py:773]
+
+#### Rejected
+
+- **REFUTED:** Result claim of 77 receipt methods (`story-stop-works-delivery-and-release-even-on-controller-fallback-result.md:75`) versus 78 defined methods in `tools/tests/test_nightly_acceptance.py` — disproved by `/home/administrator/.local/state/registry-13-28-replay.Cr1onRAg/suites-receipt:40-50` and `after.log:64`, which intentionally run the 77 non-Git-commit methods (excluding `DeliveryAndCheckpointTests.test_bad_builds_pin_produces_no_candidate_and_fails_the_checkpoint`, matching `NOT VERIFIED` on line 89).
