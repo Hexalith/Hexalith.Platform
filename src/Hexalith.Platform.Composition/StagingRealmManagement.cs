@@ -114,6 +114,8 @@ public sealed partial class StagingRealmManagement : IDisposable
             });
             using var response = await session._client.PostAsync(oidc + "token", form, token).ConfigureAwait(false);
             JsonElement result = await ReadJsonAsync(response, token).ConfigureAwait(false);
+            // The management client uses client credentials and only the unadvertised basic scope.
+            Require(!result.TryGetProperty("refresh_token", out _) && HasNoScope(result));
             string bearer = result.GetProperty("access_token").GetString()!;
             var validation = await new JsonWebTokenHandler().ValidateTokenAsync(bearer, new TokenValidationParameters
             {
@@ -125,7 +127,7 @@ public sealed partial class StagingRealmManagement : IDisposable
             var claims = Parse(Base64UrlEncoder.DecodeBytes(bearer.Split('.')[1]));
             Require(claims.GetProperty("azp").GetString() == Manager && claims.GetProperty("sub").GetString() == target.ServiceAccountId
                 && claims.GetProperty("aud").GetString() == "realm-management" && claims.GetProperty("typ").GetString() == "Bearer"
-                && !claims.TryGetProperty("realm_access", out _) && !claims.EnumerateObject().Any(p => p.Name.StartsWith("eventstore:", StringComparison.Ordinal))
+                && HasNoScope(claims) && !claims.TryGetProperty("realm_access", out _) && !claims.EnumerateObject().Any(p => p.Name.StartsWith("eventstore:", StringComparison.Ordinal))
                 && claims.GetProperty("resource_access").EnumerateObject().Count() == 1
                 && claims.GetProperty("resource_access").GetProperty("realm-management").GetProperty("roles").EnumerateArray()
                     .Select(v => v.GetString()).Order(StringComparer.Ordinal).SequenceEqual(Roles));
@@ -205,6 +207,9 @@ public sealed partial class StagingRealmManagement : IDisposable
         if (response.StatusCode != expected)
             throw new HttpRequestException("Staging operation refused. Reconcile before continuing.", null, response.StatusCode);
     }
+
+    private static bool HasNoScope(JsonElement value) =>
+        !value.TryGetProperty("scope", out var scope) || (scope.ValueKind == JsonValueKind.String && scope.GetString() == "");
 
     private static bool IsId(string id) => Guid.TryParseExact(id, "D", out var value) && value.ToString("D") == id && value != Guid.Empty;
 

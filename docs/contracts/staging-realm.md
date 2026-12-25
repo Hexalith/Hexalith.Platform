@@ -72,8 +72,11 @@ exporter, durable readback and maximum capture lag require separate evidence.
 ## Disposable verification
 
 Run the following command at the repository root with the pinned SDK dependencies,
-Docker and Keycloak 26.6.4 available. The test generates a private TLS certificate,
-binds a random loopback port and removes its owned container on exit.
+Docker and cached Keycloak 26.6.4 available. For both `2674` tests also
+preload the [pinned 26.7.4 and PostgreSQL 15.15 images](../implementation/story-4-35-keycloak-26-7-4.md#exact-build-and-method)
+by digest. The tests use loopback ports and remove their owned containers.
+The clustered handoff uses two TLS nodes, one temporary database and a
+dedicated Docker network. It creates no master principal.
 
 ```bash
 run-with-temp bash -eu -c '
@@ -81,11 +84,18 @@ run-with-temp bash -eu -c '
   export HexalithBuildsRoot="$PWD/references/Hexalith.Builds"
   export HexalithBuildsPublishedToolRoot="$HOME/.nuget/packages/hexalith.builds.module.cli/6.23.2/tools/net11.0/any"
   n=Hexalith.Platform.Composition.Tests
-  dotnet build "tests/$n/$n.csproj" -c Release --artifacts-path "$TMPDIR/out"
-  dotnet "$TMPDIR/out/bin/$n/release/$n.dll" -class "$n.PlatformStagingRealmTests"
-  dotnet "$TMPDIR/out/bin/$n/release/$n.dll" -class "$n.StagingRealmManagementTests"
-  dotnet "$TMPDIR/out/bin/$n/release/$n.dll" -method "$n.PlatformLocalRealmLiveTests.LiveClosedStagingHandoffAsync"
-  dotnet "$TMPDIR/out/bin/$n/release/$n.dll" -method "$n.PlatformLocalRealmLiveTests.LiveStagingRegistrationUsesOnlyTheDisposableRealmAsync"
+  dotnet build "tests/$n/$n.csproj" -c Release --artifacts-path "$TMPDIR/out" -p:UseHexalithProjectReferences=false
+  tests="$TMPDIR/out/bin/$n/release/$n.dll"
+  dotnet "$tests" -class "$n.PlatformStagingRealmTests" -class "$n.StagingRealmManagementTests" \
+    -class "$n.PlatformLocalRealmTests" -class "$n.PlatformProjectsNativeRealmTests" \
+    -class "$n.PlatformOperatorRealmTests" -class "$n.PlatformRealmTransportTests"
+  live="$n.PlatformLocalRealmLiveTests"
+  dotnet "$tests" -method "$live.LiveClosedStagingHandoff2674Async"
+  dotnet "$tests" -method "$live.LiveRequesterAudience2674Async" \
+    -method "$live.LiveRealmEnforcesMcpCliGrantsAndExchangeBoundaries"
+  dotnet "$tests" -method "$live.LiveClosedStagingHandoffAsync" \
+    -method "$live.LiveStagingRegistrationUsesOnlyTheDisposableRealmAsync" \
+    -method "$live.LiveFoldersProbePkceTokenPassesOnlyItsGatewayAdmissionAsync"
 '
 ```
 

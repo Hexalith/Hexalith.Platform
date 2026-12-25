@@ -6,10 +6,39 @@ interactive: true
 review: "medium"
 baseline_revision: "ac6c4963ec58719bc881c17103aab8e525a6a247"
 blocked_at: "2026-12-24"
-blocked_reason: "Current authenticated inventory, name and ownership checks, private HTTPS administration and provider evidence are missing. No approved executable closed handoff or change authority for 4.35."
+blocked_reason: "Administrator attests absence. Dated exact-name, private access, ownership, loaded provider and event evidence remain outstanding."
 ---
 
-# Story 4.34 · Shared Keycloak inventory, 24 December 2026
+# Story 4.34 · Shared Keycloak inventory
+
+## Administrator validation · 25 December 2026
+
+**Realm disposition — absent by Administrator attestation. Shared creation remains on hold.**
+The Administrator confirmed full visibility, including disabled realms, and
+the absence of `hexalith-staging`. The Administrator also accepted the
+automatic master management client and extension of the existing `admin`
+composite, and confirmed backup, restore, locking and isolation readiness.
+The [4.35 record](story-create-a-closed-staging-realm-on-shared-keycloak-result.md#administrator-validation--25-december-2026)
+defines the scope. No shared access or change occurred in this review.
+
+| Existing evidence | Reconciliation |
+| --- | --- |
+| 24 Dec 22:35 UTC · private console receipt `286e72dffb3ca14a` | The view showed two realms, an empty search and no target. The Administrator supplied the visibility attestation on 25 Dec. The console receipt does not record an authenticated exact-name lookup. |
+| 24 Dec 22:22–22:23 UTC · private Kubernetes receipt `ad9f8a5d9a5aff44` | The ledger records 13 approved reads. Both ready Keycloak replicas matched the 26.7.4 image tested in 4.35. Both ready database instances matched the PostgreSQL 15.15 image. The read window has expired. |
+| 25 Dec · [4.35 qualification](story-create-a-closed-staging-realm-on-shared-keycloak-result.md#verification--ac-proof) · `45a3ad7860c26f3d` | 201 local tests passed. The closed handoff is implemented and reviewed. Loaded providers, private administration and event export on the shared installation still need current owner evidence. |
+
+**Next step** — Link the dated, private inventory and change records. Include
+the authenticated exact-name lookup, private TLS and MFA, current issuer
+ownership, per-replica providers, event settings and applicable recovery,
+lock, fencing and isolation evidence. Keep private details outside Git.
+Check absence again just before any authorized creation. A prior confirmation
+cannot exclude a later collision. The human rehearsal and execution decision
+remain separate. No new read window or write authority follows.
+
+## Historical inventory · 24 December 2026
+
+The findings below describe the evidence available before the later console
+and Kubernetes records, the 26.7.4 rehearsal and Administrator validation.
 
 **NO-GO for [4.35 creation](story-create-a-closed-staging-realm-on-shared-keycloak.md). Realm disposition — unconfirmed.** On 24 December the shared service and both replicas reported the proposed realm missing during unauthenticated discovery. The records lack an authenticated name check, an approved private HTTPS origin, a loaded provider inventory and an executable handoff to a staging manager.
 
@@ -56,7 +85,7 @@ The two new values have no assignment in the reviewed tree. They fit the [callba
 
 ## Closed bootstrap and handoff
 
-**Missing implementation.** At `ef7af29a`, [Prepare](../../../../../src/Hexalith.Platform.Composition/PlatformStagingRealm.cs#L33) renders an enabled, fresh-only import containing gateway and workload clients. The [fixture](../../../../../tests/Hexalith.Platform.Composition.Tests/PlatformStagingRealmLiveTests.cs#L130) injects its own registrar. [RegisterClientsAsync](../../../../../src/Hexalith.Platform.Composition/PlatformStagingRealm.cs#L109) needs HTTP 200 on the named realm and matching attributes, enabled state, TLS, event and session settings. It creates only McpCli and the three synthetic clients. It cannot establish the seed, verify its immutable ID, apply its policy or fence each write by itself.
+**Original implementation gap, resolved locally on 25 December.** At `ef7af29a`, [Prepare](../../../../../src/Hexalith.Platform.Composition/PlatformStagingRealm.cs#L33) renders an enabled, fresh-only import containing gateway and workload clients. The [fixture](../../../../../tests/Hexalith.Platform.Composition.Tests/PlatformStagingRealmLiveTests.cs#L130) injects its own registrar. [RegisterClientsAsync](../../../../../src/Hexalith.Platform.Composition/PlatformStagingRealm.cs#L109) needs HTTP 200 on the named realm and matching attributes, enabled state, TLS, event and session settings. It creates only McpCli and the three synthetic clients. It cannot establish the seed, verify its immutable ID, apply its policy or fence each write by itself.
 
 Require these steps in the owner-reviewed procedure **before reserving a name**. Steps 2–5 describe future operations under separate approval.
 

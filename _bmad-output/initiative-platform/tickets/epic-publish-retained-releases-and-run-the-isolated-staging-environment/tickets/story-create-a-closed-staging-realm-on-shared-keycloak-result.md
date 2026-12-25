@@ -1,13 +1,118 @@
 ---
 title: "Closed staging realm bootstrap and release handoff"
 ticket: 35
-status: in-progress
+status: built
 interactive: false
 review: high
 baseline_revision: "97d8f6adec6d789b3dc56a8bdc3404d0854538fa"
+followup_baseline_revision: "8243b370d1d5cc6a960d2d4183e91b1f4374b823"
 ---
 
 # Story 4.35 · Offline implementation
+
+## Keycloak 26.7.4 follow-up · 25 December 2026
+
+**Implementation signed off · 25 December 2026.** The requester accepted
+the Keycloak 26.7.4 follow-up and its 201 passing local tests. The reviewed
+result has SHA-256 `6b5860036abc508ea7a7ed5585b26cc8435ff109c7ed42cfefbc9159d6004323`.
+This sign-off covers the disposable qualification only. The human bootstrap,
+shared change authorization and private 4.35 receipt remain outstanding.
+
+**NO-GO for shared creation.** The [Administrator decision packet](../../../../../docs/implementation/story-4-35-keycloak-26-7-4.md)
+records the exact image, inspected methods, automatic and prohibited changes,
+procedure, verification and containment. No shared access or automated master
+administration occurred. The existing manager can apply a first release
+forward on this build. The human trust handoff and independent hosting
+controls remain open. No 4.38 or 4.19 acceptance follows.
+
+The official OCI index matched the recorded pin
+`sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c`.
+A fresh disabled seed creates a master management client and extends the
+effective rights of existing master admins. The named human must already
+have effective `create-realm` and `admin` in the requesting client to avoid
+20 additional direct grants. A zero-delta requirement cannot be satisfied.
+Obtain the current 4.34 authenticated inventory before any change decision.
+AD-6 permits a human-only shared procedure with both locks. If a standalone
+shared reservation lacks authority or the change also needs a simultaneous
+staging realm-contract holder, stop for architecture-owner resolution.
+The current store cannot represent two concurrent staging holders.
+
+## Administrator validation · 25 December 2026
+
+The Administrator confirmed the [4.34 inventory disposition](story-inventory-the-existing-keycloak-server-for-staging-result.md#administrator-validation--25-december-2026),
+including visibility of disabled realms and absence of `hexalith-staging`.
+The Administrator accepts Keycloak’s automatic creation of
+`hexalith-staging-realm` in master and the corresponding extension of the
+existing `admin` composite, including `impersonation`. Direct creator grants,
+manual master edits and automated cross-realm authority remain outside scope.
+
+The Administrator confirmed readiness of backup, restoration, locks and
+isolation. Attach the current private records to the named change before
+relying on them. The 25 December validation records acceptance of those
+three points. It grants no live access and establishes no active lock,
+execution window, hosted acceptance or human bootstrap receipt.
+The [decision packet](../../../../../docs/implementation/story-4-35-keycloak-26-7-4.md)
+still governs the human rehearsal, classification and execution gates.
+
+## Verification & AC Proof
+
+Paths use the same source and test roots as the original result. The linked
+worktree at `d533a566` carries unchanged 4.35 code from `8243b370`.
+Use the [disposable commands](../../../../../docs/contracts/staging-realm.md#disposable-verification)
+to run all six classes and six live methods.
+
+**Final run — 201 passed, zero failures, errors or skips.** The Release
+build used SDK 11.0.100, published Builds 6.23.2, local packages,
+`UseHexalithProjectReferences=false` and `NuGetAudit=false`. The final
+incremental build reported four existing CS0618 warnings and no errors.
+All 195 focused cases passed. Six live cases passed in three processes.
+The two-node `LiveClosedStagingHandoff2674Async` took 179.349 s.
+`LiveRequesterAudience2674Async` and the original exchange case took
+121.902 s together. The original closed handoff, registration and Folders
+PKCE cases took 196.569 s together. All fixtures used disposable data.
+
+New tests reproduced six missed built-in client restrictions plus unexpected
+token scope and refresh material before correction. The reader now rejects
+flow, service-account and full-scope drift on the five disabled clients and
+full scope on the management container. Authentication rejects a refresh
+token or advertised scope in either the response or signed access token.
+The approved role set, issuer, UUID, lock and fencing checks remain in force.
+
+| ID | Implementation (file:line) | Executed Test / Command | Observed Result |
+| --- | --- | --- | --- |
+| R15 — Creation path | StagingRealmManagement.cs:35,51 | LiveClosedStagingHandoff2674Async | Exact seed imported disabled. Separate enabled control accepted REST manager and role mapping requests. Human master POST and Identity owner approval for shared use NOT VERIFIED |
+| R3 — Decision | story-4-35-keycloak-26-7-4.md:37 | Image manifest hash, version and javap on packaged classes | 20 management roles plus impersonation. Read-only disposable metadata matched both enabled and disabled fixtures. Shared change and recovery authority NOT VERIFIED |
+| R3 — Serialization | StagingRealmManagement.cs:146 | RechecksApprovalAndFencingAtDispatch and clustered handoff | Stale epoch refused. No state advance. Hosted fence and both locks NOT VERIFIED |
+| R15 — Bootstrap | PlatformStagingClusterLiveTests.cs:39,79 | LiveClosedStagingHandoff2674Async | Disabled manager received 403. Human administration while disabled and actual enable transition NOT VERIFIED |
+| R15 — Closed state | StagingRealmManagement.Readback.cs:142 | RefusesChangedSeedBeforeMutation and clustered handoff | Five built-ins and five applications denied login. Registration off, admission empty. Valid disabled service credential refused on both replicas in separate control |
+| R3 — Management | StagingRealmManagement.cs:113 and PlatformStagingClusterLiveTests.cs:159 | RefusesForeignManagementTokenBeforeAdminRead and REST control | Exactly four management roles. Realm defaults inherited outside token. Cross-realm read 403. Independent operation restrictions NOT VERIFIED |
+| R3 — Collision | PlatformStagingRealmLiveTests.cs:154 | ReconcileBeforeContinuingAfterAmbiguousOrRefusedWrite and clustered handoff | Failed writer refused a fresh proposal. Peer reconciled lost POST. New writer issued only remaining steps |
+| R15 — Receipt | PlatformStagingClusterLiveTests.cs:182 | LiveClosedStagingHandoff2674Async | Both nodes matched protected state. Rotation preserved reduced control digest. Old secret failed. Old bearer worked until expiry. Hosted custody, drain and other-realm digests NOT VERIFIED |
+| C1 | PlatformLocalRealmLiveTests.cs:264 | LiveRequesterAudience2674Async | Existing declaration and provider passed positive and negative exchange cases in separate HTTP fixture |
+| C2 | PlatformStagingClusterLiveTests.cs:15 | Clustered handoff | Two disposable TLS nodes, one PostgreSQL 15.15, synthetic approvals. No failover, hosted or exact-source CI claim |
+| C3 | PlatformStagingClusterLiveTests.cs:126 | REST control and manager inspection | Extra custodian refused. Test-only reduced inventory used solely for comparison. No master principal or real identities |
+| R15 — Authorized absent name | staging-realm-bootstrap.md:72 | Procedure and image inspection | Exact human-only procedure remains NOT VERIFIED |
+| R3 — Known existing seed | StagingRealmManagement.Readback.cs:60 | RefusesChangedSeedBeforeMutation | Foreign identity and drift refused. Shared receipt NOT VERIFIED |
+| R3 — Changed scope, stale lock or ambiguous response | PlatformStagingRealmLiveTests.cs:134,161 | Clustered handoff and stopped-writer regressions | Changed callback, stale permit and retry refused |
+
+## Review
+
+Four independent high reviews covered control flow, dependencies, tests
+and contract compliance with fresh session-model reviewers. Corrections
+covered the stored service credential, rotation timing, network cleanup,
+REST-created manager comparison, peer reconciliation, stopped writers,
+declaration reuse, evidence limits and incompatible attempt kinds.
+A fifth fresh session-model reviewer found no further issues in the final
+gap sweep. No findings were rejected. The requester signed off the local checkpoint.
+The separately authorized human rehearsal and
+infrastructure controls in the packet remain mandatory. A transient JGroups
+graceful-close error occurred during peer join in rehearsal. Both members
+converged. Resilience and failover remain NOT VERIFIED.
+
+## Original 26.6.4 implementation record
+
+The original findings and counts below apply to the earlier checkpoint.
+The 26.7.4 decision packet supersedes its next steps.
 
 **NO-GO for shared creation.** Administrator approval of the name and creation
 is recorded in the request. No shared operation was attempted. This checkpoint
@@ -28,7 +133,7 @@ Ruling: Accept only the reviewed seed and an exact prefix of one first release
 - the console defaults can add scopes and mappers - a different seed or later
 release requires separate forward review.
 
-## Verification & AC Proof
+### Verification & AC Proof · 26.6.4
 
 Paths below refer to `src/Hexalith.Platform.Composition`,
 `tests/Hexalith.Platform.Composition.Tests` and `docs/contracts`.
@@ -50,7 +155,7 @@ Paths below refer to `src/Hexalith.Platform.Composition`,
 | R3 — Known existing seed | StagingRealmManagement.cs:139 | RefusesChangedSeedBeforeMutation, OldRegistrationStillRefusesBothDisabledCasesAndTheClosedHandoff | Read-only inspection rejects foreign state. Original receipt required |
 | R3 — Changed scope, stale lock or ambiguous response | StagingRealmManagement.cs:144 | AcknowledgementCannotSkipAheadOfTheApprovedStep, LiveClosedStagingHandoffAsync | Exact progress required. Changed callback, membership, grants, gaps and re-enabled client refused |
 
-## Reproduction and limits
+### Reproduction and limits
 
 - Reproduced on the baseline with the supplied check script selecting HEAD
   and the current manifest's Builds CLI 6.23.2. Four source/symbol checks,
@@ -75,7 +180,7 @@ Paths below refer to `src/Hexalith.Platform.Composition`,
   denial, both shared replicas, PostgreSQL, exact-source CI and hosted
   acceptance remain NOT VERIFIED.
 
-## Review
+### Review · 26.6.4
 
 High review used four independent session-model reviewers for control flow,
 cross-file interactions, test gaps and contract compliance. Confirmed and
@@ -89,7 +194,7 @@ The sweep identified the automatic administration-realm effects and the
 start of the clock for a combined attempt. Both are now explicit in the
 procedure. No rejected findings.
 
-## Next decision
+### Original next decision · historical
 
 First verify [automatic master administration changes](../../../../../docs/contracts/staging-realm-bootstrap.md#server-generated-changes-in-master)
 on the exact target build. Local `javap` inspection of Keycloak 26.6.4

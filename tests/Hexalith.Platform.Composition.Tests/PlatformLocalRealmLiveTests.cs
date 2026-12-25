@@ -258,11 +258,16 @@ public sealed partial class PlatformLocalRealmLiveTests
     }
 
     [Fact]
-    public async Task LiveRealmEnforcesMcpCliGrantsAndExchangeBoundaries()
+    public Task LiveRealmEnforcesMcpCliGrantsAndExchangeBoundaries() => VerifyRealmAsync(PlatformLocalRealm.Image);
+
+    [Fact]
+    public Task LiveRequesterAudience2674Async() => VerifyRealmAsync(Keycloak2674);
+
+    private static async Task VerifyRealmAsync(string image)
     {
         if (Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_LIVE_SMOKE") != "1")
         {
-            Assert.Skip("Set HEXALITH_PLATFORM_LIVE_SMOKE=1 to start Keycloak 26.6.4.");
+            Assert.Skip("Set HEXALITH_PLATFORM_LIVE_SMOKE=1 to start disposable Keycloak.");
         }
 
         CancellationToken token = TestContext.Current.CancellationToken;
@@ -275,7 +280,8 @@ public sealed partial class PlatformLocalRealmLiveTests
         try
         {
             string import = Path.Combine(workspace, "hexalith-local-realm.json");
-            var realm = JsonNode.Parse(PlatformLocalRealm.Render(PlatformRealmContract.Load(), PlatformLocalRealmTests.PreviewDeclarations(),
+            var declarations = PlatformLocalRealmTests.PreviewDeclarations();
+            var realm = JsonNode.Parse(PlatformLocalRealm.Render(PlatformRealmContract.Load(), declarations,
                 authority, PlatformLocalRealmTests.SyntheticTenant, secrets))!;
             AddFixtureUser(realm);
             AddExchangeFixtures(realm, secrets);
@@ -287,9 +293,7 @@ public sealed partial class PlatformLocalRealmLiveTests
             PlatformLocalRealm.WriteWorkloadBindingPolicy(binding);
             Dictionary<string, string> environment = secrets.ToDictionary(
                 pair => PlatformLocalRealm.SecretEnvironmentName(pair.Key), pair => pair.Value, StringComparer.Ordinal);
-            var prepared = PlatformLocalRealm.PrepareWorksPreview(Path.Combine(
-                PlatformTestRepository.ReferenceRoot(PlatformTestRepository.Root, "Hexalith.EventStore"),
-                "module", "hexalith.module-manifest.v2.json"), port, PlatformLocalRealmTests.SyntheticTenant);
+            var prepared = PlatformLocalRealm.PrepareWorksPreview(declarations[0].Source, port, PlatformLocalRealmTests.SyntheticTenant);
             foreach ((string key, string value) in prepared.WorkloadBindingEnvironment(DateTimeOffset.UtcNow))
             {
                 environment.Add(key, value);
@@ -308,12 +312,13 @@ public sealed partial class PlatformLocalRealmLiveTests
                 arguments.Add("--env");
                 arguments.Add(variable);
             }
-            arguments.Add(PlatformLocalRealm.Image);
+            if (image == Keycloak2674) arguments.Insert(1, "--pull=never");
+            arguments.Add(image);
             arguments.AddRange(PlatformLocalRealm.StartupArguments);
             CompositionProcessResult start = await DockerAsync(arguments, environment, token);
             start.ExitCode.ShouldBe(0, start.ErrorOutput);
 
-            using HttpClient browser = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+            using HttpClient browser = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false })
             {
                 BaseAddress = new Uri(authority.AbsoluteUri + "/protocol/openid-connect/"),
                 Timeout = TimeSpan.FromSeconds(10),
@@ -398,10 +403,10 @@ public sealed partial class PlatformLocalRealmLiveTests
         }
     }
 
-    private static async Task WaitForDiscoveryAsync(HttpClient browser, Uri authority, string container, CancellationToken cancellation)
+    private static async Task WaitForDiscoveryAsync(HttpClient browser, Uri authority, string container, CancellationToken cancellation, Uri? origin = null)
     {
         DateTimeOffset deadline = DateTimeOffset.UtcNow.AddMinutes(2);
-        var discovery = new Uri(authority.AbsoluteUri + "/.well-known/openid-configuration");
+        var discovery = new Uri(origin ?? authority, authority.AbsolutePath + "/.well-known/openid-configuration");
         while (DateTimeOffset.UtcNow < deadline)
         {
             try
@@ -475,8 +480,8 @@ public sealed partial class PlatformLocalRealmLiveTests
         return jwt;
     }
 
-    private static string AuthorizationPath(string client, string redirectUri, string verifier, string scope) =>
-        QueryHelpers.AddQueryString("auth", new Dictionary<string, string?>
+    private static string AuthorizationPath(string client, string redirectUri, string verifier, string scope, string path = "auth") =>
+        QueryHelpers.AddQueryString(path, new Dictionary<string, string?>
         {
             ["client_id"] = client,
             ["redirect_uri"] = redirectUri,
