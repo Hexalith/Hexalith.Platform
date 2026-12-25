@@ -6,7 +6,7 @@ review: "medium"
 status: blocked
 baseline_revision: "673c7d4d2ec6a5a3de28a47273b5c0a42676b716"
 blocked_at: "2026-12-25"
-blocked_reason: "Pilote Linux et maîtrise du DNS IPv6 et du résolveur de node1 en attente. Aucun accord DHCP après les deux pilotes."
+blocked_reason: "Bascule autorisée après les deux pilotes. Le droit de modification des réglages manque dans la session Freebox OS."
 ---
 
 # DNS privé sur node1 — vérification du 25 décembre 2026
@@ -17,12 +17,15 @@ puis `in-progress`.
 
 **Installation validée le 25 décembre 2026.** Après examen des résultats,
 l’Administrateur a confirmé la validation de l’installation de SmartDNS sur
-node1 et précisé que le test Linux reste à faire. Les contrôles directs répétés
+node1 avant le test Linux. Les contrôles directs répétés
 sur node1 et Windows ont chacun donné 92 réponses A et 184 réponses vides
 conformes. Les comparaisons avec la Freebox ont réussi.
 
-**La bascule DHCP reste bloquée.** Cette validation porte uniquement sur
-l’installation. La décision DHCP interviendra après les deux pilotes.
+**Bascule autorisée le 25 décembre 2026.** L’Administrateur a confirmé que
+le poste Linux distinct avait réussi les trois contrôles avant son accord.
+Il a autorisé l’appairage temporaire Freebox OS et les adaptations réversibles
+des profils DNS de node1 et du pilote Windows, avec sauvegarde et retour
+arrière en cas d’échec. Conserver IPv6 et les règles NRPT.
 
 [Installation, pilotes et retour arrière](../../eng/lan-dns/README.md) · [Story](story-serve-private-lan-dns-on-node1.md)
 
@@ -68,10 +71,10 @@ une exécution du vrai binaire dans un espace réseau local avec amont simulé.
 | REQ-10 | lan_dns.py:14, test_lan_dns.py:52 | Tests de l’entrée de l’installateur avec digest de fixture, puis inventaire réel sur node1 | Refus avant écriture pour manque, ajout, changement d’adresse, substitution à effectif constant, casse et fins de ligne. |
 | REQ-11 | cluster.sh:16 | Même pod existant avant, après restart, après retrait et après réinstallation | Sorties identiques, même UID et résolveur, mêmes empreintes des deux Corefiles, même service via NodeLocal et CoreDNS. API native prête. |
 | REQ-12 | manage.py:135, service_lab.py:14 | Service, deuxième passage sans réinstallation, restart, uninstall, comparaison et réinstallation. Arrêt forcé en isolation uniquement | Retrait réel réussi avant pilotes. Sockets libérés, résolveur et écouteurs préservés, accès natif indépendant disponible. Reprise automatique testée en laboratoire. Aucun redémarrage de l’hôte. |
-| REQ-13 | README.md:180, probe.py:102 | Pilote Windows direct, contrôle des paramètres, cas pilote manquant et accord absent | Arrêt respecté. Windows direct réussi. Deuxième poste Linux NOT VERIFIED. Autorisation après les deux succès absente. Aucun changement DHCP. |
-| REQ-14 | README.md:190 | Modification Freebox exclue de cette intervention | NOT VERIFIED. Liste DHCPv4 inchangée par cette intervention. |
+| REQ-13 | README.md:180, probe.py:102 | Windows observé et Linux attesté par l’Administrateur | Accord après les deux succès. Chacun a obtenu 92 réponses A et 184 réponses vides conformes et réussi la comparaison avec la Freebox. Le détail des réglages Linux reste à vérifier avec l’opérateur. |
+| REQ-14 | README.md:190 | Appairage, lecture HTTPS du DHCP et des réservations, sauvegarde et comparaison | Sauvegarde vérifiée, réservation de node1 confirmée. Diffusion de SmartDNS NOT VERIFIED. Seule la Freebox figure encore dans la liste DNS DHCP. |
 | REQ-15 | probe.py:69, README.md:197 | État préalable Windows et annonce IPv6 réellement observée sur le LAN | NOT VERIFIED après bail. Le DNS IPv6 annoncé répond effectivement en UDP et TCP. Le chemin normal doit rester à qualifier. |
-| REQ-16 | README.md:202 | Inventaire comparé au fichier hosts Windows sans écriture | NOT VERIFIED après bascule. Correspondances préservées, aucune suppression. |
+| REQ-16 | README.md:202 | Copie privée du fichier hosts Windows et vérification de la proposition hors ligne | 47 associations pour 46 noms, dont un doublon. Aucune suppression active. NOT VERIFIED après bascule. |
 | REQ-17 | README.md:219 | Exercice sur table de la procédure sur échec de bail ou de résolution IPv6 | Ordre vérifié sur table. DNS DHCP précédent, restauration hosts, renouvellement et vérification, drainage puis retrait du service. Retour réseau réel NOT VERIFIED. |
 
 ## Décision de bascule
@@ -86,10 +89,10 @@ une exécution du vrai binaire dans un espace réseau local avec amont simulé.
   a été confirmée depuis Windows avec un nom Internet. Cela établit une voie
   de contournement possible. Le futur bail DHCP de node1 pourrait aussi
   changer son résolveur, car son profil accepte le DNS automatique.
-- Exiger les résultats du poste Linux distinct, la préservation du résolveur
-  de node1, une solution au contournement IPv6 et aux DNS manuels, puis une
-  autorisation explicite ultérieure. Aucun renouvellement de bail à ce stade.
-  La Freebox reste le seul DHCP et la passerelle. Pas de DNS de secours ajouté.
+- L’API Freebox OS a permis la lecture du DHCP et des réservations. Les sessions
+  ouvertes après appairage ne disposent pas du droit `settings`. Aucun essai
+  d’écriture DHCP. La répétition hors ligne a restauré la liste originale.
+  Les profils réseau actifs et les baux restent inchangés.
 - Le contrôle HTTPS des métadonnées publiques de Keycloak depuis le poste
   Windows renvoie HTTP 200 avec l’émetteur attendu. Aucune session ouverte.
 
@@ -106,4 +109,4 @@ Dix tests unitaires réussis. `run-with-temp eng/lan-dns/lab.sh "$INV"`
 valide le vrai démon, les sockets, la reprise systemd manuelle et automatique
 et le retrait isolé. Les contrôles de la cible et les limites sont distingués
 dans le tableau. La qualification des postes après bascule et la restauration
-du DHCP réel restent hors de l’autorisation reçue.
+du DHCP réel en cas d’échec sont désormais autorisées.
