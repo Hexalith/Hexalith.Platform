@@ -3838,3 +3838,7 @@ triage: skipped 2026-12-13 (blocked). Requires an official supported Dapr releas
 - source_plan: `_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-align-the-five-works-packages-with-verified-dependencies-result.md`
   summary: Integrate expanded build-asset checks into the offline G5 runner.
   evidence: The driver checks package graph metadata and selected binaries. The separate 13.25 comparison matched 1,724 extracted files in 195 packages. Repeating the driver alone does not repeat that comparison.
+
+- source_plan: `_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-render-manual-works-qualification-on-main-with-parity-held-result.md`
+  summary: Works must provide a protected same-run handoff of the physical Registry callback observations before a future parity decision can be reproduced from downloaded evidence.
+  evidence: The pinned Works action uploads gate/*.json and selected subdirectories but omits gate/registry-callbacks/*.json. The canonical reader requires physical callback files at scripts/verify-platform-parity-ci.py lines 337–345. Preserve the refusal on missing files and the current parity hold.

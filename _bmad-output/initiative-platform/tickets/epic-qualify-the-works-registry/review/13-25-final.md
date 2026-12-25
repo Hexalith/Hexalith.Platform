@@ -36,6 +36,8 @@ cfa6fcfdece2901929fbb0d812b0f73c0b8b7cc81be2d013a70d66ea807ee21c  other-signatur
 
 ## Final successor
 
+This section records the pre-integration measurement. Use [Final integrated inputs](#final-integrated-inputs) and its joined recording for the policy review.
+
 The review uses [Works feat/registry-13-25-final](../../../../../../works-registry-13-25-final/) on the same product. The earlier 13.25 evidence retains its own tree, raw verifier, diagnostics and archive ledger. The two sets must stay separate. The [12-path inventory](/home/administrator/.local/state/epic13.L2V86rSb/final-owners/works.sha256) hashes to `d24858d131c93f206152a38bc8afa17cd2b4c6328af15cff70f68bc6730717c4`. Its [patch](/home/administrator/.local/state/epic13.L2V86rSb/final-owners/works.patch) hashes to `369f449fcfb5e830f0583a717dece1d5eca1ed5525d39bfbd517ec60f55c8cd4`. The uncommitted source tree is `00fc404c844ab51588e46af36edbda43ea3eb082`. The seven-file staging subset has manifest hash `a555253556e0ad96440783bf41ac160021f0ea3ad369e97bd59cf72cbcc0ca9f`. The diagnostic verifier hashes to `3d544aa247da07ec02467f63592d8cf1eb85b4baa816c268393362b96fdd1148`. A separate Create fixture rebinds its input digest in scratch.
 
 | Check | Result |
@@ -63,3 +65,41 @@ The pre-sweep control uses [this attempt](/home/administrator/.local/state/epic1
 | Rebound test verifier | `7b938fb8824554f87ebe46a95298f5ca9bf788c8534b4e5217cc231584b01970` |
 
 The immutable action and verifier for a real operation still require a separately reviewed owner revision. The synthetic accepted delivery and test check identities cannot fill those gaps.
+
+## Final integrated inputs
+
+Use the following evidence for the 13.27 worksheets. Earlier observations above are independent controls. Product `e509ba0644442ad62c91f2a83b6e92668e896c3f` and the retained Platform test reference are unchanged. The final [12-file Works inventory](/home/administrator/.local/state/epic13.L2V86rSb/bound-owners/works.sha256) has SHA-256 `14f314d3daddebd13e7d8b21c4ec6af8a5ab4c57c4125923b2d878d9e2e8c8fb`. [The patch](/home/administrator/.local/state/epic13.L2V86rSb/bound-owners/works.patch) hashes to `8fd0e1f047a9180daae5ae78559df2ca5a372dd944f9e7f2f6aff1642352d61c`. The full uncommitted Works tree is `775f812ce1c059ec4b87261af35dee53a8ad4f2d`. The [seven staging inputs](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/works.sha256) hash to `904cf9f7b74a9a78e0a1336852f736ff38593a63ad728b0d25b3c945ff7a4c05`. Select the sealed Builds worktree explicitly through `BUILDS_REPO`. Its 12-file preparation inventory hashes to `7e701729d18dff3d7658b4383bf62cf82a93762f7b16e8ad7a443eb9d97d2387`.
+
+A separate review of the original 13.25 worktree had added stronger G5 controls. After inspecting the exact differences and reproducing the remaining gaps in the isolated successor, we retained the strict controls. G5 checks physical output identity and final input integrity before publishing a passing report last, without overwriting existing evidence. Historical NU1903 validation now rejects an unrelated warning with the same code. The wrapper is tested with substituted Gateway and Server DLLs. The signed package and serializer checks agree across runs. Only the six locally produced Works DLL hashes varied between the two reader pairs.
+
+| Evidence for the final attempt | SHA-256 |
+| --- | --- |
+| [G5 input inventory](/home/administrator/.local/state/epic13.L2V86rSb/g525/integrate25/inputs.sha256) | `859e30239664647e488f0e0779472bd96173e9b5dab4157d81b46558880cca95` |
+| [G5 unsigned report](/home/administrator/.local/state/epic13.L2V86rSb/g525/integrate25/report.json) | `3a2a38feb97d192d508b45611875c3b307306043508ebf01a37e2c4dbb750585` |
+| [G5 repairs and controls](/home/administrator/.local/state/epic13.L2V86rSb/integrate25/SHA256SUMS) | `c7ed0f645ef94d9fa27bbb14c1be9bf0e77ac660d5bfe7db71cf69b85bd6e538` |
+| [Creation report](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/sealed/report.json) | `03d6b29a5754173c1826c9333acd91f9ded490a40d1232a5214aaaff7daa3254` |
+| [Ledger of all five packages and five symbols](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/sealed/release-artifacts.sha256) | `8953ae56fe9eec9ee72e925bd30803093659f87e478b313084909854fe8fe246` |
+| [Original ZIP and six stages](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/sealed/comparison.json) | `a8871d9c84c1b1c4f2833d8a3f880e2686eeeaac2c172aa460550989394f7e8d` |
+| Inert ZIP digest | `4220b37f74bc3928c7257fe2ca34afa7b8c5e18622289034be0e0f50bc40f9ae` |
+| Scratch Create selection | `608a3c28dbbad1463a03cf4990002052a7b83ad2f8823b3e0ac564b530b5877a` |
+
+[Full G5 results and commands](/home/administrator/.local/state/epic13.L2V86rSb/integrate25/result.md) cover 35 Python tests, 15 policy, 22 golden and four controlled refusal cases without skips, nine launcher checks and seven negative CLI reports. The earlier exploratory scripts-only export missed required source and Git inputs. A full checkout supplied the measured evidence. The graph still requires reader exclusion.
+
+The [additional joined controls](/home/administrator/.local/state/epic13.L2V86rSb/joined25-final/REPRODUCE.md) showed that a correctly labelled extracted serializer or YamlDotNet DLL could previously differ from its verified package. The final adapter binds the cache and copied binaries to the final G5 measurements before tests. Four graph, six command and five result challenges cover overlapping cases. They are separate from the product and Builds totals.
+
+### Joined consumption on the selected attempt
+
+| Evidence | SHA-256 |
+| --- | --- |
+| [60 staging methods](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/staged-reviewed/suite.txt) | `1b03049508e551602806b76fbe2fe200b1d4ceb1d23b9853732b565e593319cb` |
+| [Two independent 99.0.1 diagnostics](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/staged-reviewed/results.sha256) | `438548d4eacaa3fda272046330ecfa61b760b5ac161fef4ab6bf8fe40d72940f` |
+| [Final source and package observations](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/sealed/joined.json) | `3c6dadb236be1faeffb3b338ec0dfb3186a7db56173ccfd0ab28845bfe998cb3` |
+| [Exact nine-file set including the joined observations](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/sealed.sha256) | `450707cc59b417426ff59849e06da26d7b30e287347e24d1838763cff586fe18` |
+| [Separate nine-method creation regression](/home/administrator/.local/state/epic13.L2V86rSb/last/packages25/full-review.sha256) | `2fc5484cbab1164e744f527eea64ea54f1385eed868a1de288d75813b398fbbf` |
+| [Independent reconciliation](/home/administrator/.local/state/epic13.L2V86rSb/close/summary-final.log) | `b73bd84a58c42cf684d10e5d45ae7e17d6c6f0c935d7c8e6bae71015ed7ea2b0` |
+
+The final selection retains the exact 919 passing IDs, 916 distinct labels and zero skips. There are 60 staging controls including the 15 staging methods, covering the original 58 plus runtime substitution and stale binding. The product test set has no delta. Five package consumers matched the archive and assembly version. All five primary and five symbol archives remained identical at collection, build, draft, outcome, authentication and recording publication. Each attempt packed each ID once. The regression ZIP `ba1704d35cd5a608a21e69ee94d2c40d701c1bdd62932ea4ead246d057888b2b` stays separate from the selected ZIP above.
+
+The single selected attempt supplied the same feed to both joined modes. Five startup cases, one binding export, nine per mode and one prebuild gave 25 executions and 15 distinct cases, zero skips. Both starts in each mode reproduced the 54 observations and all 20 expected intent hashes. The catalog hash remained `2c11761e46d07895e25413535b6c25a1664b008b75c1dc7a4bfae2dfe223e9b9`. Seven builds and 45 graphs retained auditing for all dependencies at low severity and warnings as errors. All 14 cache snapshots matched the four original and five active advisory pages. Fourteen cache observations and 14 copied runtime DLLs matched the G5 archive checks. Counts across suites and repeated attempts are intentionally separate.
+
+This supports assessment of EventStore 7.6.0 on the selected local inputs. Owner trust, adoption, reader exclusion, an immutable release action and verifier, the enforcing Builds release, accepted delivery, hosted qualification and production remain outstanding. See the [common blocker matrix](../epic-qualify-the-works-registry-result.md#blocker-matrix) and [offline replay](offline-replay.md). No version was authorized or reserved.

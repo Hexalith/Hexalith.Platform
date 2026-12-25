@@ -1,0 +1,331 @@
+{
+  "allowedActions": [],
+  "offlineRequest": {
+    "allowedActions": [],
+    "applicablePreParityPolicyRef": null,
+    "checks": {
+      "ordinary": {
+        "events": [
+          "push",
+          "workflow_dispatch"
+        ],
+        "job": "ci",
+        "workflow": "ci.yml"
+      },
+      "package": {
+        "event": "workflow_dispatch",
+        "issuer": "github-actions",
+        "job": "custom-package-inputs",
+        "selector": "package-inputs",
+        "workflow": "qualification.yml"
+      }
+    },
+    "limits": "Policy review only. No action, release, delivery, writer, parity, race or production permission. Require fresh permission per future action. Keep the existing readiness hold.",
+    "offlineSelectionSha256": "bfec6581fe28337030a89f8bbd3ca90f8f84e80fe2eb1b6ee6f67860399646a6",
+    "operators": {
+      "Builds": null,
+      "CiCd": null,
+      "Works": null
+    },
+    "policy": "works-package-create-only/v1",
+    "production": "Exact current main push CI and complete qualification remain mandatory.",
+    "publication": "withheld",
+    "purpose": "release",
+    "qualifying": false,
+    "questions": {
+      "Builds": {
+        "creation": "Require the exact current main commit and tree, accepted delivery, ordinary green CI and one distinct successful package check. Refuse every marked draft, direct completion, resumption, retry, older target and nightly request.",
+        "custody": "Build once at the computed version. Bind the report, provenance, ZIP, ten original byte strings, immutable artifact, ledger, predecessor and producer run and attempt to a distinct consuming release. Recheck metadata, download and bytes after waits and before draft and publication. Never repack. Stop and revoke on drift, deletion, expiry or lost ownership.",
+        "issuance": "Use the latest authenticated issuance order. A newer pending, cancelled, failed or withdrawn attempt invalidates prior success. Require current authority at every handoff.",
+        "option": "2B",
+        "question": "Can the exact enforcing release guarantee creation only and single-use original custody?",
+        "stop": "Invalidate pending decisions and uploads on any change. Hold creation and completion. Preserve protected evidence and clean only the job-owned private workspace."
+      },
+      "CiCd": {
+        "option": "3B",
+        "ordinary": "Automatic PRs targeting main and pushes to main stay blocking, including delivery and coordinator changes. No path exemptions.",
+        "parity": "Keep disabled. Preserve explicit parameters, green CI, 180 minutes, Aspire, Dapr, isolated SDK 11.0.100, checkout and scratch checks, DOTNET_ROOT_X64, action and coordinator command.",
+        "permissions": "Qualification workflow and preflight have no grants. Both jobs have contents read only. No inherited secrets, registry, Aspire or Dapr for packages. Stage independently and seal original artifacts via the protected Builds transport.",
+        "question": "Can this full render retain automatic blocking CI and hold parity on every path?",
+        "rollback": "Hold central nightly dispatch, automatic delivery, direct release and old drafts. Stop on partial application. Roll back only to a separately verified coherent enforcing state. Never restore automatic parity or unguarded creation or completion.",
+        "selector": "Require exact case before preparation. Only the default or explicit package-inputs choice on manual main can run. Refuse extra inputs, schedules and explicit platform-parity."
+      },
+      "Works": {
+        "fleet": "Exclude readers that lose authorization or lack required types before any new writer.",
+        "inventory": "Require all named tests and zero skips. Require five independent package-only consumers, audited graphs, five primary and five symbol archives, DLL, PDB and producer identity.",
+        "option": "1B",
+        "predecessor": "Recheck the highest reachable stable tag and target and the computed successor. Stop on tag drift, reuse, a different increment or an existing draft.",
+        "product": "Keep all five on one immutable product and tree. Retain the Platform test reference. Platform pins the product before Works selects the later coordinator.",
+        "question": "Which applicable policy permits just these five packages before full parity under the 17 November 2026 rule? If complete qualification applies, withhold publication."
+      }
+    },
+    "ref": "refs/heads/main",
+    "repository": "Hexalith/Hexalith.Works",
+    "rollbackOwners": {
+      "Builds": null,
+      "CiCd": null,
+      "Works": null
+    },
+    "runId": null,
+    "schemaVersion": 1,
+    "targetEnvironmentRef": null,
+    "transition": "Hold nightly, direct and automated delivery until a protected controller and bootstrap enforce the same stop. Invalidate this entire set on any change."
+  },
+  "offlineRequestSha256": "66d4f25a8ad4a4f2a8748e68d9e8b28157f1c2edf028bbaaf5e81e3ea0af8569",
+  "offlineSelection": {
+    "artifactRouteRef": null,
+    "dependencies": {
+      "Builds": [
+        "6.23.4",
+        "82ffd84987ea2acc46319bb44edcc413bae9404c"
+      ],
+      "CiCd": "e76b37197bd15833566afa3066cb39364b4d71f2",
+      "EventStore": [
+        "7.6.0",
+        "7642e92e54ded6f5337a0ab8f86929b34c1ce515"
+      ],
+      "Platform": "068262f9be09673440c01917004329a2f98aab35",
+      "PolymorphicSerializations": [
+        "2.0.7",
+        "ddf6878c4b028d14be099692340027299b2b03a4"
+      ],
+      "publishedBuilds": [
+        "6.23.2",
+        "7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73"
+      ]
+    },
+    "enforcingBuildsRevision": null,
+    "enforcingBuildsTree": null,
+    "enforcingPin": null,
+    "eventStore": {
+      "g5IntegrationDllSha256": {
+        "Hexalith.EventStore.Admin.Abstractions": "2bee71b1a37d179b9781c06920bcae7bf10d401b5a135d1e0f8834d37cbe874e",
+        "Hexalith.EventStore.Aspire": "a39e84e8177fef53b2ef17f9425b94057a95e9b9ab255e0c19d066afe46d54e6",
+        "Hexalith.EventStore.Gateway": "b8b7abe2b61aeb7095142141303244f20c29aa2be1f18470a04f1147d4229a56",
+        "Hexalith.EventStore.Server": "368aee91889d227ea27757c60fe59f1d2804a281f5696605032d2ef82af76d6a",
+        "Hexalith.EventStore.Testing": "18a23f46140a074e28c033c7c4b35be0d752e110823e17b6875d5f8654abd2a4"
+      },
+      "g5SuccessorLoadedDllSha256": {
+        "Hexalith.EventStore.Client": "a43f6b9a5190f2bfeecd123192ec4dc7d12f494dbb3538a0c7311be7eb965558",
+        "Hexalith.EventStore.Contracts": "ef4bf7af6aeedd30962c842bec384e6b67d5d1a147a6a8c008aed89138cc0713",
+        "Hexalith.EventStore.DomainService": "64f1b77be86c5c5ca0a657d004c1b2a737dd21370dad26f9a935b67a926d0656",
+        "Hexalith.EventStore.ServiceDefaults": "4a192e06c972b9de51a97ba831e74a8b03203b628aec21d32a70a3de53bb6016"
+      },
+      "signedArchiveSha256": {
+        "Gateway": "658716889979fd300932c522a44c19431e1cd63dfc5611198ccc2c1a6bef5e87",
+        "Server": "abd76a8dada55630be9fda9da74904f27606264270fbed15a8539a01d4b7847a"
+      },
+      "testedCases": 159,
+      "tree": "756610f0ef5f2dff9072bf962bfcd9c66c06c94d"
+    },
+    "gitlinks": {
+      "references/Hexalith.AI.Tools": "894a4078097b397cfd48d58df38411f2e0aa3c86",
+      "references/Hexalith.Builds": "82ffd84987ea2acc46319bb44edcc413bae9404c",
+      "references/Hexalith.Chatbot": "e2382900eebcede4232eb69f19809e49cf9862c1",
+      "references/Hexalith.CiCd": "e76b37197bd15833566afa3066cb39364b4d71f2",
+      "references/Hexalith.Commons": "66016ead33c61fae97a15413d988174f9c6f262a",
+      "references/Hexalith.Conversations": "3d97340ea65cdd326f5926f369e37fd81108a224",
+      "references/Hexalith.EventStore": "7642e92e54ded6f5337a0ab8f86929b34c1ce515",
+      "references/Hexalith.FrontComposer": "788a4a3a7d32f985709d9d58e465644589e004e0",
+      "references/Hexalith.McpCli": "6efa326f4fffae1b0cb3cf4012634df56f4820ed",
+      "references/Hexalith.Memories": "7d131a37d03fe77f0b447962f21e9de7865a26a6",
+      "references/Hexalith.Parties": "ad643f2fc5cba8a2d2f2ac075cbed8854f0c24fa",
+      "references/Hexalith.Platform": "068262f9be09673440c01917004329a2f98aab35",
+      "references/Hexalith.PolymorphicSerializations": "ddf6878c4b028d14be099692340027299b2b03a4",
+      "references/Hexalith.Projects": "282507f4410a861d45aa25502dd36cb1e45746ee",
+      "references/Hexalith.Tenants": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6"
+    },
+    "highestReachableStable": {
+      "tag": "v2.2.1",
+      "target": "a4ba074bba204baefc290c29827cd7eab26bc5a4"
+    },
+    "independentConsumers": [
+      "Hexalith.Works.Contracts",
+      "Hexalith.Works.Projections",
+      "Hexalith.Works.Reactor",
+      "Hexalith.Works.Server",
+      "Hexalith.Works.Testing"
+    ],
+    "laterCoordinator": "separate after Platform pins Works",
+    "localAcceptedDeliveryComparison": {
+      "filesSha256": {
+        "Hexalith.Works.perimeter.json": "3297268c84d4b218498be4bfe851488015f0dea999e3e83293022cd69fbf07e5",
+        "Hexalith.Works/.github/dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+        "Hexalith.Works/.github/hexalith-ci.json": "c7a665b46e9c5eec34482fdbd9f83b24c8db6f5c3f09993dc04ff7563462ef25",
+        "Hexalith.Works/.github/workflows/ci.yml": "2734ba9ec19d37171351c33996054896bda07b89db2601090a069bed61e7aa85",
+        "Hexalith.Works/.github/workflows/release.yml": "e518998ab010a9a668a6b4e89815fa50762854287bd653631398d524c24ee107"
+      },
+      "revision": "9c83133d8d4f6bec1876c7965251518ff514e713",
+      "tree": "9b39022646603c522936e6d29f8f4d71d0022449"
+    },
+    "manifestSha256": "ed539fbdd6b0fdef383b06c35de958e989dfcfd06ed4cf9cf399c8e502065a53",
+    "offlineComparison": {
+      "allowedActions": [],
+      "diagnosticOnly": {
+        "inputsSha256": "02884350020746890fb106796e0ee47a4c9ce9e42b7b9b20c2d210edad5491ff",
+        "verifierSha256": "3d544aa247da07ec02467f63592d8cf1eb85b4baa816c268393362b96fdd1148",
+        "version": "99.0.1"
+      },
+      "joinedConsumers": {
+        "allowedActions": [],
+        "auditedGraphs": 45,
+        "callerRows": {
+          "package": [
+            54,
+            54
+          ],
+          "source": [
+            54,
+            54
+          ]
+        },
+        "catalogDigest": "2c11761e46d07895e25413535b6c25a1664b008b75c1dc7a4bfae2dfe223e9b9",
+        "ledgerSha256": "8953ae56fe9eec9ee72e925bd30803093659f87e478b313084909854fe8fe246",
+        "publication": "withheld",
+        "qualifying": false,
+        "reportSha256": "3c6dadb236be1faeffb3b338ec0dfb3186a7db56173ccfd0ab28845bfe998cb3"
+      },
+      "publication": "withheld",
+      "qualifying": false,
+      "temporaryCreateOnly": {
+        "comparisonSha256": "a8871d9c84c1b1c4f2833d8a3f880e2686eeeaac2c172aa460550989394f7e8d",
+        "inputsSha256": "8191fd664b89749a5fec1493ccf596a9220abe55cccd3a8a6b0742e414b33579",
+        "reportSha256": "03d6b29a5754173c1826c9333acd91f9ded490a40d1232a5214aaaff7daa3254",
+        "requestSha256": "53ebad9939a7d2d74505c5b91fbdbf073f3c46d1ddd1d54df3b4c1945c11bc40",
+        "selectionSha256": "608a3c28dbbad1463a03cf4990002052a7b83ad2f8823b3e0ac564b530b5877a",
+        "verifierSha256": "7b938fb8824554f87ebe46a95298f5ca9bf788c8534b4e5217cc231584b01970",
+        "version": "2.3.0"
+      }
+    },
+    "offlineEvidenceSha256": {
+      "Hexalith.Works.perimeter.json": "3297268c84d4b218498be4bfe851488015f0dea999e3e83293022cd69fbf07e5",
+      "Hexalith.Works.yml": "284f592fecf3585d8177492bb88d4c4124c1091276f0f85b28a55e9803934f71",
+      "builds.json": "f249cd0fff8056c2ba8a406026f7bd3867f24948f7ce838903e8edf89c308137",
+      "ci.yml": "364edad544f06949925b7f640ff5d49ed8192600e2bd1c14bed8f7b7833f588a",
+      "cicd.json": "094658a491da19a62a5e492e8356af668c35a292581224cb48604a7fe37f8e2d",
+      "comparison.json": "a8871d9c84c1b1c4f2833d8a3f880e2686eeeaac2c172aa460550989394f7e8d",
+      "dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+      "g5.json": "3a2a38feb97d192d508b45611875c3b307306043508ebf01a37e2c4dbb750585",
+      "gitlinks": "6a8c5e6825b76c40224b04ebb1ba1c0e5c58e5e18259590ade6842034d648815",
+      "hexalith-ci.json": "505de2bdf27b0d205aeaeb305c919846a2a84d1f9e43b7fe20dfee3328f57660",
+      "joined.json": "3c6dadb236be1faeffb3b338ec0dfb3186a7db56173ccfd0ab28845bfe998cb3",
+      "ledger": "8953ae56fe9eec9ee72e925bd30803093659f87e478b313084909854fe8fe246",
+      "manifest.json": "ed539fbdd6b0fdef383b06c35de958e989dfcfd06ed4cf9cf399c8e502065a53",
+      "november-rule.md": "2c371a9213f0ee01a8d12cb9c04c54c4d1e6f1cd24f4c2311a71356655af79f8",
+      "package-action.yml": "e7af2a3d01633f439f1f23b6b7caaab065e4a475614b57332632dbf95e168de5",
+      "package-inputs.json": "0b26bb496b74edc78c0dd5d9078df7122440576fbd3dfc22a07be8c847e282d2",
+      "packs.json": "69b223f84cc73ae370305b0f7e52de63cfaac6ddf54c7bec16c1607765e10bea",
+      "proposal-fixture.json": "cfb2d9bb19d7ac801228f4c2b49d371adf33d4ee29cc603b4d4cd73d27b0fcb7",
+      "provenance.json": "4773ba9fcbfb77db4b1dbda6b89e712555da731578fa2fbb78ec28a845e6c11a",
+      "qualification.yml": "b5512ea65900fed81e83e6da871763f5ef20eeec8e82e128bbcd73c327213602",
+      "release.yml": "56124eeb0a0e71d8ad0189265008d49ccf3be2af2bcd8887537d1c41027cd6ca",
+      "render.py": "584b20f57a9a0faf966f849766af2d27df3cbfa58373ee28572ee8baa81da4f3",
+      "render02.sha256": "00048567d3e0b33307df4fd94b2bfecc78507ec2a959a87d463dbf04a1fa280b",
+      "report.json": "03d6b29a5754173c1826c9333acd91f9ded490a40d1232a5214aaaff7daa3254",
+      "review.json": "944cf9b170c7d09e3028598f9b3d7d1c687aab67a3fc14ed0e894b4371784ae4",
+      "signatures.json": "d28de0fe458f5b628e2efc6ce96f3907765b2f8e16a20aaa47e17664edda5eec",
+      "story-13-1-approval-templates.md": "e3b109a8045fc92f0e2ec6129e7c4a71f9c4b345d71975e425c496f9e06d0de3",
+      "story-13-18-release-approval-request.md": "cd3e1345d0c59072576594ebd567dd17b882e0e46b6a9a9b74e8b39bae7276e8",
+      "story-13-18-release-decision.md": "c652987cafe51895a8ad12d6c1f6841dc526d92de98d07bd30db784181df35cd",
+      "summary.json": "d559b264b43710c55a633d0cb0d941dcf7aefa40a1041846180a779f9756d2f0",
+      "tree.log": "3c6fd7227e1ed32d8f74a7a404df948040d92d0221c23f88835e891fb2b2b925",
+      "verify-package-inputs.py": "3d544aa247da07ec02467f63592d8cf1eb85b4baa816c268393362b96fdd1148",
+      "works.json": "4ca500478088f9b28f5fcf0b69da0ae396bc34e7ac8dd86862816425e984837d"
+    },
+    "offlineSourceInventories": {
+      "Builds": {
+        "baseline": "456508ed108cca32a0ddbae7db6504897e6b1447",
+        "baselineTree": "2d33238010dd68000bf467825a7334ef816eb40f",
+        "changesSha256": "b7d489f030de23ab371dad98c18c243a50ba00eb5f4562d74979971a50b47b66",
+        "uncommittedTree": "c36ea3148ad518f691e601d93faccace09f8de63"
+      },
+      "CiCd": {
+        "baseline": "9c83133d8d4f6bec1876c7965251518ff514e713",
+        "baselineTree": "9b39022646603c522936e6d29f8f4d71d0022449",
+        "changesSha256": "4d90aab76e428608e7807d5fe83f8484292f3ccbcb0f7b1fad8161977e5f1d9d",
+        "uncommittedTree": "175bc427ac0671684f541d44f88b4e095add0593"
+      },
+      "Works": {
+        "baseline": "e509ba0644442ad62c91f2a83b6e92668e896c3f",
+        "baselineTree": "068823f24e49c648a771da47c007c745aa5d5c83",
+        "changesSha256": "bd2afbbf1d8762b1598952125f40cfa6c2752bacf61371f61cf7c06db38052f7",
+        "uncommittedTree": "775f812ce1c059ec4b87261af35dee53a8ad4f2d"
+      }
+    },
+    "oldReaderExclusion": "required",
+    "packageActionRevision": null,
+    "packageVerifierRevision": null,
+    "packages": {
+      "Hexalith.Works.Contracts": "2.3.0",
+      "Hexalith.Works.Projections": "2.3.0",
+      "Hexalith.Works.Reactor": "2.3.0",
+      "Hexalith.Works.Server": "2.3.0",
+      "Hexalith.Works.Testing": "2.3.0"
+    },
+    "product": "e509ba0644442ad62c91f2a83b6e92668e896c3f",
+    "proposedDelivery": {
+      "bootstrapRevision": null,
+      "detachedBundleTree": "0edc1e5b0ec4065df21afe26719ee99870b0df95",
+      "detachedFilesSha256": {
+        "Hexalith.Works.perimeter.json": "3297268c84d4b218498be4bfe851488015f0dea999e3e83293022cd69fbf07e5",
+        "Hexalith.Works/.github/dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+        "Hexalith.Works/.github/hexalith-ci.json": "505de2bdf27b0d205aeaeb305c919846a2a84d1f9e43b7fe20dfee3328f57660",
+        "Hexalith.Works/.github/workflows/ci.yml": "364edad544f06949925b7f640ff5d49ed8192600e2bd1c14bed8f7b7833f588a",
+        "Hexalith.Works/.github/workflows/qualification.yml": "b5512ea65900fed81e83e6da871763f5ef20eeec8e82e128bbcd73c327213602",
+        "Hexalith.Works/.github/workflows/release.yml": "56124eeb0a0e71d8ad0189265008d49ccf3be2af2bcd8887537d1c41027cd6ca"
+      },
+      "detachedFilesTree": "9216ca3dd498ad0102f156eb561a690b755364a2",
+      "diagnosticActionFilesSha256": {
+        ".github/actions/package-inputs/action.yml": "e7af2a3d01633f439f1f23b6b7caaab065e4a475614b57332632dbf95e168de5",
+        ".github/actions/platform-parity/action.yml": "83b29524bf654025ce4260f0ab1917272b406750621a9212dfb7c2c559fcf8a2",
+        "scripts/tests/works-package-inputs.json": "0b26bb496b74edc78c0dd5d9078df7122440576fbd3dfc22a07be8c847e282d2",
+        "scripts/verify-package-inputs.py": "3d544aa247da07ec02467f63592d8cf1eb85b4baa816c268393362b96fdd1148",
+        "scripts/verify-platform-parity-ci.py": "17b79e99572c9410beaaca42b8bebe0e91d53f394fc2510f034f75e64f80b5e8"
+      },
+      "observedNonEnforcingPins": {
+        "ci": "v6.23.4",
+        "config": "v6.23.4",
+        "gitlink": "v6.23.4",
+        "preparePackage": "v6.23.4",
+        "prepareParity": "v6.23.4",
+        "publish": "v6.23.4",
+        "release": "v6.23.4"
+      },
+      "protectedControllerRef": null,
+      "rendererRevision": null,
+      "rendererSha256": "584b20f57a9a0faf966f849766af2d27df3cbfa58373ee28572ee8baa81da4f3",
+      "rendererTree": null,
+      "requiredPins": {
+        "ci": null,
+        "config": null,
+        "gitlink": null,
+        "preparePackage": null,
+        "prepareParity": null,
+        "publish": null,
+        "release": null
+      },
+      "revision": null,
+      "setupSha256": "284f592fecf3585d8177492bb88d4c4124c1091276f0f85b28a55e9803934f71",
+      "tree": null
+    },
+    "publishedToolArchiveSha256": "e90d7653c1b1d167829b9ff3415cdd1444e6bcdba63097b6dc9623a632200df3",
+    "releaseSwitchOwner": null,
+    "retainedPlatform": "068262f9be09673440c01917004329a2f98aab35",
+    "serializer": {
+      "producer": "1aec95842214d0e165ae403033305478de10c336",
+      "source": "ddf6878c4b028d14be099692340027299b2b03a4",
+      "version": "2.0.7"
+    },
+    "testInventory": {
+      "passed": 919,
+      "sha256": "ee53a23208f663e16e7ca8066c7bc8e9a05c40f1612a811c11dff8375eb9e27c",
+      "skipped": 0
+    },
+    "tree": "068823f24e49c648a771da47c007c745aa5d5c83",
+    "trustedIssuerRefs": null,
+    "writerClearance": "withheld"
+  },
+  "offlineSelectionSha256": "bfec6581fe28337030a89f8bbd3ca90f8f84e80fe2eb1b6ee6f67860399646a6",
+  "publication": "withheld",
+  "qualifying": false
+}

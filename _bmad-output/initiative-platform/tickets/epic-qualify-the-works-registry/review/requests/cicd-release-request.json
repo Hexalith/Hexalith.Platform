@@ -1,0 +1,144 @@
+{
+  "allowedActions": [],
+  "applicablePolicyRef": null,
+  "bindings": {
+    "artifactRouteRef": null,
+    "localAcceptedDeliveryComparison": {
+      "filesSha256": {
+        "Hexalith.Works.perimeter.json": "3297268c84d4b218498be4bfe851488015f0dea999e3e83293022cd69fbf07e5",
+        "Hexalith.Works/.github/dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+        "Hexalith.Works/.github/hexalith-ci.json": "c7a665b46e9c5eec34482fdbd9f83b24c8db6f5c3f09993dc04ff7563462ef25",
+        "Hexalith.Works/.github/workflows/ci.yml": "2734ba9ec19d37171351c33996054896bda07b89db2601090a069bed61e7aa85",
+        "Hexalith.Works/.github/workflows/release.yml": "e518998ab010a9a668a6b4e89815fa50762854287bd653631398d524c24ee107"
+      },
+      "revision": "9c83133d8d4f6bec1876c7965251518ff514e713",
+      "tree": "9b39022646603c522936e6d29f8f4d71d0022449"
+    },
+    "proposedDelivery": {
+      "bootstrapRevision": null,
+      "detachedBundleTree": "0edc1e5b0ec4065df21afe26719ee99870b0df95",
+      "detachedFilesSha256": {
+        "Hexalith.Works.perimeter.json": "3297268c84d4b218498be4bfe851488015f0dea999e3e83293022cd69fbf07e5",
+        "Hexalith.Works/.github/dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+        "Hexalith.Works/.github/hexalith-ci.json": "505de2bdf27b0d205aeaeb305c919846a2a84d1f9e43b7fe20dfee3328f57660",
+        "Hexalith.Works/.github/workflows/ci.yml": "364edad544f06949925b7f640ff5d49ed8192600e2bd1c14bed8f7b7833f588a",
+        "Hexalith.Works/.github/workflows/qualification.yml": "b5512ea65900fed81e83e6da871763f5ef20eeec8e82e128bbcd73c327213602",
+        "Hexalith.Works/.github/workflows/release.yml": "56124eeb0a0e71d8ad0189265008d49ccf3be2af2bcd8887537d1c41027cd6ca"
+      },
+      "detachedFilesTree": "9216ca3dd498ad0102f156eb561a690b755364a2",
+      "diagnosticActionFilesSha256": {
+        ".github/actions/package-inputs/action.yml": "e7af2a3d01633f439f1f23b6b7caaab065e4a475614b57332632dbf95e168de5",
+        ".github/actions/platform-parity/action.yml": "83b29524bf654025ce4260f0ab1917272b406750621a9212dfb7c2c559fcf8a2",
+        "scripts/tests/works-package-inputs.json": "0b26bb496b74edc78c0dd5d9078df7122440576fbd3dfc22a07be8c847e282d2",
+        "scripts/verify-package-inputs.py": "3d544aa247da07ec02467f63592d8cf1eb85b4baa816c268393362b96fdd1148",
+        "scripts/verify-platform-parity-ci.py": "17b79e99572c9410beaaca42b8bebe0e91d53f394fc2510f034f75e64f80b5e8"
+      },
+      "observedNonEnforcingPins": {
+        "ci": "v6.23.4",
+        "config": "v6.23.4",
+        "gitlink": "v6.23.4",
+        "preparePackage": "v6.23.4",
+        "prepareParity": "v6.23.4",
+        "publish": "v6.23.4",
+        "release": "v6.23.4"
+      },
+      "protectedControllerRef": null,
+      "rendererRevision": null,
+      "rendererSha256": "584b20f57a9a0faf966f849766af2d27df3cbfa58373ee28572ee8baa81da4f3",
+      "rendererTree": null,
+      "requiredPins": {
+        "ci": null,
+        "config": null,
+        "gitlink": null,
+        "preparePackage": null,
+        "prepareParity": null,
+        "publish": null,
+        "release": null
+      },
+      "revision": null,
+      "setupSha256": "284f592fecf3585d8177492bb88d4c4124c1091276f0f85b28a55e9803934f71",
+      "tree": null
+    }
+  },
+  "checks": {
+    "ordinary": {
+      "events": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "job": "ci",
+      "workflow": "ci.yml"
+    },
+    "package": {
+      "event": "workflow_dispatch",
+      "issuer": "github-actions",
+      "job": "custom-package-inputs",
+      "selector": "package-inputs",
+      "workflow": "qualification.yml"
+    }
+  },
+  "commonGaps": [
+    "Provide the common protected reservation, environment and exact role assignments.",
+    "Resolve all three owner lists before computing the protected request and selection digests.",
+    "Obtain separate current authenticated decisions and independent review. Hold on any change."
+  ],
+  "commonProposal": "proposal.json",
+  "envelope": {
+    "allowedActions": [],
+    "approverRef": null,
+    "decidedAtUtc": null,
+    "decisionId": null,
+    "decisionRef": null,
+    "dependencies": [],
+    "disposition": "WITHHELD",
+    "expiresAtUtc": null,
+    "purpose": "release",
+    "requestDigest": null,
+    "revocationRef": null,
+    "role": "CiCd",
+    "runId": null,
+    "schemaVersion": 1,
+    "selectionDigest": null,
+    "validFromUtc": null
+  },
+  "highestReachableStable": {
+    "tag": "v2.2.1",
+    "target": "a4ba074bba204baefc290c29827cd7eab26bc5a4"
+  },
+  "limits": "Policy review only. No action, release, delivery, writer, parity, race or production permission. Require fresh permission per future action. Keep the existing readiness hold.",
+  "offlineRequestSha256": "66d4f25a8ad4a4f2a8748e68d9e8b28157f1c2edf028bbaaf5e81e3ea0af8569",
+  "offlineSelectionSha256": "bfec6581fe28337030a89f8bbd3ca90f8f84e80fe2eb1b6ee6f67860399646a6",
+  "operatorRef": null,
+  "ownerGaps": [
+    "Supply immutable renderer and proposed delivery revisions and trees with all seven enforcing pins.",
+    "Bind the protected controller and bootstrap revision, environment and evidence route.",
+    "Name the delivery operator and rollback owner. Verify the independent nightly and delivery holds."
+  ],
+  "packages": {
+    "Hexalith.Works.Contracts": "2.3.0",
+    "Hexalith.Works.Projections": "2.3.0",
+    "Hexalith.Works.Reactor": "2.3.0",
+    "Hexalith.Works.Server": "2.3.0",
+    "Hexalith.Works.Testing": "2.3.0"
+  },
+  "policy": "works-package-create-only/v1",
+  "product": "e509ba0644442ad62c91f2a83b6e92668e896c3f",
+  "publication": "withheld",
+  "qualifying": false,
+  "ref": "refs/heads/main",
+  "repository": "Hexalith/Hexalith.Works",
+  "rollbackOwnerRef": null,
+  "scope": {
+    "option": "3B",
+    "ordinary": "Automatic PRs targeting main and pushes to main stay blocking, including delivery and coordinator changes. No path exemptions.",
+    "parity": "Keep disabled. Preserve explicit parameters, green CI, 180 minutes, Aspire, Dapr, isolated SDK 11.0.100, checkout and scratch checks, DOTNET_ROOT_X64, action and coordinator command.",
+    "permissions": "Qualification workflow and preflight have no grants. Both jobs have contents read only. No inherited secrets, registry, Aspire or Dapr for packages. Stage independently and seal original artifacts via the protected Builds transport.",
+    "question": "Can this full render retain automatic blocking CI and hold parity on every path?",
+    "rollback": "Hold central nightly dispatch, automatic delivery, direct release and old drafts. Stop on partial application. Roll back only to a separately verified coherent enforcing state. Never restore automatic parity or unguarded creation or completion.",
+    "selector": "Require exact case before preparation. Only the default or explicit package-inputs choice on manual main can run. Refuse extra inputs, schedules and explicit platform-parity."
+  },
+  "status": "INCOMPLETE",
+  "targetEnvironmentRef": null,
+  "tree": "068823f24e49c648a771da47c007c745aa5d5c83",
+  "unsigned": true
+}

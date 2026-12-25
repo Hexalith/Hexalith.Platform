@@ -1,0 +1,42 @@
+{
+  "allowedActions": [],
+  "common": [
+    "Provide the common protected reservation, environment and exact role assignments.",
+    "Resolve all three owner lists before computing the protected request and selection digests.",
+    "Obtain separate current authenticated decisions and independent review. Hold on any change."
+  ],
+  "offlineRequestSha256": "66d4f25a8ad4a4f2a8748e68d9e8b28157f1c2edf028bbaaf5e81e3ea0af8569",
+  "offlineSelectionSha256": "bfec6581fe28337030a89f8bbd3ca90f8f84e80fe2eb1b6ee6f67860399646a6",
+  "owners": {
+    "Builds": [
+      "Supply the enforcing source revision, tree and real pin. The observed catalog lacks enforcement.",
+      "Identify trusted source, issuance and check authorities and the protected original artifact route.",
+      "Name the release switch owner, operator and rollback owner. Bind revocation and stop procedures."
+    ],
+    "CiCd": [
+      "Supply immutable renderer and proposed delivery revisions and trees with all seven enforcing pins.",
+      "Bind the protected controller and bootstrap revision, environment and evidence route.",
+      "Name the delivery operator and rollback owner. Verify the independent nightly and delivery holds."
+    ],
+    "Works": [
+      "Identify the policy permitting this five-package scope under the 17 November 2026 publication rule.",
+      "Confirm the exact producer graph and release scope. Supply the immutable package action revision.",
+      "Supply the immutable verifier and input binding for the computed version and proposed delivery. The diagnostic fixture and its temporary substitution are not releasable.",
+      "Name the release operator and fleet rollback owner. Confirm the plan to exclude older readers."
+    ]
+  },
+  "protectedFields": [
+    "decisionId",
+    "requestDigest",
+    "selectionDigest",
+    "runId",
+    "approverRef",
+    "decisionRef",
+    "decidedAtUtc",
+    "validFromUtc",
+    "expiresAtUtc",
+    "revocationRef"
+  ],
+  "publication": "withheld",
+  "qualifying": false
+}

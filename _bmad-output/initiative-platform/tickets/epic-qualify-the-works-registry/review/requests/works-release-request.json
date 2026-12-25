@@ -1,0 +1,162 @@
+{
+  "allowedActions": [],
+  "applicablePolicyRef": null,
+  "bindings": {
+    "dependencies": {
+      "Builds": [
+        "6.23.4",
+        "82ffd84987ea2acc46319bb44edcc413bae9404c"
+      ],
+      "CiCd": "e76b37197bd15833566afa3066cb39364b4d71f2",
+      "EventStore": [
+        "7.6.0",
+        "7642e92e54ded6f5337a0ab8f86929b34c1ce515"
+      ],
+      "Platform": "068262f9be09673440c01917004329a2f98aab35",
+      "PolymorphicSerializations": [
+        "2.0.7",
+        "ddf6878c4b028d14be099692340027299b2b03a4"
+      ],
+      "publishedBuilds": [
+        "6.23.2",
+        "7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73"
+      ]
+    },
+    "independentConsumers": [
+      "Hexalith.Works.Contracts",
+      "Hexalith.Works.Projections",
+      "Hexalith.Works.Reactor",
+      "Hexalith.Works.Server",
+      "Hexalith.Works.Testing"
+    ],
+    "manifestSha256": "ed539fbdd6b0fdef383b06c35de958e989dfcfd06ed4cf9cf399c8e502065a53",
+    "offlineComparison": {
+      "allowedActions": [],
+      "diagnosticOnly": {
+        "inputsSha256": "02884350020746890fb106796e0ee47a4c9ce9e42b7b9b20c2d210edad5491ff",
+        "verifierSha256": "3d544aa247da07ec02467f63592d8cf1eb85b4baa816c268393362b96fdd1148",
+        "version": "99.0.1"
+      },
+      "joinedConsumers": {
+        "allowedActions": [],
+        "auditedGraphs": 45,
+        "callerRows": {
+          "package": [
+            54,
+            54
+          ],
+          "source": [
+            54,
+            54
+          ]
+        },
+        "catalogDigest": "2c11761e46d07895e25413535b6c25a1664b008b75c1dc7a4bfae2dfe223e9b9",
+        "ledgerSha256": "8953ae56fe9eec9ee72e925bd30803093659f87e478b313084909854fe8fe246",
+        "publication": "withheld",
+        "qualifying": false,
+        "reportSha256": "3c6dadb236be1faeffb3b338ec0dfb3186a7db56173ccfd0ab28845bfe998cb3"
+      },
+      "publication": "withheld",
+      "qualifying": false,
+      "temporaryCreateOnly": {
+        "comparisonSha256": "a8871d9c84c1b1c4f2833d8a3f880e2686eeeaac2c172aa460550989394f7e8d",
+        "inputsSha256": "8191fd664b89749a5fec1493ccf596a9220abe55cccd3a8a6b0742e414b33579",
+        "reportSha256": "03d6b29a5754173c1826c9333acd91f9ded490a40d1232a5214aaaff7daa3254",
+        "requestSha256": "53ebad9939a7d2d74505c5b91fbdbf073f3c46d1ddd1d54df3b4c1945c11bc40",
+        "selectionSha256": "608a3c28dbbad1463a03cf4990002052a7b83ad2f8823b3e0ac564b530b5877a",
+        "verifierSha256": "7b938fb8824554f87ebe46a95298f5ca9bf788c8534b4e5217cc231584b01970",
+        "version": "2.3.0"
+      }
+    },
+    "oldReaderExclusion": "required",
+    "packageActionRevision": null,
+    "packageVerifierRevision": null,
+    "retainedPlatform": "068262f9be09673440c01917004329a2f98aab35",
+    "testInventory": {
+      "passed": 919,
+      "sha256": "ee53a23208f663e16e7ca8066c7bc8e9a05c40f1612a811c11dff8375eb9e27c",
+      "skipped": 0
+    }
+  },
+  "checks": {
+    "ordinary": {
+      "events": [
+        "push",
+        "workflow_dispatch"
+      ],
+      "job": "ci",
+      "workflow": "ci.yml"
+    },
+    "package": {
+      "event": "workflow_dispatch",
+      "issuer": "github-actions",
+      "job": "custom-package-inputs",
+      "selector": "package-inputs",
+      "workflow": "qualification.yml"
+    }
+  },
+  "commonGaps": [
+    "Provide the common protected reservation, environment and exact role assignments.",
+    "Resolve all three owner lists before computing the protected request and selection digests.",
+    "Obtain separate current authenticated decisions and independent review. Hold on any change."
+  ],
+  "commonProposal": "proposal.json",
+  "envelope": {
+    "allowedActions": [],
+    "approverRef": null,
+    "decidedAtUtc": null,
+    "decisionId": null,
+    "decisionRef": null,
+    "dependencies": [],
+    "disposition": "WITHHELD",
+    "expiresAtUtc": null,
+    "purpose": "release",
+    "requestDigest": null,
+    "revocationRef": null,
+    "role": "Works",
+    "runId": null,
+    "schemaVersion": 1,
+    "selectionDigest": null,
+    "validFromUtc": null
+  },
+  "highestReachableStable": {
+    "tag": "v2.2.1",
+    "target": "a4ba074bba204baefc290c29827cd7eab26bc5a4"
+  },
+  "limits": "Policy review only. No action, release, delivery, writer, parity, race or production permission. Require fresh permission per future action. Keep the existing readiness hold.",
+  "offlineRequestSha256": "66d4f25a8ad4a4f2a8748e68d9e8b28157f1c2edf028bbaaf5e81e3ea0af8569",
+  "offlineSelectionSha256": "bfec6581fe28337030a89f8bbd3ca90f8f84e80fe2eb1b6ee6f67860399646a6",
+  "operatorRef": null,
+  "ownerGaps": [
+    "Identify the policy permitting this five-package scope under the 17 November 2026 publication rule.",
+    "Confirm the exact producer graph and release scope. Supply the immutable package action revision.",
+    "Supply the immutable verifier and input binding for the computed version and proposed delivery. The diagnostic fixture and its temporary substitution are not releasable.",
+    "Name the release operator and fleet rollback owner. Confirm the plan to exclude older readers."
+  ],
+  "packages": {
+    "Hexalith.Works.Contracts": "2.3.0",
+    "Hexalith.Works.Projections": "2.3.0",
+    "Hexalith.Works.Reactor": "2.3.0",
+    "Hexalith.Works.Server": "2.3.0",
+    "Hexalith.Works.Testing": "2.3.0"
+  },
+  "policy": "works-package-create-only/v1",
+  "product": "e509ba0644442ad62c91f2a83b6e92668e896c3f",
+  "publication": "withheld",
+  "qualifying": false,
+  "ref": "refs/heads/main",
+  "repository": "Hexalith/Hexalith.Works",
+  "rollbackOwnerRef": null,
+  "scope": {
+    "fleet": "Exclude readers that lose authorization or lack required types before any new writer.",
+    "inventory": "Require all named tests and zero skips. Require five independent package-only consumers, audited graphs, five primary and five symbol archives, DLL, PDB and producer identity.",
+    "option": "1B",
+    "predecessor": "Recheck the highest reachable stable tag and target and the computed successor. Stop on tag drift, reuse, a different increment or an existing draft.",
+    "product": "Keep all five on one immutable product and tree. Retain the Platform test reference. Platform pins the product before Works selects the later coordinator.",
+    "question": "Which applicable policy permits just these five packages before full parity under the 17 November 2026 rule? If complete qualification applies, withhold publication."
+  },
+  "status": "INCOMPLETE",
+  "targetEnvironmentRef": null,
+  "tree": "068823f24e49c648a771da47c007c745aa5d5c83",
+  "unsigned": true
+}
