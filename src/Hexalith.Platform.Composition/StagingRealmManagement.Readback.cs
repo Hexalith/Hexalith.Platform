@@ -141,9 +141,17 @@ public sealed partial class StagingRealmManagement
 
         var clients = Named(await Get("/clients?max=1000").ConfigureAwait(false), "clientId");
         extra = new(clients.Keys, StringComparer.Ordinal);
-        foreach (var name in BuiltIns) Require(extra.Remove(name) && !Flag(clients[name], "enabled"));
+        foreach (var name in BuiltIns)
+        {
+            Require(extra.Remove(name));
+            var builtin = clients[name];
+            Require(!Flag(builtin, "enabled") && !Flag(builtin, "standardFlowEnabled")
+                && !Flag(builtin, "directAccessGrantsEnabled") && !Flag(builtin, "implicitFlowEnabled")
+                && !Flag(builtin, "serviceAccountsEnabled") && !Flag(builtin, "fullScopeAllowed"));
+        }
         Require(extra.Remove("realm-management") && Flag(clients["realm-management"], "bearerOnly")
-            && !Flag(clients["realm-management"], "serviceAccountsEnabled"));
+            && !Flag(clients["realm-management"], "serviceAccountsEnabled")
+            && !Flag(clients["realm-management"], "fullScopeAllowed"));
         Require(extra.Remove(Manager) && Id(clients[Manager]) == _target.ManagerId);
         CheckTemplate(clients[Manager], JsonObject.Create(ManagerClient)!);
         if (plan is not null)

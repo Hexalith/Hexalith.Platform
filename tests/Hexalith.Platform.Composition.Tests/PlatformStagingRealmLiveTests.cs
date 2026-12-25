@@ -19,10 +19,15 @@ public sealed partial class PlatformLocalRealmLiveTests
     [Fact]
     public Task LiveClosedStagingHandoffAsync() => RunStagingAsync(closed: true);
 
-    private static async Task RunStagingAsync(bool closed)
+    private const string Keycloak2674 = "quay.io/keycloak/keycloak@sha256:82a77884f3af238beab1e7afd63b5f530e1b5c0590bd7aa60b40a40463e29b2c";
+
+    [Fact]
+    public Task LiveClosedStagingHandoff2674Async() => RunStagingAsync(closed: true, clustered: true);
+
+    private static async Task RunStagingAsync(bool closed, bool clustered = false)
     {
         if (Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_LIVE_SMOKE") != "1")
-            Assert.Skip("Set HEXALITH_PLATFORM_LIVE_SMOKE=1 to start Keycloak 26.6.4.");
+            Assert.Skip("Set HEXALITH_PLATFORM_LIVE_SMOKE=1 to start disposable Keycloak.");
 
         CancellationToken token = TestContext.Current.CancellationToken;
         using var workspace = new PlatformLocalRealmTests.TestRealmWorkspace();
@@ -77,9 +82,12 @@ public sealed partial class PlatformLocalRealmLiveTests
             environment["DISABLED_REGISTRAR"] = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
             environment.Remove("HEXALITH_STAGING_SECRET_EVENTSTORE");
         }
+        await using var cluster = clustered ? new StagingCluster(container, authority) : null;
+        if (cluster is not null) await cluster.PrepareAsync(args, environment, workspace.Path, token);
         foreach (string variable in environment.Keys) args.AddRange(["--env", variable]);
-        args.Add(PlatformLocalRealm.Image);
-        args.AddRange(PlatformLocalRealm.StartupArguments);
+        args.Add(clustered ? Keycloak2674 : PlatformLocalRealm.Image);
+        if (clustered) args.AddRange(["start", "--import-realm"]);
+        else args.AddRange(PlatformLocalRealm.StartupArguments);
 
         try
         {
@@ -99,6 +107,11 @@ public sealed partial class PlatformLocalRealmLiveTests
                 Timeout = TimeSpan.FromSeconds(10),
             };
             await WaitForDiscoveryAsync(client, authority, container, token);
+            if (cluster is not null)
+            {
+                await cluster.StartPeerAsync(args, environment, handler, token);
+                await VerifyEnrollmentAsync(handler, authority, cluster.PeerOrigin, environment["FIXTURE_CUSTODIAN"], plan, token);
+            }
             if (closed)
             {
                 using var disabled = await client.PostAsync("/realms/disabled-staging/protocol/openid-connect/token",
@@ -112,6 +125,17 @@ public sealed partial class PlatformLocalRealmLiveTests
                 using var session = await StagingRealmManagement.ConnectAsync(target, environment["TEST_REGISTRAR"], transport, token);
                 var attempt = StagingRealmManagementTests.Attempt(release, host: authority.Host);
                 var seed = await session.InspectAsync(null, token);
+                using var peer = cluster is null ? null : await StagingRealmManagement.ConnectAsync(
+                    target with { PrivateOrigin = cluster.PeerOrigin }, environment["TEST_REGISTRAR"], new ClosedFixtureTransport(handler), token);
+                if (peer is not null)
+                {
+                    (await peer.InspectAsync(null, token)).SettingsDigest.ShouldBe(seed.SettingsDigest);
+                    var intent = await peer.InspectAsync(plan, token);
+                    await Should.ThrowAsync<InvalidDataException>(() => peer.ApplyNextAsync(plan, intent, attempt.Reference,
+                        StagingRealmManagementTests.Operations,
+                        (proposal, _) => Task.FromResult(new StagingRealmPermit(proposal, attempt, 6, true, DateTimeOffset.UtcNow.AddMinutes(1))), token));
+                    (await session.InspectAsync(null, token)).ShouldBe(seed);
+                }
                 var next = await session.InspectAsync(plan, token);
                 next.SettingsDigest.ShouldBe(seed.SettingsDigest);
                 next.Path.ShouldBe("/admin/realms/hexalith-staging");
@@ -132,7 +156,12 @@ public sealed partial class PlatformLocalRealmLiveTests
                 await Should.ThrowAsync<HttpRequestException>(() => Apply(session));
                 var observed = await session.InspectAsync(plan, token);
                 observed.BodyDigest.ShouldNotBe(next.BodyDigest);
+                if (peer is not null)
+                    ((await peer.InspectAsync(plan, token)) with { Target = target }).ShouldBe(observed);
+                next = observed;
+                int approved = writes.Count;
                 await Should.ThrowAsync<InvalidDataException>(() => Apply(session));
+                writes.Count.ShouldBe(approved);
                 var resumedTransport = new ClosedFixtureTransport(handler);
                 using var resumed = await StagingRealmManagement.ConnectAsync(target, environment["TEST_REGISTRAR"], resumedTransport, token);
                 next = await resumed.InspectAsync(plan, token);
@@ -143,6 +172,11 @@ public sealed partial class PlatformLocalRealmLiveTests
                     next = await Apply(resumed);
                 }
                 (await resumed.InspectAsync(plan, token)).ShouldBe(next);
+                if (peer is not null)
+                {
+                    var second = await peer.InspectAsync(plan, token);
+                    (second with { Target = target }).ShouldBe(next);
+                }
                 resumedTransport.DisabledServices.Order().ShouldBe(["eventstore", "synthetic-service"]);
                 var changed = PlatformStagingRealm.Prepare(release, [PlatformLocalRealmTests.PreviewDeclarations()[0]], authority,
                     PlatformStagingRealmTests.Tenant, PlatformStagingRealmTests.Callback + "/changed");
@@ -156,13 +190,17 @@ public sealed partial class PlatformLocalRealmLiveTests
                 writes.Count(w => w.EndsWith("/clients", StringComparison.Ordinal)).ShouldBe(5);
                 writes.Count(w => w.EndsWith("/groups", StringComparison.Ordinal)).ShouldBe(2);
                 writes.Count(w => w.Contains("-mappings/clients/", StringComparison.Ordinal)).ShouldBe(2);
-                foreach (string id in new[] { "admin-cli", "account-console", "mcpcli", "synthetic-agent", "synthetic-ui" })
+                foreach (string id in new[] { "admin-cli", "account", "account-console", "security-admin-console", "broker",
+                    "mcpcli", "synthetic-agent", "synthetic-ui", "synthetic-service", "eventstore" })
                 {
                     string redirect = id == "synthetic-ui" ? PlatformStagingRealmTests.Callback : _loopback;
                     using var login = await client.GetAsync(AuthorizationPath(id, redirect, new string('a', 64), "openid"), token);
                     login.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
                     (await login.Content.ReadAsStringAsync(token)).ShouldContain("Client disabled.");
                 }
+                var registration = AuthorizationPath("mcpcli", _loopback, new string('a', 64), "openid", "registrations");
+                using var signUp = await client.GetAsync(registration, token);
+                signUp.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
                 using var denied = await client.PostAsync("token", new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["grant_type"] = "client_credentials", ["client_id"] = "synthetic-service", ["client_secret"] = "unused",
@@ -271,7 +309,7 @@ public sealed partial class PlatformLocalRealmLiveTests
         }
     }
 
-    private static JsonObject ManagerHandoff(StagingRealmTarget target, bool managementOnly)
+    private static JsonObject ManagerHandoff(StagingRealmTarget target, bool managementOnly, string id = StagingRealmManagement.Manager)
     {
         // Model the completed human handoff in an owned fixture. No master principal or realm update.
         var seed = JsonObject.Create(StagingRealmManagement.ClosedSeed(target.Issuer))!;
@@ -279,9 +317,10 @@ public sealed partial class PlatformLocalRealmLiveTests
         seed["enabled"] = managementOnly;
         var manager = JsonObject.Create(StagingRealmManagement.ManagerClient)!;
         manager["id"] = target.ManagerId;
-        manager["secret"] = managementOnly ? "${TEST_REGISTRAR}" : "${DISABLED_REGISTRAR}";
+        manager["clientId"] = id;
+        manager["secret"] = id == "fixture-custodian" ? "${FIXTURE_CUSTODIAN}"
+            : managementOnly ? "${TEST_REGISTRAR}" : "${DISABLED_REGISTRAR}";
         seed["clients"]!.AsArray().Add(manager);
-        const string id = StagingRealmManagement.Manager;
         var roles = StagingRealmManagement.Roles;
         seed["clientScopeMappings"] = new JsonObject
         {
@@ -290,6 +329,7 @@ public sealed partial class PlatformLocalRealmLiveTests
         seed["users"] = new JsonArray(new JsonObject
         {
             ["id"] = target.ServiceAccountId, ["username"] = "service-account-" + id, ["enabled"] = true,
+            ["realmRoles"] = new JsonArray("default-roles-" + target.Issuer.Segments[^1]),
             ["serviceAccountClientId"] = id, ["clientRoles"] = new JsonObject { ["realm-management"] = JsonSerializer.SerializeToNode(roles) },
         });
         return seed;

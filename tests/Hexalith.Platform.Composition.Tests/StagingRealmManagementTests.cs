@@ -96,6 +96,14 @@ public sealed class StagingRealmManagementTests
     [InlineData("registration")]
     [InlineData("manager")]
     [InlineData("built-in")]
+    [InlineData("standardFlowEnabled")]
+    [InlineData("directAccessGrantsEnabled")]
+    [InlineData("fullScopeAllowed")]
+    [InlineData("implicitFlowEnabled")]
+    [InlineData("serviceAccountsEnabled")]
+    [InlineData("management-scope")]
+    [InlineData("inherited-role")]
+    [InlineData("inherited-client-role")]
     [InlineData("users")]
     [InlineData("default-group")]
     [InlineData("broker")]
@@ -120,6 +128,10 @@ public sealed class StagingRealmManagementTests
 
     [Theory]
     [InlineData("token-roles")]
+    [InlineData("token-offline")]
+    [InlineData("response-scope")]
+    [InlineData("response-array")]
+    [InlineData("refresh-token")]
     [InlineData("token-subject")]
     [InlineData("token-client")]
     [InlineData("token-issuer")]
@@ -221,10 +233,13 @@ public sealed class StagingRealmManagementTests
         if (outcome == "lost")
         {
             actual.Path.ShouldBe("/admin/realms/hexalith-staging/client-policies/profiles");
-            await Should.ThrowAsync<InvalidDataException>(Apply);
             await Should.ThrowAsync<InvalidDataException>(() => session.InspectAsync(null, token));
         }
         else actual.ShouldBe(first);
+        int requests = server.Requests.Count;
+        first = actual;
+        await Should.ThrowAsync<InvalidDataException>(Apply);
+        server.Requests.Count.ShouldBe(requests);
         server.Writes.ShouldBe(1);
     }
 
@@ -288,7 +303,12 @@ public sealed class StagingRealmManagementTests
                         },
                     },
                 };
-                return Ok(new { access_token = new JsonWebTokenHandler().CreateToken(claims) });
+                if (Fault == "token-offline") claims.Claims["scope"] = "offline_access";
+                var access = new JsonWebTokenHandler().CreateToken(claims);
+                if (Fault == "response-scope") return Ok(new { access_token = access, scope = "offline_access" });
+                if (Fault == "response-array") return Ok(new { access_token = access, scope = Array.Empty<string>() });
+                if (Fault == "refresh-token") return Ok(new { access_token = access, refresh_token = "unexpected" });
+                return Ok(new { access_token = access });
             }
             path.ShouldStartWith(admin);
             request.Headers.Authorization!.Scheme.ShouldBe("Bearer");
@@ -318,8 +338,15 @@ public sealed class StagingRealmManagementTests
             var clients = StagingRealmManagement.ClosedSeed(Target.Issuer).GetProperty("clients").EnumerateArray()
                 .Select(c => JsonObject.Create(c)!).ToList();
             clients[0]["enabled"] = Fault == "built-in";
+            foreach (var builtin in clients)
+            {
+                builtin["serviceAccountsEnabled"] = false;
+                builtin["implicitFlowEnabled"] = false;
+            }
+            if (Fault is "directAccessGrantsEnabled" or "standardFlowEnabled" or "fullScopeAllowed"
+                or "implicitFlowEnabled" or "serviceAccountsEnabled") clients[0][Fault] = true;
             clients.Add(new JsonObject { ["clientId"] = "realm-management", ["id"] = _management,
-                ["bearerOnly"] = true, ["serviceAccountsEnabled"] = false });
+                ["bearerOnly"] = true, ["serviceAccountsEnabled"] = false, ["fullScopeAllowed"] = Fault == "management-scope" });
             clients.Add(manager);
             if (Fault == "reordered")
             {
@@ -360,6 +387,9 @@ public sealed class StagingRealmManagementTests
                     || p == "/users/" + Target.ServiceAccountId + "/role-mappings" => new { clientMappings = mappings },
                 var p when p == "/clients/" + Target.ManagerId + "/roles?max=1000" => Array.Empty<object>(),
                 var p when p == "/client-scopes/" + _scope + "/scope-mappings" => new { },
+                "/roles/default-roles-hexalith-staging/composites" when Fault is "inherited-role" or "inherited-client-role"
+                    => new[] { new { name = Fault == "inherited-role" ? "admin" : "offline_access",
+                        composite = false, clientRole = Fault == "inherited-client-role" } },
                 "/default-groups" when Fault == "default-group" => new[] { new { name = "unexpected" } },
                 "/identity-provider/instances" when Fault == "broker" => new[] { new { alias = "unexpected" } },
                 "/default-groups" or "/identity-provider/instances" or "/groups?max=1000" or "/default-default-client-scopes"

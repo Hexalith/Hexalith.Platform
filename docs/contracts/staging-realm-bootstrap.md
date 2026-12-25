@@ -25,14 +25,15 @@ are for a different starting state. Never run either against a reservation.
    and expiry, authorized exact bytes and action list, protected audit
    reference and before-state digests for every other realm and production
    access policy. Confirm the change classification. A hosted enrollment
-   needs 4.36 first. A realm-contract change needs the release and job gates
-   below. If a standalone reservation lacks an approved lock or a usable
-   handoff, defer it to that locked attempt. 4.7 cannot acquire without a
-   release. Never invent environment bindings or substitute another lock.
-   When creation is included in that attempt, the human creation POST is
-   the first mutation. Commit that timestamp and the ten-minute rollout
-   deadline then. The manager inherits the same clock. Do not start a new
-   clock at handoff.
+   needs 4.36 first. For the 26.7.4 generated master changes require
+   [separate shared records and clocks](../implementation/story-4-35-keycloak-26-7-4.md#which-attempts-can-cover-the-change)
+   under both locks. Complete and verify any authorized standalone shared
+   reservation before a later staging-only 4.38 attempt. If reservation is
+   itself a realm-contract change, require the release and job gates below
+   and hold for architecture-owner resolution of the incompatible attempt
+   kinds. Do not combine them under one staging permit. The 4.7 store
+   cannot acquire without a retained release. Never invent environment
+   bindings or substitute another lock.
 4. Require the current holder, epoch, effective operation scope, recovery,
    audit availability, time remaining and active fence **before every write**,
    including each human change. A second actor must not be able to race the
@@ -50,24 +51,23 @@ are for a different starting state. Never run either against a reservation.
 
 ### Server-generated changes in master
 
-**Stop before creation under the current no-change restriction.** The cached
-26.6.4 implementation calls `RealmManager.setupMasterAdminManagement` even
-when importing a disabled new realm. It can reuse a pre-existing management
-client or create `hexalith-staging-realm` in the administration realm and add
-its roles to the `admin` composite. `RealmsAdminResource.grantPermissionsToRealmCreator`
-also grants those roles directly to a creator who lacks the existing
-administrator role. Disabling the application realm does not isolate these
-effects. The staging manager never calls the master API.
+**NO-GO under a zero-change restriction.** The
+[26.7.4 Administrator packet](../implementation/story-4-35-keycloak-26-7-4.md)
+records the image, generated objects, exact role set and human decision.
+A fresh creation, including a disabled seed, creates and links the bearer-only
+`hexalith-staging-realm` client in master. Keycloak sets the master `admin`
+description and adds 20 management roles plus `impersonation` to that
+composite. Every effective master admin inherits authority over staging.
+A residual client can be reused. Stop if it exists.
 
-Require the Keycloak owner to verify the exact effects on the installed
-26.7.4 build before the Administrator classifies the change. Use existing
-authorized records or separately approved human observation. Require the
-absence of a residual management client and any conflicting grants, and an
-already authorized human Administrator who receives no new direct grants.
-If creation affects `master`, withhold it until a separate Administrator
-decision explicitly covers that server-generated change and all applicable
-shared controls. No manual or automated edits of `master` are part of this
-procedure. Never modify `tache`. Halt on unknown effects.
+Require existing, independently verified `create-realm` and effective
+`admin` for the named human in the requesting client. Otherwise Keycloak
+can assign 20 roles directly to a non-admin creator. That grant is outside
+scope. Confirm the pre-existing holders, role description, administration
+client scope and expected delta before any creation. Require explicit
+Administrator acceptance of the generated change under the shared procedure
+and both locks, in addition to the applicable staging controls. No manual or
+automated master edits. Never modify `tache`. Any additional effect stops work.
 
 ## Human Administrator only
 
@@ -107,7 +107,9 @@ var roles = StagingRealmManagement.Roles;
    `/users/count`, `/identity-provider/instances` and storage components.
    Require disabled `account`, `account-console`, `admin-cli`, `broker` and
    `security-admin-console`. The built-in `realm-management` must be
-   bearer-only with service accounts off. No other clients. Require no
+   bearer-only with service accounts and full scope off. Check full scope,
+   standard, implicit, direct and service account flows are off on the five
+   disabled clients. No other clients. Require no
    default assignments except Keycloak's optional realm-level `offline_access`
    if present. No client here receives that scope. Check the exact
    `basic` subject mapper, no extra scopes, subjects, groups or providers.
@@ -127,11 +129,23 @@ var roles = StagingRealmManagement.Roles;
    cannot be enforced.
 5. Read `GET /clients/{realm-management UUID}/roles/{name}` for each of the
    four roles below. Verify non-composite client roles with that container
-   ID. Check both direct mapping sets are empty, then submit that same
-   array of role representations once to each endpoint with POST. Require
-   204 and read back both sets and effective inheritance.
+   ID. Check both **client-role** mapping sets below are empty, then submit
+   that same array of role representations once to each endpoint with POST.
+   Require 204 and read back each path and its `/composite` view. Require
+   exactly those four roles in each set.
    - `/clients/{manager UUID}/scope-mappings/clients/{realm-management UUID}`
    - `/users/{service account UUID}/role-mappings/clients/{realm-management UUID}`
+
+   Separately read `/users/{service account UUID}/role-mappings/realm` and
+   its `/composite` view. Expect the realm-specific default role
+   (`default-roles-hexalith-staging` on this target) and only the inherited
+   `offline_access` and `uma_authorization`. Verify the container and
+   default composite. No such scope or realm role may reach the token. No
+   group, other client or admission grants. The independent observer must
+   establish this exact direct and inherited baseline before accepting any
+   receipt. For compatibility with earlier imports the automated reader
+   limits the allowed defaults but accepts absent or partial defaults.
+   Stop on any unexplained difference.
 6. A disabled realm cannot issue even its own manager token in the disposable
    check. The human retains the existing private administrative session.
    After independently verifying closure and the fence, submit only
@@ -147,7 +161,8 @@ var roles = StagingRealmManagement.Roles;
    `POST /clients/{manager UUID}/client-secret` directly into custody.
    Require 200, no usable old or overlapping secret, no old-job reissue,
    token invalidation or expiry and completed drain before a successor.
-   Recheck the protected settings and record rotation separately.
+   Secret replacement alone left the previously issued bearer usable on
+   26.7.4. Recheck the protected settings and record rotation separately.
    This ends 4.35. No release write follows from the handoff.
 
 | Realm-management role | Required operations in this path |
@@ -192,6 +207,7 @@ the three server-assigned lowercase UUIDs from the original protected receipt.
 The library uses the fixed private paths under
 `/realms/hexalith-staging/protocol/openid-connect/` for `certs` and `token`,
 verifies RS256, issuer, subject, authorized party, audience and role claims,
+refuses refresh tokens and nonempty scope in the response or access token,
 and targets only `/admin/realms/hexalith-staging`. TLS uses system trust.
 Never derive the trusted target from discovery or from a redirect.
 
