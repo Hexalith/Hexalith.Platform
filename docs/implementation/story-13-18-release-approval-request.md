@@ -2,9 +2,11 @@
 
 **Decision request for Works, Builds and CiCd · 24 December 2026 · UNSENT · WITHHELD**
 
+On 25 December the contributor [approved the offline design](../../_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/epic-qualify-the-works-registry.md#release-dependency) in the [Platform decision](story-13-18-release-decision.md). It selects a separate package check and withholds release and delivery. All three protected owner decisions remain outstanding.
+
 Can one exact Works package set be eligible for a separately authorized release before the Registry race, while every full parity and production requirement stays in force? Please return one protected decision per owner on the same selection. Identify the applicable policy and the scope it covers. No action is requested on a repository, feed, workflow or host.
 
-**Default disposition** is WITHHELD for all three owners, with `allowedActions = []`. Only offline planning has been approved. This document cannot be signed, submitted as evidence or used to start a job. Keep replies, signatures, trust data and identities in the protected system.
+**Default disposition** is WITHHELD for all three owners, with `allowedActions = []`. This document cannot be signed, submitted as evidence or used to start a job. Keep replies, signatures, trust data and identities in the protected system.
 
 ## Choose a route
 
