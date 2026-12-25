@@ -26,7 +26,7 @@ Every workstation on the main wired or Wi-Fi LAN can open the existing Keycloak 
 
 The Administrator approves the private path with the Network owner, performs the authorized sign-in and returns protected evidence to [Story 4.34, private access checks](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). This story supplies evidence for checks 1–3. The exact realm lookup stays in 4.34.
 
-**Backlog only.** No live inspection, new access, sign-in, infrastructure change or deployment is authorized.
+**[Offline rehearsal complete](story-restrict-keycloak-https-administration-to-the-main-lan-result.md). Shared installation on HOLD.** No live inspection, new access, sign-in, infrastructure change or deployment is authorized.
 
 ## Requirements
 
@@ -85,7 +85,8 @@ Verify: Once separately authorized, compare the two pilots' sign-in destinations
 - Decision: On 2026-12-25 the Administrator confirmed only DNS had been deployed and selected the main Ethernet and Wi-Fi LAN only. Exclude VPN, guest Wi-Fi and the Internet. The approved name is in the protected access brief v9, SHA-256 prefix `812df74b0f578ba6`.
 - Decision: On 2026-12-25 the Administrator requested this backlog story without starting work. Keep the existing realm absence attestation including disabled realms. Story 4.34 remains on hold at check 1. Story 4.35 creation remains on hold.
 - The DNS pilots received the new DHCPv4 setting. Normal resolution and removal of local overrides remain open in the DNS story. This story tests its own private name without changing the existing workstation files or lifting the IPv6 deferral.
-- Unknown: Which private listener, address, port and source controls can satisfy the approved boundary on the shared installation? The Network owner must document this before implementation. The DNS server address does not determine the HTTPS destination.
-- Unknown: Which trust anchor and renewal owner cover the private hostname? The certificate owner must confirm the trust path for the main LAN.
+- Decision: On 2026-12-25 the Administrator confirmed the private HTTPS destination and access restrictions for the main wired and Wi-Fi LAN. The Network owner still needs to document the listener address and port, source controls and route to the shared installation. The DNS server address does not determine the HTTPS destination.
+- Decision: On 2026-12-25 the Administrator confirmed the certificate trust anchor and renewal responsibility for the private hostname. The certificate owner still needs to supply the hostname, trust anchor fingerprint and renewal owner reference privately.
+- Next step — Compare the dated owner records offline using the [protected proposal procedure](../../eng/admin-exposure/keycloak-https.md#prepare-a-protected-proposal). Keep Story 4.34 at check 1 pending independent verification of the private route. DNS review remains separate.
 - Risk: High. A routing mistake could expose shared identity administration or lock out the sole Administrator.
 - Additional check: Have an independent reviewer compare the protected before and after realm set and production authorization policy digests for unrelated changes.
