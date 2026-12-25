@@ -69,7 +69,7 @@ public sealed class RestrictedPrivateCommandReceivingTests
             var command=new SubmitCommandRequest(transport,"system","trusted-envelope-replay",aggregate,"Hexalith.Agents.Contracts.TrustedEnvelopeReplay.RegisterTrustedEnvelopeFirstSeen",payload,IdempotencyKey:transport);
             var request=new BoundWorkloadCommandRequest(command,"private-worker");var signer=new RestrictedPrivateCommandProofSource("recording-owner","private-worker",file,authority.Authority,TimeProvider.System);
             var signed=await signer.IssueReplayRecoveryAsync(request,proof,TestContext.Current.CancellationToken);signed.ShouldNotBeNull();
-            BoundWorkloadCommandProof.Verify(request,signed,"recording-owner",Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()),now).ShouldBeTrue();
+            BoundWorkloadCommandProof.Verify(request,signed,"recording-owner",Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()),DateTimeOffset.UtcNow).ShouldBeTrue();
             var changed=proof with { PreviousTransportMessageId="changed" };
             (await signer.IssueReplayRecoveryAsync(request,changed,TestContext.Current.CancellationToken)).ShouldBeNull();
             ((IPrivateReplayRecoverySource)source).ReadReplayRecoveryProofAsync(intent,Arg.Any<CancellationToken>()).Returns((PrivateReplayRecoveryProof?)null);
