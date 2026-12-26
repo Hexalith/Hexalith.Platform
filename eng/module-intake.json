@@ -1110,6 +1110,80 @@
             "changeClass": "additive",
             "declarationSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625"
           }
+        },
+        {
+          "version": "4.1.0",
+          "commit": "205316559c1527b1e679c745b4379cdee0a0856a",
+          "packages": [
+            {
+              "id": "Hexalith.Parties.AdminPortal",
+              "sha256": "195b2149496cfcb68d4e0f6b50216de06e33d52df87967c9baac1772d6d1ecac"
+            },
+            {
+              "id": "Hexalith.Parties.Aspire",
+              "sha256": "309299c2b61bcfd99c49391ad6fab3bf99377b2b61b8dbd961fb8c5c0a6fdfcf"
+            },
+            {
+              "id": "Hexalith.Parties.Authentication",
+              "sha256": "3a0a53d7251c54bd35ccdeb8936faacb3115b291c6a2cfe61f9936a66c21d9eb"
+            },
+            {
+              "id": "Hexalith.Parties.Client",
+              "sha256": "127a94aef9d3347fcf81c300da3e7e202799b3dac8524a07921f9b5cd3979a95"
+            },
+            {
+              "id": "Hexalith.Parties.ConsumerPortal",
+              "sha256": "14ee032037e9131e56e84659ea1f319aebd48384d50c509345675c22930bcade"
+            },
+            {
+              "id": "Hexalith.Parties.Contracts",
+              "sha256": "06eb3f91895008987a455974afa155b741a97d96053c287bd1219a9e95199954"
+            },
+            {
+              "id": "Hexalith.Parties.EventStoreExtensions",
+              "sha256": "644c6a7ffbfb2696727bece88ea16f5fb342bcd37db68aaf76eb87a70590e31e"
+            },
+            {
+              "id": "Hexalith.Parties.Picker",
+              "sha256": "27ad8e44f5c22fb40161cf1ff077038d7a4ad4cdbfdb09cc196433293a9ad16f"
+            },
+            {
+              "id": "Hexalith.Parties.Projections",
+              "sha256": "11c96049ab1196c3c5864d98fcc6256ed2d9def56b99b223a4a1f4139cbd5b1a"
+            },
+            {
+              "id": "Hexalith.Parties.Security",
+              "sha256": "da247edb8cfd554e84b70a882453940a414df7401eb5a488c9743138880eb1fd"
+            },
+            {
+              "id": "Hexalith.Parties.Testing",
+              "sha256": "5bf93539f44eb7f360f1d3cce2b213d9e324239936c4c334f98beabcd86e694b"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/parties",
+              "digest": "sha256:0b6003761cb9eea7e0f784853caf9270e0b1c16f679e4369aa99e26d90b7fa4a"
+            },
+            {
+              "name": "registry.hexalith.com/parties-mcp",
+              "digest": "sha256:9ba8c47ff89f2ddcc1210be7f9e83b4e156271bd1403178ed0f62f6e961cd198"
+            },
+            {
+              "name": "registry.hexalith.com/parties-ui",
+              "digest": "sha256:a17980434c341825b5a71b6a957299a2545820f0f3bab932953fa9b5e3770f22"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Parties/releases/tag/v4.1.0",
+            "https://github.com/Hexalith/Hexalith.Parties/actions/runs/51854614712",
+            "https://github.com/Hexalith/Hexalith.Parties/releases/download/v4.1.0/hexalith-package-publication.v1.json"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625"
+          }
         }
       ]
     },
@@ -1908,6 +1982,52 @@
             "changeClass": "additive",
             "declarationSha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
           }
+        },
+        {
+          "version": "2.6.1",
+          "commit": "8978540cfc6d8c561e17ec516a88b0f296bedbfd",
+          "packages": [
+            {
+              "id": "Hexalith.Conversations",
+              "sha256": "2b512f400f53a8a9218d269e2367d243728c77192ac2e65fe09e91684a450003"
+            },
+            {
+              "id": "Hexalith.Conversations.Client",
+              "sha256": "0696e858da50380cc211e7f69681007c15918ee08c8290cdff886d22f7704f90"
+            },
+            {
+              "id": "Hexalith.Conversations.Contracts",
+              "sha256": "ce8e1d7ce15f65ddea8b1f6dd26e10f1f7db4f245462516d2bbfa775b7f5e0df"
+            },
+            {
+              "id": "Hexalith.Conversations.EventStoreExtensions",
+              "sha256": "f55bd6b80d6b7d76aa5c3947bca2221107f0b668368e2b89e44deacadd04dc99"
+            },
+            {
+              "id": "Hexalith.Conversations.Testing",
+              "sha256": "6eb9189263e823d83f61bca29cecda3547312617750c045a05804a63ff9599d5"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/conversations",
+              "digest": "sha256:24b593486f21df31ac6c90a412e26bcfa60b5b3efbe153fc0a34cb21c0719557"
+            },
+            {
+              "name": "registry.hexalith.com/conversations-api",
+              "digest": "sha256:9d4c53ee18d3b92780157b185c4cddfef0c05aa93c9e9612267c67f16aad0630"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Conversations/releases/tag/v2.6.1",
+            "https://github.com/Hexalith/Hexalith.Conversations/actions/runs/51759996215",
+            "https://github.com/Hexalith/Hexalith.Conversations/releases/download/v2.6.1/hexalith-package-publication.v1.json"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
+          }
         }
       ]
     }
@@ -1948,6 +2068,11 @@
       {
         "module": "conversations",
         "version": "2.6.0",
+        "changeClass": "additive"
+      },
+      {
+        "module": "conversations",
+        "version": "2.6.1",
         "changeClass": "additive"
       },
       {
@@ -2033,6 +2158,11 @@
       {
         "module": "parties",
         "version": "4.0.3",
+        "changeClass": "additive"
+      },
+      {
+        "module": "parties",
+        "version": "4.1.0",
         "changeClass": "additive"
       },
       {
