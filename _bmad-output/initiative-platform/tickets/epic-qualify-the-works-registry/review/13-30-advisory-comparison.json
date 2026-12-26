@@ -1,0 +1,1240 @@
+{
+  "advisoryOnly": true,
+  "allowedActions": [],
+  "case1PreparationAndReleaseInterfaces": {
+    "buildsAudit": {
+      "behavior": {
+        "competingDraftRejected": 0,
+        "competingDraftTotal": 4,
+        "mainPassesReviewReader": false,
+        "prepareMainCallsWorksPkg": false,
+        "releaseResolveHasReviewInput": false,
+        "replacementCiFastFail": false,
+        "replacementCiReads": 1,
+        "replacementCiSlept": true,
+        "withheldWithoutReviewReader": true
+      },
+      "commit": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+      "enforcing": false,
+      "filesSha256": {
+        ".github/workflows/release.yml": "3a81c1f8e9719ada9794d5f5b09aea5a8f9add80404dbfb1948ebc450b0f8654",
+        "Github/lib/release_state.py": "0be5158f1d57f1680c3caa82df84be49f6f8e1811d3f1e31b1fc194eb6d22456",
+        "Github/lib/works_release.py": "0d3eec947769ee3604e0e3b2fe3f6a84cdb14224e83265d88a88a8736e0f0278",
+        "Github/lib/works_staging.py": "28428145aa7c2fdb4fb635788c7107a0465154d2712f9ec333d68f3f4bb0aade",
+        "Github/prepare/action.yml": "d42994b62bd5678b08bed4620a53baa194fefac60d29d085849e84d32760dae9",
+        "Github/prepare/prepare_linux.py": "0c5d0669717e0df99011ec230afa019d57f1fc471336dfb262af4f8f479f5a56",
+        "Github/publish/action.yml": "2b8a13889d025f5ddfb8c8d690b43be066a7ede77b2bbd2de37b85dc0ea008df",
+        "Github/release-resolve/action.yml": "67f7af75d176ee8e6d847ebe11a1493df691f6c447011965f51eec29b0a29f31"
+      },
+      "helperPresent": true,
+      "reasons": [
+        "competing-draft-cases-unrejected",
+        "replacement-ci-waits-instead-of-failing-fast",
+        "no-hosted-review-reader",
+        "prepare-package-inputs-offline-only",
+        "no-hosted-artifact-transfer-or-trusted-issuer"
+      ],
+      "tag": "v6.24.0",
+      "tagExists": true,
+      "tree": "d23e68b3d8279c7656c3dc904edf8c747aa06401"
+    },
+    "generatedCalls": {
+      "publishAction": "Hexalith/Hexalith.Builds/Github/publish@v6.24.0",
+      "qualificationAction": "./.github/actions/package-inputs",
+      "qualificationPrepare": "Hexalith/Hexalith.Builds/Github/prepare@v6.24.0",
+      "qualificationPrepareJobName": "package-inputs",
+      "releaseGateHeld": true,
+      "releaseWorkflow": "Hexalith/Hexalith.Builds/.github/workflows/release.yml@v6.24.0"
+    },
+    "liveBuildsInterfaceProbe": {
+      "authenticateWithoutCreateWithholds": true,
+      "buildReleaseWithoutCreateWithholds": true,
+      "buildsCommit": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+      "buildsTag": "v6.24.0",
+      "createDraftWithoutCreateWithholds": true,
+      "prepareOfflineOnly": true,
+      "preparePrefilledError": "prefilled",
+      "preparePrefilledProductRefused": true,
+      "protectedTransferAbsentInPublishAction": true,
+      "protectedTransferAbsentInReleaseWorkflow": true,
+      "pushPackagesWithoutCreateWithholds": true,
+      "releaseWorkflowInputsParsed": [
+        "ci-workflow",
+        "delivered-sha",
+        "expected-source",
+        "module-root",
+        "nightly-timeout-minutes",
+        "release-rules",
+        "release-timeout-minutes"
+      ],
+      "trustedReaderAbsentInResolveAction": true,
+      "trustedReaderAbsentInResolveMain": true
+    },
+    "prefilledProductExport": false,
+    "refusalReasons": [
+      "works-missing-package-action-verifier-and-inputs",
+      "competing-draft-cases-unrejected",
+      "replacement-ci-waits-instead-of-failing-fast",
+      "no-hosted-review-reader",
+      "prepare-package-inputs-offline-only",
+      "no-hosted-artifact-transfer-or-trusted-issuer"
+    ],
+    "refused": true,
+    "substitutedImplementation": false,
+    "worksMissingInputs": {
+      "allMissing": [
+        ".github/actions/package-inputs/action.yml",
+        "scripts/verify-package-inputs.py",
+        "scripts/tests/works-package-inputs.json"
+      ],
+      "missingAction": ".github/actions/package-inputs/action.yml",
+      "missingInputsManifest": "scripts/tests/works-package-inputs.json",
+      "missingVerifier": "scripts/verify-package-inputs.py",
+      "revision": "5e4a19748d4769f7cae10955adf38a780908adf3"
+    }
+  },
+  "case2CurrencyAndIssuanceChecks": {
+    "driftedMainRefLocal": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "failedOrdinaryCi": {
+      "downloads": 0,
+      "error": "CI completed without success for 5e4a19748d4769f7cae10955adf38a780908adf3 at https://github.com/Hexalith/Hexalith.Works/actions/runs/10",
+      "matched": false,
+      "raised": "ReleaseError",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "failedPackageJob": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "laterCancelledAttempt": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "laterFailedAttempt": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "laterPendingAttempt": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "laterQueuedAttempt": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "laterWithdrawnAttemptRow": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "laterWithdrawnPending": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "mismatchedDelivery": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "mismatchedSourceCommit": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "mismatchedTree": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "nonManualPackageAttempt": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "ordinaryCiAlone": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "ordinaryManualCiWithValidPackage": {
+      "downloads": 0,
+      "matched": true,
+      "mode": "create",
+      "publication": "withheld",
+      "raised": "WorksWithheld",
+      "refused": false,
+      "sinkCount": 0
+    },
+    "ordinaryPushCiWithValidPackage": {
+      "downloads": 0,
+      "matched": true,
+      "mode": "create",
+      "publication": "withheld",
+      "raised": "WorksWithheld",
+      "refused": false,
+      "sinkCount": 0
+    },
+    "outOfOrderOlderRunRetry": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "pullRequestCiOnly": {
+      "downloads": 0,
+      "error": "No eligible CI run found for 5e4a19748d4769f7cae10955adf38a780908adf3. Retry release after CI completes.",
+      "matched": false,
+      "raised": "ReleaseError",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "sameRunCiAndPackage": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "skippedOrdinaryCi": {
+      "downloads": 0,
+      "error": "CI completed without success for 5e4a19748d4769f7cae10955adf38a780908adf3 at https://github.com/Hexalith/Hexalith.Works/actions/runs/10",
+      "matched": false,
+      "raised": "ReleaseError",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "skippedPackageJob": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "withdrawnOwnerDecision": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "workflowOnlyNoPackageJob": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "wrongPackageJobParity": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    },
+    "wrongPredecessorTarget": {
+      "downloads": 0,
+      "matched": false,
+      "mode": "create",
+      "raised": "WorksWithheld",
+      "refused": true,
+      "sinkCount": 0
+    }
+  },
+  "case3SingleUseCreateHandoffAndCustody": {
+    "archiveSubstitutionRefused": {
+      "ledger": {
+        "publishCalls": 0,
+        "refused": true
+      },
+      "nupkg": {
+        "publishCalls": 0,
+        "refused": true
+      },
+      "report": {
+        "publishCalls": 0,
+        "refused": true
+      },
+      "snupkg": {
+        "publishCalls": 0,
+        "refused": true
+      },
+      "zip": {
+        "publishCalls": 0,
+        "refused": true
+      }
+    },
+    "competingUnmarkedAndHumanDrafts": {
+      "allRejected": false,
+      "rejected": 0,
+      "total": 4
+    },
+    "deliverySwitchedBetweenPreparationAndConsumption": {
+      "beforeDraft": {
+        "draftCalls": 0,
+        "originalDelivery": "70f79dd2e33f88eff201333cef294a8257030549",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "150c3aa21b76247c5ed3180066786d5cad686dd9",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": true,
+        "zeroBytesToPublisher": true
+      },
+      "beforePublish": {
+        "draftCalls": 1,
+        "originalDelivery": "70f79dd2e33f88eff201333cef294a8257030549",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "150c3aa21b76247c5ed3180066786d5cad686dd9",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": false,
+        "zeroBytesToPublisher": true
+      },
+      "beforeRefresh": {
+        "draftCalls": 0,
+        "originalDelivery": "70f79dd2e33f88eff201333cef294a8257030549",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "150c3aa21b76247c5ed3180066786d5cad686dd9",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": true,
+        "zeroBytesToPublisher": true
+      },
+      "beforeTransfer": {
+        "draftCalls": 0,
+        "originalDelivery": "70f79dd2e33f88eff201333cef294a8257030549",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "150c3aa21b76247c5ed3180066786d5cad686dd9",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": true,
+        "zeroBytesToPublisher": true
+      },
+      "duringDownload": {
+        "draftCalls": 1,
+        "originalDelivery": "70f79dd2e33f88eff201333cef294a8257030549",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "150c3aa21b76247c5ed3180066786d5cad686dd9",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": false,
+        "zeroBytesToPublisher": true
+      }
+    },
+    "draftCompletionAndMarkedCompetingRefused": {
+      "createWithMarkedDraftRefused": true,
+      "newDraftCalls": 0,
+      "publishCalls": 0,
+      "refused": true,
+      "resolveCompleteModeRefused": true,
+      "resolveCompleteObservation": {
+        "downloads": 0,
+        "matched": false,
+        "mode": "complete",
+        "raised": "WorksWithheld",
+        "sinkCount": 0
+      }
+    },
+    "driftedMainRefBeforePublish": {
+      "publishCalls": 0,
+      "refused": true,
+      "zeroBytesToPublisher": true
+    },
+    "historical1325Recording": {
+      "allowedActions": [],
+      "currentInertZipSha256": "1752bf32fcfe566d752e0f2b7ae6941f84ea8310355222ad10cd0decc0862598",
+      "currentProduct": "5e4a19748d4769f7cae10955adf38a780908adf3",
+      "distinctFromCurrentRefusal": true,
+      "historicalArchiveCount": 10,
+      "historicalDelivery": "9c83133d8d4f6bec1876c7965251518ff514e713",
+      "historicalFilesSha256": {
+        "comparison.json": "a8871d9c84c1b1c4f2833d8a3f880e2686eeeaac2c172aa460550989394f7e8d",
+        "joined.json": "3c6dadb236be1faeffb3b338ec0dfb3186a7db56173ccfd0ab28845bfe998cb3",
+        "packs.json": "69b223f84cc73ae370305b0f7e52de63cfaac6ddf54c7bec16c1607765e10bea",
+        "release-artifacts.sha256": "8953ae56fe9eec9ee72e925bd30803093659f87e478b313084909854fe8fe246",
+        "report.json": "03d6b29a5754173c1826c9333acd91f9ded490a40d1232a5214aaaff7daa3254"
+      },
+      "historicalInertZipSha256": "4220b37f74bc3928c7257fe2ca34afa7b8c5e18622289034be0e0f50bc40f9ae",
+      "historicalProduct": "e509ba0644442ad62c91f2a83b6e92668e896c3f",
+      "historicalSixStagesMatched": true,
+      "historicalTree": "068823f24e49c648a771da47c007c745aa5d5c83",
+      "publication": "withheld",
+      "qualifying": false
+    },
+    "memberLevelCustodyRefused": {
+      "ledger": {
+        "artifactInventoryError": "Works artifact mismatch",
+        "artifactInventoryRefused": true,
+        "stagingReceiveError": "stale-evidence",
+        "stagingReceiveRefused": true
+      },
+      "nupkg": {
+        "artifactInventoryError": "Works artifact mismatch",
+        "artifactInventoryRefused": true,
+        "stagingReceiveError": "archive-transport",
+        "stagingReceiveRefused": true
+      },
+      "report": {
+        "artifactInventoryError": "Works artifact mismatch",
+        "artifactInventoryRefused": true,
+        "stagingReceiveError": "stale-evidence",
+        "stagingReceiveRefused": true
+      },
+      "snupkg": {
+        "artifactInventoryError": "Works artifact mismatch",
+        "artifactInventoryRefused": true,
+        "stagingReceiveError": "archive-transport",
+        "stagingReceiveRefused": true
+      }
+    },
+    "predecessorDriftRefused": {
+      "newerReachableStableTag": {
+        "publishCalls": 0,
+        "refused": true
+      },
+      "priorTagTargetDrifted": {
+        "publishCalls": 0,
+        "refused": true
+      },
+      "successorTagAlreadyExists": {
+        "publishCalls": 0,
+        "refused": true
+      }
+    },
+    "repackRefused": {
+      "independentBuildReleaseRefused": true,
+      "refused": true,
+      "repeatedIssuanceUnderNewUuidRefused": true
+    },
+    "retryRefused": {
+      "draftCalls": 0,
+      "initialFailureObserved": true,
+      "publishCalls": 0,
+      "refused": true,
+      "retryAfterFailureRefused": true
+    },
+    "secondConsumptionRefused": {
+      "concurrentConsumerWinners": 1,
+      "publishCallsRemainedOne": true,
+      "refused": true,
+      "secondClaimRefused": true,
+      "secondPushRefused": true
+    },
+    "singleUseInertHandoff": {
+      "allSixStagesIdentical": true,
+      "archiveCount": 10,
+      "archivesSha256": {
+        "Hexalith.Works.Contracts.2.3.0.nupkg": "93bb3024d1379e2504b4b863fb4e58d5f6649ffc439f8ce44d85e9fdfc89986b",
+        "Hexalith.Works.Contracts.2.3.0.snupkg": "fe32485ebae427bebf0578b9ff870dfa1e1b4831878600b24fca3a0148e28e35",
+        "Hexalith.Works.Projections.2.3.0.nupkg": "12640e3a3267b72e7aa13199345643fd172367e058fd87eb4c342363509e18d1",
+        "Hexalith.Works.Projections.2.3.0.snupkg": "a7160cd0f4661ce3d1813fe9c1f95017f90635c6cb5498a482cbc19001931aad",
+        "Hexalith.Works.Reactor.2.3.0.nupkg": "2b352050959b30c262d24fe0cd7dd90510ba158a3691f5634cf2e06215bec449",
+        "Hexalith.Works.Reactor.2.3.0.snupkg": "fa6987baddbc9537bba036b51bd05b20c15ada96274211eeead6e7c314690d5f",
+        "Hexalith.Works.Server.2.3.0.nupkg": "8058cc00af57663973b25fec188c39253e8ff92756df4a53235370470224ce08",
+        "Hexalith.Works.Server.2.3.0.snupkg": "ef57a44131d6bc3860bcefc4560fc6600cde345b65685601327a17df1e1000a6",
+        "Hexalith.Works.Testing.2.3.0.nupkg": "60b68b629afbdec0b214532763c0069f46502dacf1e1df8ab6a0e683d4b8aa3a",
+        "Hexalith.Works.Testing.2.3.0.snupkg": "8d691e0d72d1ecc201cc31264ddaa96dd5754bedb4ec321353d4738c8b2ce402"
+      },
+      "downloads": 5,
+      "draftCalls": 1,
+      "inertZipSha256": "1752bf32fcfe566d752e0f2b7ae6941f84ea8310355222ad10cd0decc0862598",
+      "ledgerSha256": "c394b99c7b0f35de4d8e20dbc18268010e1e6b8a2650b691c331c9efb4fa4ea4",
+      "metadataReads": 10,
+      "nupkgCount": 5,
+      "passedInertFixture": true,
+      "predecessor": {
+        "tag": "v2.2.1",
+        "target": "a4ba074bba204baefc290c29827cd7eab26bc5a4"
+      },
+      "provenance": {
+        "buildsCommit": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+        "buildsTag": "v6.24.0",
+        "predecessor": {
+          "tag": "v2.2.1",
+          "target": "a4ba074bba204baefc290c29827cd7eab26bc5a4"
+        },
+        "worksCommit": "5e4a19748d4769f7cae10955adf38a780908adf3",
+        "worksTree": "a15c6bbe1cd65b8044121c3387e952a7b2136af3"
+      },
+      "publication": "withheld",
+      "publishCalls": 1,
+      "qualifying": false,
+      "reportSha256": "0875b5766ca980ccc40db86da4eee24a593877e3ccc9d4215ad959b5300bb92a",
+      "snupkgCount": 5
+    }
+  },
+  "case4WorksheetReplayAndBindingInvalidation": {
+    "historical1327Replay": {
+      "historicalBytesUntouched": true,
+      "historicalFilesSha256": {
+        "builds-release-request.json": "2c157945d5480ffe2613e8640cbd069b8ec2d2ef9054edde7cefc29f794e6677",
+        "cicd-release-request.json": "a97da3646ab1ca99c074149727148abd534d72e86653ff079deb107ce07fcc67",
+        "gaps.json": "4a97064d022482eb3cef2983b132034014d0b700b2cfdf8415cf2538c4b7352c",
+        "proposal.json": "98aea066c9a8ed39deeed0c9354abf55adf7f050b9736493c9e9c25a91e94e41",
+        "works-release-request.json": "3fea5aa55ee94c2076543dd112104ce1e4dfe743f37d748e3494bfcca73aad90"
+      },
+      "historicalGaps": {
+        "Builds": [
+          "Supply the enforcing source revision, tree and real pin. The observed catalog lacks enforcement.",
+          "Identify trusted source, issuance and check authorities and the protected original artifact route.",
+          "Name the release switch owner, operator and rollback owner. Bind revocation and stop procedures."
+        ],
+        "CiCd": [
+          "Supply immutable renderer and proposed delivery revisions and trees with all seven enforcing pins.",
+          "Bind the protected controller and bootstrap revision, environment and evidence route.",
+          "Name the delivery operator and rollback owner. Verify the independent nightly and delivery holds."
+        ],
+        "Works": [
+          "Identify the policy permitting this five-package scope under the 17 November 2026 publication rule.",
+          "Confirm the exact producer graph and release scope. Supply the immutable package action revision.",
+          "Supply the immutable verifier and input binding for the computed version and proposed delivery. The diagnostic fixture and its temporary substitution are not releasable.",
+          "Name the release operator and fleet rollback owner. Confirm the plan to exclude older readers."
+        ]
+      },
+      "reassessmentSha256": "550dc655aa12b68cebc050be9c9a3614a99ff0c725b3d0ef812381231ff56783",
+      "replayVerdict": {
+        "allEnvelopesWithheld": true,
+        "allowedActions": [],
+        "changedBindings": [
+          {
+            "currentValue": "5e4a19748d4769f7cae10955adf38a780908adf3",
+            "field": "product",
+            "responsibleOwner": "Works",
+            "worksheetValue": "e509ba0644442ad62c91f2a83b6e92668e896c3f"
+          },
+          {
+            "currentValue": "a15c6bbe1cd65b8044121c3387e952a7b2136af3",
+            "field": "tree",
+            "responsibleOwner": "Works",
+            "worksheetValue": "068823f24e49c648a771da47c007c745aa5d5c83"
+          },
+          {
+            "currentValue": "v6.24.0",
+            "field": "buildsTag",
+            "responsibleOwner": "Builds",
+            "worksheetValue": "v6.23.4"
+          },
+          {
+            "currentValue": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+            "field": "buildsCommit",
+            "responsibleOwner": "Builds",
+            "worksheetValue": "82ffd84987ea2acc46319bb44edcc413bae9404c"
+          },
+          {
+            "currentValue": "70f79dd2e33f88eff201333cef294a8257030549",
+            "field": "acceptedDelivery",
+            "responsibleOwner": "CiCd",
+            "worksheetValue": "9c83133d8d4f6bec1876c7965251518ff514e713"
+          },
+          {
+            "currentValue": "2eeec65e8d75e71b48a824cdd3c880d7ecc4e80f",
+            "field": "acceptedDeliveryTree",
+            "responsibleOwner": "CiCd",
+            "worksheetValue": "9b39022646603c522936e6d29f8f4d71d0022449"
+          },
+          {
+            "currentValue": "aea43132a1c74b133933e6288f05e30fad422b73",
+            "field": "heldFiveFileTree",
+            "responsibleOwner": "CiCd",
+            "worksheetValue": "9216ca3dd498ad0102f156eb561a690b755364a2"
+          },
+          {
+            "currentValue": "fb601746034d0e473cc7e1acae3cc0aba5482f5f",
+            "field": "heldBundleTree",
+            "responsibleOwner": "CiCd",
+            "worksheetValue": "0edc1e5b0ec4065df21afe26719ee99870b0df95"
+          },
+          {
+            "currentValue": "65f3bdb873e0e4e8ab19639d3aba49ccf98690839bfaa46c012887c664747e49",
+            "field": "heldQualificationSha256",
+            "responsibleOwner": "CiCd",
+            "worksheetValue": "b5512ea65900fed81e83e6da871763f5ef20eeec8e82e128bbcd73c327213602"
+          }
+        ],
+        "currentAdvisorySelectionSha256": "f6f0bcb8d3341fcd5052170f1936ab29d23a4a3982ada7a4ce044e2058c95b83",
+        "forgedOrTampered": false,
+        "internallyConsistent": true,
+        "missingProtectedEvidence": [
+          "decisionId",
+          "requestDigest",
+          "selectionDigest",
+          "runId",
+          "approverRef",
+          "decisionRef",
+          "decidedAtUtc",
+          "validFromUtc",
+          "expiresAtUtc",
+          "revocationRef"
+        ],
+        "priorWorksheetSetInvalidated": true,
+        "protectedFieldsUntouched": true,
+        "publication": "withheld",
+        "qualifying": false,
+        "refusalReasons": [
+          "stale-common-bindings",
+          "unsigned-protected-decisions-withheld"
+        ],
+        "refused": true,
+        "responsibleOwners": [
+          "Builds",
+          "CiCd",
+          "Works"
+        ],
+        "staleOrInconsistent": true,
+        "unauthenticatedProtectedFields": [
+          "decisionId",
+          "requestDigest",
+          "selectionDigest",
+          "runId",
+          "approverRef",
+          "decisionRef",
+          "decidedAtUtc",
+          "validFromUtc",
+          "expiresAtUtc",
+          "revocationRef"
+        ],
+        "worksheetOfflineRequestSha256": "66d4f25a8ad4a4f2a8748e68d9e8b28157f1c2edf028bbaaf5e81e3ea0af8569",
+        "worksheetOfflineSelectionSha256": "bfec6581fe28337030a89f8bbd3ca90f8f84e80fe2eb1b6ee6f67860399646a6"
+      }
+    },
+    "singleBindingMutations": {
+      "acceptedDelivery": {
+        "changedFields": [
+          "acceptedDelivery"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "CiCd"
+      },
+      "acceptedDeliveryTree": {
+        "changedFields": [
+          "acceptedDeliveryTree"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "CiCd"
+      },
+      "buildsCommit": {
+        "changedFields": [
+          "buildsCommit"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Builds"
+      },
+      "buildsTag": {
+        "changedFields": [
+          "buildsTag"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Builds"
+      },
+      "heldBundleTree": {
+        "changedFields": [
+          "heldBundleTree"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "CiCd"
+      },
+      "heldFiveFileTree": {
+        "changedFields": [
+          "heldFiveFileTree"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "CiCd"
+      },
+      "heldQualificationSha256": {
+        "changedFields": [
+          "heldQualificationSha256"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "CiCd"
+      },
+      "packages": {
+        "changedFields": [
+          "packages"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Works"
+      },
+      "policy": {
+        "changedFields": [
+          "policy"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Builds"
+      },
+      "predecessor": {
+        "changedFields": [
+          "predecessor"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Works"
+      },
+      "product": {
+        "changedFields": [
+          "product"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Works"
+      },
+      "ref": {
+        "changedFields": [
+          "ref"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Common"
+      },
+      "repository": {
+        "changedFields": [
+          "repository"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Common"
+      },
+      "runId": {
+        "changedFields": [
+          "runId"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Common"
+      },
+      "targetEnvironmentRef": {
+        "changedFields": [
+          "targetEnvironmentRef"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Common"
+      },
+      "tree": {
+        "changedFields": [
+          "tree"
+        ],
+        "internallyConsistentObsoleteSet": true,
+        "invalidated": true,
+        "missingProtectedCount": 10,
+        "refused": true,
+        "responsibleOwner": "Works"
+      }
+    }
+  },
+  "case5RuntimeProductionSeparation": {
+    "inertPackageReportError": "Canonical gate did not use the Release/package CI profile",
+    "inertPackageReportRefusedByCanonicalValidator": true,
+    "manualCiAsProductionEvidenceRefused": true,
+    "missingSameRunCallbackUpload": {
+      "actionPath": ".github/actions/platform-parity/action.yml",
+      "actionSha256": "83b29524bf654025ce4260f0ab1917272b406750621a9212dfb7c2c559fcf8a2",
+      "actionUploadPaths": [
+        "${{ runner.temp }}/works-platform-parity/bootstrap.json",
+        "${{ runner.temp }}/works-platform-parity/platform-source-binding.json",
+        "${{ runner.temp }}/works-platform-parity/gate/*.json",
+        "${{ runner.temp }}/works-platform-parity/gate/*.log",
+        "${{ runner.temp }}/works-platform-parity/gate/*.xml",
+        "${{ runner.temp }}/works-platform-parity/gate/*.jsonl",
+        "${{ runner.temp }}/works-platform-parity/gate/*.md",
+        "${{ runner.temp }}/works-platform-parity/gate/agents-full/**/*.json",
+        "${{ runner.temp }}/works-platform-parity/gate/agents-full/**/*.log",
+        "${{ runner.temp }}/works-platform-parity/gate/agents-full/**/*.xml",
+        "${{ runner.temp }}/works-platform-parity/gate/agents-full/**/*.jsonl",
+        "${{ runner.temp }}/works-platform-parity/gate/agents-full/**/*.md",
+        "${{ runner.temp }}/works-platform-parity/gate/isolated-daprd*/binding.json",
+        "${{ runner.temp }}/works-platform-parity/gate/isolated-daprd*/launches.jsonl"
+      ],
+      "actionUploadsCallbacks": false,
+      "classification": "Works-owned future work",
+      "coordinatorPath": "scripts/verify-platform-parity-ci.py",
+      "coordinatorRequiresCallbacks": true,
+      "coordinatorSha256": "17b79e99572c9410beaaca42b8bebe0e91d53f394fc2510f034f75e64f80b5e8",
+      "missingPattern": "gate/registry-callbacks/*.json",
+      "owner": "Works",
+      "requiredBeforeFutureParityRelease": true
+    },
+    "packageJobAsProductionEvidenceRefused": true,
+    "packageLedgerRefusedByCheckProduction": true,
+    "productionRequirementsPreserved": {
+      "completeCanonicalQualification": true,
+      "exactCurrentMainPushCi": true,
+      "parityExecuted": false,
+      "productionCredit": "withheld",
+      "runtimeCredit": "withheld"
+    },
+    "sealed1325ReportError": "Canonical gate did not use the Release/package CI profile",
+    "sealed1325ReportRefusedByCanonicalValidator": true,
+    "staleMainCiAsProductionEvidenceRefused": true
+  },
+  "clears1318": false,
+  "clearsReadiness1313": false,
+  "missingBindingsByOwner": {
+    "Builds": [
+      "Supply an enforcing Builds source revision, tree and real tag; v6.24.0 rejects 0/4 (fails all 4) competing-draft cases and fails replacement-CI fast-fail.",
+      "Wire prepare_works_package_inputs into hosted preparation (currently offline-only in prepare_linux.py) without prefilled product exports.",
+      "Install a trusted protected review reader into release_state.py / release-resolve/action.yml (currently absent).",
+      "Bind protected single-use original-artifact transfer between qualification.yml and release.yml / publish.",
+      "Identify trusted source, issuance and check authorities and the protected original artifact route.",
+      "Name the release switch owner, operator and rollback owner. Bind revocation and stop procedures.",
+      "Advisory note: newer Builds v6.24.1 (b921aab63) rejects 4/4 competing-draft cases and passes replacement-CI fast-fail, yet still lacks hosted review reader, hosted package-inputs preparation wiring, and protected artifact transfer."
+    ],
+    "CiCd": [
+      "Supply immutable renderer and complete proposed delivery revisions and trees with all seven enforcing Builds pins (v6.24.0 is non-enforcing).",
+      "Replace legacy deliver.yml bootstrap pin (03d130f82366dec8ed70a21a14177ae55ea09ca1) with a protected controller and bootstrap enforcing the 13.28 Works stop.",
+      "Bind target environment, protected evidence route, delivery operator and verified safe rollback target and owner (current 5e4a1974 / 70f79dd2 automatic-parity delivery is an unsafe rollback target).",
+      "Verify hosted independent nightly and delivery holds (offline 13.28 checks only; hosted enforcement remains unverified).",
+      "Future parity work (CiCd-owned): rebind .github/actions/platform-parity/action.yml digest after Works updates the callback uploader."
+    ],
+    "Common": [
+      "Provide the common protected reservation (runId), target environment and exact role assignments.",
+      "Recompute the common immutable request and selection digests after resolving all owner gaps (the 13.27 digests are obsolete against 5e4a1974 / 70f79dd2 / v6.24.0).",
+      "Obtain three separate current authenticated owner decisions (Works 1B, Builds 2B, CiCd 3B) and independent 13.18 reviewer disposition. Hold on any change."
+    ],
+    "Works": [
+      "Identify the applicable policy permitting these five packages before full parity under the 17 November 2026 publication rule.",
+      "Supply immutable Works revisions for the absent package files (.github/actions/package-inputs/action.yml, scripts/verify-package-inputs.py, scripts/tests/works-package-inputs.json).",
+      "Confirm the exact producer graph, computed version and release scope on the selected product (recomputing from 13.27's obsolete e509ba06 selection).",
+      "Name the release operator and fleet rollback owner. Confirm exclusion of older readers before any new writer.",
+      "Future parity work (Works-owned): add gate/registry-callbacks/*.json upload to .github/actions/platform-parity/action.yml before any future parity release."
+    ]
+  },
+  "observedDelivery": {
+    "acceptedBundleTree": "12282370c1b034ca350b49fd737f2b1ef4db94f8",
+    "acceptedFiveFileTree": "0dae123cd791bb1d4f59e37f35ee4bcbfc7aa4bd",
+    "automaticParityActive": true,
+    "buildsCommit": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+    "buildsTag": "v6.24.0",
+    "buildsTree": "d23e68b3d8279c7656c3dc904edf8c747aa06401",
+    "cicdDeliveryRevision": "70f79dd2e33f88eff201333cef294a8257030549",
+    "cicdDeliveryTree": "2eeec65e8d75e71b48a824cdd3c880d7ecc4e80f",
+    "deliveredFilesSha256": {
+      "Hexalith.Works.perimeter.json": "2cbf5fe2f9493ec13c434cc961a86f2ae64551b87dfb7a062b33a39de94a4e7c",
+      "Hexalith.Works/.github/dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+      "Hexalith.Works/.github/hexalith-ci.json": "8c915244e6b312d080c5152068fc4fd7e83f5f8aa0e0a86989a086fbbbaac559",
+      "Hexalith.Works/.github/workflows/ci.yml": "088a918df519f62c56abb3d2158d2ccbb5d3d3a122ed8ee7583caa220a8596b9",
+      "Hexalith.Works/.github/workflows/release.yml": "9c9cb779859e85562485c823d6a96c7ea521b3684556510002a52abb0c47ed83"
+    },
+    "fullPerimeterCheck": {
+      "drift": [],
+      "driftCount": 0,
+      "entryCount": 17
+    },
+    "links": {
+      "references/Hexalith.Builds": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+      "references/Hexalith.CiCd": "e76b37197bd15833566afa3066cb39364b4d71f2",
+      "references/Hexalith.Platform": "068262f9be09673440c01917004329a2f98aab35"
+    },
+    "observedSixPins": {
+      "ci": "v6.24.0",
+      "config": "v6.24.0",
+      "gitlink": "v6.24.0",
+      "prepareParity": "v6.24.0",
+      "publish": "v6.24.0",
+      "release": "v6.24.0"
+    },
+    "publishedBuildsTool": {
+      "archiveSha256": "e90d7653c1b1d167829b9ff3415cdd1444e6bcdba63097b6dc9623a632200df3",
+      "path": "eng/published-builds.json",
+      "sha256": "43e965ca83701a1ce2db57b4b3eba3daa1b239d7efa68b67e86e876c62ac3aa0",
+      "sourceRevision": "7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73",
+      "version": "6.23.2"
+    },
+    "qualificationWorkflowPresent": false,
+    "releaseWorkflowHeld": false,
+    "safeRollbackTarget": false,
+    "worksRevision": "5e4a19748d4769f7cae10955adf38a780908adf3",
+    "worksTree": "a15c6bbe1cd65b8044121c3387e952a7b2136af3"
+  },
+  "proposedRender": {
+    "advisorySelection": {
+      "acceptedDelivery": "70f79dd2e33f88eff201333cef294a8257030549",
+      "acceptedDeliveryTree": "2eeec65e8d75e71b48a824cdd3c880d7ecc4e80f",
+      "buildsCommit": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+      "buildsTag": "v6.24.0",
+      "heldBundleTree": "fb601746034d0e473cc7e1acae3cc0aba5482f5f",
+      "heldFiveFileTree": "aea43132a1c74b133933e6288f05e30fad422b73",
+      "heldQualificationSha256": "65f3bdb873e0e4e8ab19639d3aba49ccf98690839bfaa46c012887c664747e49",
+      "packages": {
+        "Hexalith.Works.Contracts": "2.3.0",
+        "Hexalith.Works.Projections": "2.3.0",
+        "Hexalith.Works.Reactor": "2.3.0",
+        "Hexalith.Works.Server": "2.3.0",
+        "Hexalith.Works.Testing": "2.3.0"
+      },
+      "policy": "works-package-create-only/v1",
+      "predecessor": {
+        "tag": "v2.2.1",
+        "target": "a4ba074bba204baefc290c29827cd7eab26bc5a4"
+      },
+      "product": "5e4a19748d4769f7cae10955adf38a780908adf3",
+      "ref": "refs/heads/main",
+      "repository": "Hexalith/Hexalith.Works",
+      "runId": null,
+      "targetEnvironmentRef": null,
+      "tree": "a15c6bbe1cd65b8044121c3387e952a7b2136af3"
+    },
+    "advisorySelectionSha256": "f6f0bcb8d3341fcd5052170f1936ab29d23a4a3982ada7a4ce044e2058c95b83",
+    "buildsCommit": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+    "buildsTag": "v6.24.0",
+    "controllerChecks": {
+      "bootstrapPredatesHold": true,
+      "checkedHead": "f4ad510e45f0775abd34fdaeef6bab62a2697224",
+      "checkedHeadTree": "d645b0971ccafeb90af4a02b4c4f2b1badcbfc71",
+      "controllerBase": "8119ef80e5940fbdaa9105eda3ecc9334dc52858",
+      "controllerBaseTree": "bb900ab60d9e7517cbf31f0846b67bb531661776",
+      "deliverWorkflowBootstrapPin": "03d130f82366dec8ed70a21a14177ae55ea09ca1",
+      "filesSha256": {
+        "tools/app-workflow-policy.json": "c528263375a36ddcbf2b4b035772f4b3ea2a46e4f71e244b322b3f32dc63b6ea",
+        "tools/deliver.py": "a1b46b2b590d3db0dcb72485b943064ce028b1435cc5be3a068f73390015f347",
+        "tools/delivery_bootstrap.py": "5b2a9227795cdb453a216f58c104ba4dfe47e56f817c618f176d564d5dec6bdc",
+        "tools/delivery_runtime.py": "281a23add03fce6ac670a01ad95bcb279e062e0128ebb789f8d5355f6fcbb6d3",
+        "tools/nightly.py": "42f9c9f7649b83aea659cc57fe8dd65c807fc1cc2d05cd5195c0d6a628987ea1",
+        "tools/nightly_delivery_wait.py": "5e91131956970b8ab9d4f5afd679ac4cd63518c7dbb9edd774e7c2a31694b781",
+        "tools/nightly_publish.py": "1cff9a108f5ed9f9c5d4f095b623d1b7d76620828cf728069faf7d63ee580e14",
+        "tools/nightly_runtime.py": "d358dfd82b2e396ff2664a8ff56c38c57f01ce90f81cab7b7a246a747fdc30da",
+        "tools/tests/fixtures/delivery-bootstrap.json": "b139ab6223b45e1a5c7499f9db85f7ad754f5b59c6fc854cdb081dbfbcdd38ca",
+        "tools/tests/test_works_hold.py": "daeeb216389f7cb93222f4d6212df5d2c75e6699412b9d78fc20735d63c8cc76"
+      },
+      "hostedEnforcementVerified": false,
+      "shallowHistory": false
+    },
+    "enforcingRevision": null,
+    "heldBundleTree": "fb601746034d0e473cc7e1acae3cc0aba5482f5f",
+    "heldFilesSha256": {
+      "Hexalith.Works.perimeter.json": "2cbf5fe2f9493ec13c434cc961a86f2ae64551b87dfb7a062b33a39de94a4e7c",
+      "Hexalith.Works/.github/dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+      "Hexalith.Works/.github/hexalith-ci.json": "4711e4564f7c86d22d4f61f7a3b2b005301854ecbca66c0351b2025633b98fe3",
+      "Hexalith.Works/.github/workflows/ci.yml": "c195306b4892168ac9eea81145f815d745fc8ca058ccae27b7e8a1b343e05f1a",
+      "Hexalith.Works/.github/workflows/qualification.yml": "65f3bdb873e0e4e8ab19639d3aba49ccf98690839bfaa46c012887c664747e49",
+      "Hexalith.Works/.github/workflows/release.yml": "2a25eecf0db7fe3da7187dfe2e839c48899e1bbbc08467a89033559f65a66a1e"
+    },
+    "heldFiveFileTree": "aea43132a1c74b133933e6288f05e30fad422b73",
+    "pins": {
+      "ci": "v6.24.0",
+      "config": "v6.24.0",
+      "gitlink": "v6.24.0",
+      "preparePackage": "v6.24.0",
+      "prepareParity": "v6.24.0",
+      "publish": "v6.24.0",
+      "release": "v6.24.0"
+    },
+    "proposedDelivery": null,
+    "status": "scratch-only-unaccepted"
+  },
+  "protectedDecisions": {
+    "Builds": "WITHHELD",
+    "CiCd": "WITHHELD",
+    "Works": "WITHHELD"
+  },
+  "protectedFieldsPopulated": [],
+  "publication": "withheld",
+  "qualifying": false,
+  "schemaVersion": 1,
+  "separateNewerDeliveryAssessment": {
+    "allowedActions": [],
+    "approvedBaseline": {
+      "buildsCommit": "6c46e86d4660713d3091757a8eeaebfdf6d234c4",
+      "buildsTag": "v6.24.0",
+      "cicd": "70f79dd2e33f88eff201333cef294a8257030549",
+      "works": "5e4a19748d4769f7cae10955adf38a780908adf3"
+    },
+    "buildsAudit": {
+      "behavior": {
+        "competingDraftRejected": 4,
+        "competingDraftTotal": 4,
+        "mainPassesReviewReader": false,
+        "prepareMainCallsWorksPkg": false,
+        "releaseResolveHasReviewInput": false,
+        "replacementCiFastFail": true,
+        "replacementCiReads": 1,
+        "replacementCiSlept": false,
+        "withheldWithoutReviewReader": true
+      },
+      "commit": "b921aab637a151c3382f2b67dcb95bb10785ba3d",
+      "enforcing": false,
+      "filesSha256": {
+        ".github/workflows/release.yml": "3a81c1f8e9719ada9794d5f5b09aea5a8f9add80404dbfb1948ebc450b0f8654",
+        "Github/lib/release_state.py": "aa7b764f377a54c77dc48fa3f19d436d8f176b6437d34c2b4846b6417adb159a",
+        "Github/lib/works_release.py": "b9dc683649156db32a52a8f2cd4847628aefc898b4026238487f2ab65cd80c14",
+        "Github/lib/works_staging.py": "28428145aa7c2fdb4fb635788c7107a0465154d2712f9ec333d68f3f4bb0aade",
+        "Github/prepare/action.yml": "d42994b62bd5678b08bed4620a53baa194fefac60d29d085849e84d32760dae9",
+        "Github/prepare/prepare_linux.py": "0c5d0669717e0df99011ec230afa019d57f1fc471336dfb262af4f8f479f5a56",
+        "Github/publish/action.yml": "2b8a13889d025f5ddfb8c8d690b43be066a7ede77b2bbd2de37b85dc0ea008df",
+        "Github/release-resolve/action.yml": "67f7af75d176ee8e6d847ebe11a1493df691f6c447011965f51eec29b0a29f31"
+      },
+      "helperPresent": true,
+      "reasons": [
+        "no-hosted-review-reader",
+        "prepare-package-inputs-offline-only",
+        "no-hosted-artifact-transfer-or-trusted-issuer"
+      ],
+      "tag": "v6.24.1",
+      "tagExists": true,
+      "tree": "6a546ff1f13d34be6c2b0ca9e70604d35f10cf86"
+    },
+    "cicdDelivery": {
+      "bootstrapPin": "03d130f82366dec8ed70a21a14177ae55ea09ca1",
+      "bootstrapPredatesHold": true,
+      "controllerPredates1328Hold": true,
+      "deliverPySha256": "94fbe91d4ce5b18a43b52c945cd36b3b4a7090fb87127192f7e4c455e91c7df7",
+      "deliveryBootstrapPySha256": "4432b135997e953c18d86e5ae249fb3fbe28514fcc75ca543847e4b1773b3beb",
+      "revision": "16d3814217b72e11545de77be5581d5c8c6ffe17",
+      "tree": "e1c7e547f21096b38c9eb573bf2bfb49557d0dae"
+    },
+    "liveBuildsV6241CompetingDrafts": {
+      "allRejected": true,
+      "rejected": 4,
+      "total": 4
+    },
+    "liveBuildsV6241DeliverySwitch": {
+      "beforeDraft": {
+        "draftCalls": 0,
+        "originalDelivery": "16d3814217b72e11545de77be5581d5c8c6ffe17",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "45fc632597f0aeb0095052abeeaea3dd07d261f7",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": true,
+        "zeroBytesToPublisher": true
+      },
+      "beforePublish": {
+        "draftCalls": 1,
+        "originalDelivery": "16d3814217b72e11545de77be5581d5c8c6ffe17",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "45fc632597f0aeb0095052abeeaea3dd07d261f7",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": false,
+        "zeroBytesToPublisher": true
+      },
+      "beforeRefresh": {
+        "draftCalls": 0,
+        "originalDelivery": "16d3814217b72e11545de77be5581d5c8c6ffe17",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "45fc632597f0aeb0095052abeeaea3dd07d261f7",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": true,
+        "zeroBytesToPublisher": true
+      },
+      "beforeTransfer": {
+        "draftCalls": 0,
+        "originalDelivery": "16d3814217b72e11545de77be5581d5c8c6ffe17",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "45fc632597f0aeb0095052abeeaea3dd07d261f7",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": true,
+        "zeroBytesToPublisher": true
+      },
+      "duringDownload": {
+        "draftCalls": 1,
+        "originalDelivery": "16d3814217b72e11545de77be5581d5c8c6ffe17",
+        "publishCalls": 0,
+        "refused": true,
+        "switchedToDelivery": "45fc632597f0aeb0095052abeeaea3dd07d261f7",
+        "zeroBytesAfterSwitch": true,
+        "zeroBytesToAnyRecordingSink": false,
+        "zeroBytesToPublisher": true
+      }
+    },
+    "liveBuildsV6241InterfaceProbe": {
+      "authenticateWithoutCreateWithholds": true,
+      "buildReleaseWithoutCreateWithholds": true,
+      "buildsCommit": "b921aab637a151c3382f2b67dcb95bb10785ba3d",
+      "buildsTag": "v6.24.1",
+      "createDraftWithoutCreateWithholds": true,
+      "prepareOfflineOnly": true,
+      "preparePrefilledError": "prefilled",
+      "preparePrefilledProductRefused": true,
+      "protectedTransferAbsentInPublishAction": true,
+      "protectedTransferAbsentInReleaseWorkflow": true,
+      "pushPackagesWithoutCreateWithholds": true,
+      "releaseWorkflowInputsParsed": [
+        "ci-workflow",
+        "delivered-sha",
+        "expected-source",
+        "module-root",
+        "nightly-timeout-minutes",
+        "release-rules",
+        "release-timeout-minutes"
+      ],
+      "trustedReaderAbsentInResolveAction": true,
+      "trustedReaderAbsentInResolveMain": true
+    },
+    "publication": "withheld",
+    "qualifying": false,
+    "replacesApprovedBaseline": false,
+    "scratchRenderV6241": {
+      "bundleTree": "22b9907a649daba5d39b0701c968af91c78645f4",
+      "filesSha256": {
+        "Hexalith.Works.perimeter.json": "380ccc060e3939c7be9693ee259e0787d9be2e104f2b9a48015c98dafacc3595",
+        "Hexalith.Works/.github/dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+        "Hexalith.Works/.github/hexalith-ci.json": "68d83a1ed1090278889d9a4363f1e6fa030b4a3da344476509b0da19bf7b6043",
+        "Hexalith.Works/.github/workflows/ci.yml": "c6d1e99545e1d90ca5a86785e774adf933eaa59f20588589a808afe7b78c48c8",
+        "Hexalith.Works/.github/workflows/qualification.yml": "bc45f86ae9ebbcc135f3381144f470d4aed6dddca675f1d3721183eefcfdd6ea",
+        "Hexalith.Works/.github/workflows/release.yml": "b5251dc703c790763b1ecd230f7203837777c274f02427e6c6b61d22367a67a5"
+      },
+      "fiveFileTree": "966caa2b95ca375871174b9b557b099652b61c46",
+      "pins": {
+        "ci": "v6.24.1",
+        "config": "v6.24.1",
+        "gitlink": "v6.24.1",
+        "preparePackage": "v6.24.1",
+        "prepareParity": "v6.24.1",
+        "publish": "v6.24.1",
+        "release": "v6.24.1"
+      },
+      "selectedTriggerCases": [
+        "default",
+        "package"
+      ],
+      "triggerCount": 25
+    },
+    "worksDelivery": {
+      "absentActions": [
+        ".github/actions/package-inputs/action.yml",
+        "scripts/verify-package-inputs.py",
+        "scripts/tests/works-package-inputs.json"
+      ],
+      "actions": {
+        ".github/actions/after-unit-tests/action.yml": "4776f9e77d2954d789e0432156e1d4db43b402448cff123438fe7d261ef4ddd0",
+        ".github/actions/platform-parity/action.yml": "83b29524bf654025ce4260f0ab1917272b406750621a9212dfb7c2c559fcf8a2",
+        "scripts/verify-platform-parity-ci.py": "17b79e99572c9410beaaca42b8bebe0e91d53f394fc2510f034f75e64f80b5e8",
+        "scripts/verify-platform-parity-ci.sh": "f6ce04161fc508e4d8cb334bd7e07a3ee771c54a82fee280f87acfcba10db8a7"
+      },
+      "callbackUploadPresent": false,
+      "deliveredFilesSha256": {
+        "Hexalith.Works/.github/dependabot.yml": "779a7659ec7c86fb709cb6e77b43cb4ec26c871a96c588df0b0c655e376dec32",
+        "Hexalith.Works/.github/hexalith-ci.json": "0b237f30557de8bc066976c8cfa22aeb14bbec90ea2699097549168991385031",
+        "Hexalith.Works/.github/workflows/ci.yml": "4d54487273de57e901e8e7ebddc08544e21d7b60adbc8122c6b31f0602014d53",
+        "Hexalith.Works/.github/workflows/release.yml": "eea296533b9e5de41be7e95c1cbf22a50275a56b0c601a3ef05eb1bc734f4b71"
+      },
+      "fullPerimeterCheck": {
+        "drift": [],
+        "driftCount": 0,
+        "entryCount": 17
+      },
+      "links": {
+        "references/Hexalith.Builds": "b921aab637a151c3382f2b67dcb95bb10785ba3d",
+        "references/Hexalith.CiCd": "e76b37197bd15833566afa3066cb39364b4d71f2",
+        "references/Hexalith.Platform": "068262f9be09673440c01917004329a2f98aab35"
+      },
+      "observedSixPins": {
+        "ci": "v6.24.1",
+        "config": "v6.24.1",
+        "gitlink": "v6.24.1",
+        "prepareParity": "v6.24.1",
+        "publish": "v6.24.1",
+        "release": "v6.24.1"
+      },
+      "perimeterSha256": "380ccc060e3939c7be9693ee259e0787d9be2e104f2b9a48015c98dafacc3595",
+      "publishedBuildsTool": {
+        "archiveSha256": "e90d7653c1b1d167829b9ff3415cdd1444e6bcdba63097b6dc9623a632200df3",
+        "path": "eng/published-builds.json",
+        "sha256": "43e965ca83701a1ce2db57b4b3eba3daa1b239d7efa68b67e86e876c62ac3aa0",
+        "sourceRevision": "7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73",
+        "version": "6.23.2"
+      },
+      "revision": "2e9c56c893664fef753f2b7893e1c2d95ad84039",
+      "tree": "ef7cf7fda350405a7bde1440a44e15cb72e49f67"
+    }
+  },
+  "story": "13.30",
+  "unsigned": true
+}
