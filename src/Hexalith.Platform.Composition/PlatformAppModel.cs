@@ -530,6 +530,11 @@ public static class PlatformAppModel
                     memories, catalog.ExpectedHosts, options));
             }
             options.RetentionProfile?.Prepare(rendered, localPorts.Redis);
+            if (options.RetentionProfile is { } preparedRetention)
+            {
+                preparedRetention.RegisterProcessExitCleanup();
+                generatedSecrets.AddRange(preparedRetention.SensitiveValues);
+            }
             PlatformLocalRealm.RealmResource? realm = null;
             PlatformLocalRealm.PreparedRealm? preparedRealm = null;
             Func<HttpMessageHandler>? realmHostHandler = null;
@@ -622,6 +627,7 @@ public static class PlatformAppModel
                 ? PlatformEventStoreExtensionBindings.Write(composedHost, Path.Combine(rendered, "eventstore-extensions")) : null;
 
             var (sentry, certificates) = DaprSelfHostedMtls.AddSentry(builder, sentryConfiguration, options.PlatformRoot, rendered, sentryPort, options.RetentionProfile is null ? null : PlatformRetentionProfile.RuntimeVersion, checkouts);
+            options.RetentionProfile?.BindCertificateDirectory(certificates);
             // An explicitly selected parent can live outside the workspace. Dispose only this run's child.
             if (builder.Configuration["Dapr:Mtls:CertificateDirectory"] is not null)
             {
@@ -897,6 +903,15 @@ public static class PlatformAppModel
                 builder.Services.AddSingleton<PlatformDaprDiagnostics>(_ => new(diagnostics, servers.Select(server => server.ResourceId).ToArray(),
                     servers.SelectMany(server => server.Environment).Where(pair => pair.Value.Length >= 8).Select(pair => pair.Value).ToArray()));
                 builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>(services => services.GetRequiredService<PlatformDaprDiagnostics>());
+                PlatformRetentionProfile retentionProfile = options.RetentionProfile;
+                builder.Services.AddSingleton<PlatformRetentionSecretCleanup>(services =>
+                    new(retentionProfile, services.GetService<Microsoft.Extensions.Hosting.IHostApplicationLifetime>()));
+                builder.Services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(services =>
+                    services.GetRequiredService<PlatformRetentionSecretCleanup>());
+                builder.Services.AddSingleton<IDistributedApplicationEventingSubscriber>(services =>
+                    services.GetRequiredService<PlatformRetentionSecretCleanup>());
+                builder.Services.AddSingleton<Microsoft.Extensions.Options.IConfigureOptions<Microsoft.Extensions.Hosting.HostOptions>>(services =>
+                    services.GetRequiredService<PlatformRetentionSecretCleanup>());
             }
             if (options.RunPlan is null)
             {
@@ -925,6 +940,7 @@ public static class PlatformAppModel
         {
             // The private workspace belongs to this attempt. Retain only sanitized diagnostics and purge generated credentials.
             PlatformCompositionWorkspace.MarkFailed(rendered, failure.Message, generatedSecrets);
+            options.RetentionProfile?.CleanupTemporarySecrets();
             if (externalCertificates is not null)
                 PlatformCompositionWorkspace.TryDeleteOwnedDirectory(externalCertificates, rendered);
             throw;

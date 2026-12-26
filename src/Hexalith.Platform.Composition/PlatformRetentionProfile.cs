@@ -23,9 +23,15 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     public const string DaprImage = "ghcr.io/dapr/daprd:1.18.1@sha256:b7f7d296f01f0b4b82bf3c5f087ecf26165ce08caf3e87f94b8c72b9e11873f8";
     internal const string UnsupportedHostOperatingSystemMessage = "The local PostgreSQL retention experiment requires a Linux host operating system because observation relies on Linux /proc process, environment, and mapped-artifact verification.";
     private readonly CompositionRunPlan _plan;
+    private readonly object _cleanupGate = new();
+    private string _renderedDirectory = string.Empty;
     private string _directory = string.Empty;
+    private string _certificateDirectory = string.Empty;
     private string _password = string.Empty;
     private string _observerPassword = string.Empty;
+    private string _postgresSuperuserPassword = string.Empty;
+    private bool _cleanedUp;
+    private EventHandler? _processExitHandler;
     private int _postgresPort;
     private readonly Dictionary<string, (IResourceWithEndpoints Resource, int DaprPort, IReadOnlyDictionary<string, string> Environment)> _servers = new(StringComparer.Ordinal);
 
@@ -53,6 +59,32 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     internal Func<string, string, string, string, bool> RuntimeArtifactVerifier { get; set; } = CompositionRuntimeArtifactVerifier.Verify;
     /// <summary>Gets or sets the host operating system support predicate, defaulting to <see cref="OperatingSystem.IsLinux"/>.</summary>
     internal Func<bool> IsSupportedHostOperatingSystem { get; set; }
+
+    /// <summary>Gets the generated password values owned by this run for diagnostic redaction.</summary>
+    internal IReadOnlyList<string> SensitiveValues
+    {
+        get
+        {
+            lock (_cleanupGate)
+            {
+                return new[] { _password, _observerPassword, _postgresSuperuserPassword }
+                    .Where(static value => !string.IsNullOrEmpty(value))
+                    .ToArray();
+            }
+        }
+    }
+
+    /// <summary>Gets whether a process-exit cleanup fallback is currently registered for this profile.</summary>
+    internal bool HasRegisteredProcessExitCleanup
+    {
+        get
+        {
+            lock (_cleanupGate)
+            {
+                return _processExitHandler is not null;
+            }
+        }
+    }
 
     /// <summary>Selects only the declared source-mode experiment from a Platform-owned run.</summary>
     public static PlatformRetentionProfile? Select(CompositionRunPlan plan, string platformRoot)
@@ -111,11 +143,22 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
     internal void Prepare(string rendered, int postgresqlPort)
     {
         EnsureSupportedHostOperatingSystem();
-        _directory = Path.Combine(rendered, "retention");
-        CompositionWorkspace.CreatePrivateDirectory(_directory);
-        _postgresPort = postgresqlPort;
-        _password = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
-        _observerPassword = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        string renderedFull = Path.GetFullPath(rendered);
+        string retentionDirectory = Path.Combine(renderedFull, "retention");
+        CompositionWorkspace.CreatePrivateDirectory(retentionDirectory);
+        string password = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        string observerPassword = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        string superuserPassword = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
+        lock (_cleanupGate)
+        {
+            _renderedDirectory = renderedFull;
+            _directory = retentionDirectory;
+            _postgresPort = postgresqlPort;
+            _password = password;
+            _observerPassword = observerPassword;
+            _postgresSuperuserPassword = superuserPassword;
+            _cleanedUp = false;
+        }
         using RSA rootKey = RSA.Create(3072);
         CertificateRequest root = new("CN=Hexalith run " + _plan.RunId, rootKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         root.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
@@ -131,12 +174,69 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
         File.WriteAllText(Path.Combine(_directory, "ca.pem"), ca.ExportCertificatePem());
         File.WriteAllText(Path.Combine(_directory, "server.crt"), certificate.ExportCertificatePem());
         File.WriteAllText(Path.Combine(_directory, "server.key"), key.ExportPkcs8PrivateKeyPem());
-        File.WriteAllText(Path.Combine(_directory, "password"), Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32)));
-        File.WriteAllText(Path.Combine(_directory, "pgpass"), "127.0.0.1:5432:telemetry:telemetry_observer:" + _observerPassword + "\n");
-        File.WriteAllText(Path.Combine(_directory, "init.sql"), $"CREATE ROLE telemetry LOGIN PASSWORD '{_password}'; CREATE ROLE telemetry_observer LOGIN PASSWORD '{_observerPassword}'; ALTER ROLE telemetry_observer SET default_transaction_read_only=on; CREATE SCHEMA access_telemetry AUTHORIZATION telemetry; GRANT USAGE ON SCHEMA access_telemetry TO telemetry_observer; ALTER DEFAULT PRIVILEGES FOR ROLE telemetry IN SCHEMA access_telemetry GRANT SELECT ON TABLES TO telemetry_observer;\n");
+        File.WriteAllText(Path.Combine(_directory, "password"), superuserPassword);
+        File.WriteAllText(Path.Combine(_directory, "pgpass"), "127.0.0.1:5432:telemetry:telemetry_observer:" + observerPassword + "\n");
+        File.WriteAllText(Path.Combine(_directory, "init.sql"), $"CREATE ROLE telemetry LOGIN PASSWORD '{password}'; CREATE ROLE telemetry_observer LOGIN PASSWORD '{observerPassword}'; ALTER ROLE telemetry_observer SET default_transaction_read_only=on; CREATE SCHEMA access_telemetry AUTHORIZATION telemetry; GRANT USAGE ON SCHEMA access_telemetry TO telemetry_observer; ALTER DEFAULT PRIVILEGES FOR ROLE telemetry IN SCHEMA access_telemetry GRANT SELECT ON TABLES TO telemetry_observer;\n");
         File.WriteAllText(Path.Combine(_directory, "pg_hba.conf"), "local all postgres trust\nlocal all all reject\nhostssl all all 127.0.0.1/32 scram-sha-256\nhostssl all all 0.0.0.0/0 scram-sha-256\nhost all all 0.0.0.0/0 reject\nhost all all ::0/0 reject\n");
         File.WriteAllText(Path.Combine(_directory, "gate.json"), "{\"schemaVersion\":1,\"state\":\"disabled\",\"profileSha256\":\"\",\"expiresUtcMs\":0}");
         foreach (string file in Directory.EnumerateFiles(_directory)) if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+    }
+
+    /// <summary>Registers a process-exit cleanup fallback for preflight runs that compose without building a host.</summary>
+    internal void RegisterProcessExitCleanup()
+    {
+        lock (_cleanupGate)
+        {
+            if (_cleanedUp || _processExitHandler is not null) return;
+            EventHandler handler = (_, _) => CleanupTemporarySecrets();
+            _processExitHandler = handler;
+            AppDomain.CurrentDomain.ProcessExit += handler;
+        }
+    }
+
+    /// <summary>Records this run's owned Dapr Sentry certificate directory so its issuer private key is removed after consumers stop.</summary>
+    internal void BindCertificateDirectory(string certificateDirectory)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(certificateDirectory);
+        lock (_cleanupGate)
+        {
+            _certificateDirectory = Path.GetFullPath(certificateDirectory);
+        }
+    }
+
+    /// <summary>Removes temporary private keys and secret files owned by this run while preserving non-secret diagnostics.</summary>
+    internal void CleanupTemporarySecrets()
+    {
+        lock (_cleanupGate)
+        {
+            _cleanedUp = true;
+            if (_processExitHandler is { } handler)
+            {
+                _processExitHandler = null;
+                AppDomain.CurrentDomain.ProcessExit -= handler;
+            }
+
+            _password = string.Empty;
+            _observerPassword = string.Empty;
+            _postgresSuperuserPassword = string.Empty;
+
+            if (!string.IsNullOrEmpty(_directory) && Directory.Exists(_directory) && !IsSymbolicLinkDirectory(_directory))
+            {
+                foreach (string fileName in new[] { "server.key", "password", "pgpass", "init.sql", "access.json" })
+                    TryDeleteSecretFile(Path.Combine(_directory, fileName));
+            }
+
+            if (!string.IsNullOrEmpty(_renderedDirectory) && Directory.Exists(_renderedDirectory) && !IsSymbolicLinkDirectory(_renderedDirectory))
+            {
+                foreach (string fileName in new[] { "secrets.json", "telemetry-state.yaml" })
+                    TryDeleteSecretFile(Path.Combine(_renderedDirectory, fileName));
+            }
+
+            if (!string.IsNullOrEmpty(_certificateDirectory) && Directory.Exists(_certificateDirectory) && !IsSymbolicLinkDirectory(_certificateDirectory))
+            {
+                TryDeleteSecretFile(Path.Combine(_certificateDirectory, "issuer.key"));
+            }
+        }
     }
 
     /// <summary>Adds the existing catalog backend as a labelled session resource, with real TLS readiness.</summary>
@@ -255,9 +355,6 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
                 }
             }
         }
-        string accessPath = Path.Combine(_directory, "access.json");
-        File.WriteAllText(accessPath, JsonSerializer.Serialize(access));
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(accessPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         string? backend = null;
         string? containerId = null;
         CompositionProcessResult inspection = await ProcessRunner(CompositionProcess.CreateStartInfo("docker", ["inspect", "hexalith-retention-" + _plan.RunId], null, null), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
@@ -283,14 +380,25 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
         string[] runtimeHashes = loadedRuntimes.Select(value => value.Split('/')[1]).Distinct(StringComparer.Ordinal).ToArray();
         string? runtimeHash = loadedRuntimes.Count == _servers.Count && runtimeHashes.Length == 1 ? runtimeHashes[0] : null;
         bool runtimeVerified = runtimeHash is not null && File.Exists(runtime) && runtimeHash == Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(runtime))) && RuntimeArtifactVerifier(Path.Combine(_plan.DaprHome, ".dapr", "runtime-image.oci.tar"), DaprImage.Split("@sha256:")[1], "edbe3fc30d7efc90869411666fd03b70bb89eafed382bb37ff9a6de2fcab914b", runtime);
-        return new CompositionTestObservation
+        cancellationToken.ThrowIfCancellationRequested();
+        CompositionTestObservation observation = new()
         {
             RunId = _plan.RunId, ModuleId = "memories", ProfileHash = ProfileHash, ProfileJson = CanonicalJson,
             Endpoints = endpoints, LoadedArtifactHashes = loaded, ServiceRetentionSeconds = retention,
             ObservedCandidateHash = _servers.Keys.All(name => loaded.Keys.Any(key => key.StartsWith(name + "/", StringComparison.Ordinal) && Path.GetFileName(key) == (name == "memories" ? "Hexalith.Memories.Server.dll" : name == "memories-access-telemetry-clock" ? "Hexalith.Memories.AccessTelemetry.Clock.dll" : "Hexalith.Memories.AccessTelemetry.dll"))) ? Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(loaded.OrderBy(pair => pair.Key, StringComparer.Ordinal)))) : null,
             ObservedRuntimeHash = runtimeHash, RuntimeArtifactVerified = runtimeVerified,
-            ObservedBackendIdentity = backend, PostgresqlContainerId = containerId, AccessPath = accessPath, GatePath = Path.Combine(_directory, "gate.json"), ObservedAtUtc = DateTimeOffset.UtcNow,
+            ObservedBackendIdentity = backend, PostgresqlContainerId = containerId, AccessPath = null, GatePath = Path.Combine(_directory, "gate.json"), ObservedAtUtc = DateTimeOffset.UtcNow,
         };
+        if (!observation.IsComplete) return observation;
+        lock (_cleanupGate)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (_cleanedUp || string.IsNullOrEmpty(_directory) || IsSymbolicLinkDirectory(_directory)) return observation;
+            string accessPath = Path.Combine(_directory, "access.json");
+            File.WriteAllText(accessPath, JsonSerializer.Serialize(access));
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(accessPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            return observation with { AccessPath = accessPath };
+        }
     }
 
     /// <summary>Gets a pre-start certificate ceiling; actual access still obeys the activated gate deadline.</summary>
@@ -327,6 +435,41 @@ public sealed class PlatformRetentionProfile : ICompositionTestObservationProvid
             foreach (string child in File.ReadAllText(children).Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 if (int.TryParse(child, out int pid) && pid > 0) pending.Enqueue(pid);
         }
+    }
+
+    private static bool IsSymbolicLinkDirectory(string directory)
+    {
+        try
+        {
+            return new DirectoryInfo(directory).LinkTarget is not null;
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
+    private static void TryDeleteSecretFile(string filePath)
+    {
+        try
+        {
+            FileAttributes attributes = File.GetAttributes(filePath);
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                if ((attributes & FileAttributes.Directory) != 0) Directory.Delete(filePath, recursive: false);
+                else File.Delete(filePath);
+                return;
+            }
+
+            if ((attributes & FileAttributes.Directory) != 0)
+                return;
+
+            if ((attributes & FileAttributes.ReadOnly) != 0)
+                File.SetAttributes(filePath, attributes & ~FileAttributes.ReadOnly);
+            File.Delete(filePath);
+        }
+        catch (Exception failure) when (failure is FileNotFoundException or DirectoryNotFoundException) { }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException) { }
     }
 
 }

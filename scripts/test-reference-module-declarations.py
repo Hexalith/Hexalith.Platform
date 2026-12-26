@@ -315,9 +315,51 @@ def parse_effective_acl(content: str) -> dict:
     return acl
 
 
-def inspect_acl(content: str | None = None, expected_resource_name: str = "accesscontrol") -> None:
+EVENTSTORE_ACL_OPERATIONS = {
+    "eventstore-admin": [
+        ("/**", ("GET", "POST", "PUT"), "allow"),
+    ],
+    "tenants-api": [
+        ("/ready", ("GET",), "allow"),
+        ("/api/v1/queries", ("POST",), "allow"),
+        ("/api/v1/commands", ("POST",), "allow"),
+    ],
+    "tenants": [
+        ("/api/v1/commands", ("POST",), "allow"),
+    ],
+}
+
+TENANTS_EVENTSTORE_ACL_OPERATIONS = {
+    "eventstore-admin": [
+        ("/api/v1/commands/bound/workload", ("GET", "POST", "PUT"), "deny"),
+        ("/api/v1/commands/bound/**", ("GET", "POST", "PUT"), "allow"),
+        ("/api/v1/commands/**", ("GET", "POST", "PUT"), "allow"),
+        ("/api/v1/**", ("GET", "POST", "PUT"), "allow"),
+        ("/api/**", ("GET", "POST", "PUT"), "allow"),
+        ("/**", ("GET", "POST", "PUT"), "allow"),
+    ],
+    "tenants-api": [
+        ("/ready", ("GET",), "allow"),
+        ("/api/v1/queries", ("POST",), "allow"),
+        ("/api/v1/commands/*", ("POST",), "allow"),
+    ],
+    "tenants": [
+        ("/api/v1/commands/bound/workload", ("POST",), "allow"),
+        ("/api/v1/commands/*", ("POST",), "allow"),
+        ("/api/v1/streams/read/workload", ("POST",), "allow"),
+    ],
+}
+
+
+def inspect_acl(
+    content: str | None = None,
+    expected_resource_name: str = "accesscontrol",
+    expected_policies: dict[str, list[tuple[str, tuple[str, ...], str]]] | None = None,
+    require_exact_order: bool = False,
+) -> None:
     """Check the production Configuration identity and exact caller policy."""
     content = ACL.read_text() if content is None else content
+    expected_policies = EVENTSTORE_ACL_OPERATIONS if expected_policies is None else expected_policies
     lines = _acl_yaml_lines(content)
     root_fields = [_acl_pair(value) for indent, value in lines if indent == 0]
     require([value for key, value in root_fields if key == "apiVersion"] == ["dapr.io/v1alpha1"])
@@ -338,38 +380,44 @@ def inspect_acl(content: str | None = None, expected_resource_name: str = "acces
     policies = acl["policies"]
     require(len({item["appId"] for item in policies}) == len(policies))
     by_app = {item["appId"]: item for item in policies}
-    require(set(by_app) == {"eventstore-admin", "tenants-api", "tenants"})
-    for app_id, expected_operations in (
-        ("eventstore-admin", {("/**", ("GET", "POST", "PUT"))}),
-        ("tenants-api", {("/ready", ("GET",)), ("/api/v1/queries", ("POST",)),
-                         ("/api/v1/commands", ("POST",))}),
-        ("tenants", {("/api/v1/commands", ("POST",))}),
-    ):
+    require(set(by_app) == set(expected_policies))
+    for app_id, expected_operations in expected_policies.items():
         caller = by_app[app_id]
         require(caller["defaultAction"] == "deny", app_id)
         require(caller["trustDomain"] == trust_domain, app_id)
         require(caller["namespace"] == namespace, app_id)
         operations = caller["operations"]
-        require(all(set(item) == {"name", "httpVerb", "action"} and item["action"] == "allow"
+        require(all(set(item) == {"name", "httpVerb", "action"} and item["action"] in {"allow", "deny"}
                     and isinstance(item["httpVerb"], list) for item in operations), app_id)
-        actual = [(item["name"], tuple(item["httpVerb"])) for item in operations]
-        require(len(actual) == len(expected_operations) and set(actual) == expected_operations, app_id)
+        actual = [(item["name"], tuple(item["httpVerb"]), item["action"]) for item in operations]
+        if require_exact_order:
+            require(actual == expected_operations, app_id)
+        else:
+            require(len(actual) == len(expected_operations) and set(actual) == set(expected_operations), app_id)
 
 
 def inspect_inventory(documents: list[dict]) -> None:
     modules = [document["modules"][0] for document in documents]
     by_name = {module["identity"]["moduleId"]: module for module in modules}
     require(set(by_name) == {"eventstore", "memories", "tenants"})
-    require(len({server["appId"] for module in modules for server in module["identity"]["servers"]}) == 6)
-    require(len({server["resourceId"] for module in modules for server in module["identity"]["servers"]}) == 6)
+    require(len({server["appId"] for module in modules for server in module["identity"]["servers"]}) == 7)
+    require(len({server["resourceId"] for module in modules for server in module["identity"]["servers"]}) == 7)
     require(by_name["eventstore"]["identity"]["dependencies"] == [])
     require(by_name["memories"]["identity"]["dependencies"] == ["eventstore"])
     require(by_name["tenants"]["identity"]["dependencies"] == ["eventstore"])
     for module_id, module in by_name.items():
         for inventory, expected in EXPECTED_SECURITY_INVENTORY[module_id].items():
             require(exact_records(module["integration"][inventory], expected), (module_id, inventory))
+    require(by_name["eventstore"]["lifecycle"]["tasks"] == [])
+    require(by_name["memories"]["lifecycle"]["tasks"] == [])
+    require(by_name["tenants"]["lifecycle"]["tasks"] == [{
+        "name": "create-synthetic-tenant",
+        "scope": "once-per-environment-creation",
+        "authorityClass": "operator",
+        "executable": "module/tasks/create-synthetic-tenant.py",
+        "arguments": [],
+    }])
     for module in modules:
-        require(module["lifecycle"]["tasks"] == [])
         ready = {item["server"] for item in module["lifecycle"]["readiness"]
                  if item["kind"] == "http" and item["endpoint"] == "/ready"}
         require(ready == {server["id"] for server in module["identity"]["servers"] if server["required"]})
@@ -436,8 +484,11 @@ def inspect_inventory(documents: list[dict]) -> None:
                                               "disabledValue": False}}
                 for worker in eventstore["integration"]["workers"]))
     memories = by_name["memories"]
-    require({server["appId"] for server in memories["identity"]["servers"]} == {
-        "memories", "memories-access-telemetry", "memories-access-telemetry-clock"})
+    require({(server["appId"], server["resourceId"]) for server in memories["identity"]["servers"]} == {
+        ("memories", "memories"),
+        ("memories-access-telemetry", "memories-access-telemetry"),
+        ("memories-access-telemetry-clock", "memories-access-telemetry-clock"),
+        ("memories-domain-service", "memories-domain-service")})
     require({"Memories:LlmComponentPath", "AccessTelemetryLifecycle:StateStoreComponentPath",
              "AccessTelemetryLifecycle:ConfigurationStoreComponentPath", "Clock:SecretStoreName",
              "Clock:SigningKeySecretName", "Clock:Sources", "Clock:AllowDevelopmentSources",
@@ -536,6 +587,10 @@ def inspect_inventory(documents: list[dict]) -> None:
                  "telemetry-lifecycle": (["memories"], ["write", "heartbeat", "validate"]),
                  "telemetry-inspection": (["memories-access-telemetry-inspector"], ["inspect"]),
                  "telemetry-reclamation-evidence": (["access-telemetry-adapter"], ["physical-reclamation-evidence"])})
+    require({interface["name"]: {operation["name"] for operation in interface["operations"]}
+             for interface in memories["surfaces"]["interfaces"]
+             if interface["server"] == "domain"} == {
+                 "memories-domain": {"process", "admin-operational-index-metadata"}})
     tenants = by_name["tenants"]
     require({(server["appId"], server["resourceId"]) for server in tenants["identity"]["servers"]} == {
         ("tenants", "tenants"), ("tenants-api", "tenants-api")})
@@ -598,10 +653,36 @@ def main() -> None:
     require(build.returncode == 0, f"Validator build failed: {build.stdout} {build.stderr}")
     documents = validated_documents(PATHS)
     inspect_inventory(documents)
+    stale_six_server_inventory = copy.deepcopy(documents)
+    stale_six_server_inventory[1]["modules"][0]["identity"]["servers"] = [
+        server for server in stale_six_server_inventory[1]["modules"][0]["identity"]["servers"]
+        if server["appId"] != "memories-domain-service"
+    ]
+    try:
+        inspect_inventory(stale_six_server_inventory)
+    except AssertionError:
+        print("PASS stale 6-server inventory: refusal")
+    else:
+        raise AssertionError("stale 6-server inventory escaped inspect_inventory")
+    extra_eight_server_inventory = copy.deepcopy(documents)
+    extra_eight_server_inventory[1]["modules"][0]["identity"]["servers"].append({
+        "id": "unexpected",
+        "appId": "memories-unexpected",
+        "resourceId": "memories-unexpected",
+        "enabled": True,
+        "required": False,
+    })
+    try:
+        inspect_inventory(extra_eight_server_inventory)
+    except AssertionError:
+        print("PASS extra 8th server inventory: refusal")
+    else:
+        raise AssertionError("extra 8th server inventory escaped inspect_inventory")
     production_acl = ACL.read_text(encoding="utf-8")
     tenants_acl = TENANTS_ACL.read_text(encoding="utf-8")
     inspect_acl(production_acl)
-    inspect_acl(tenants_acl, expected_resource_name="accesscontrol-eventstore")
+    inspect_acl(tenants_acl, expected_resource_name="accesscontrol-eventstore",
+                expected_policies=TENANTS_EVENTSTORE_ACL_OPERATIONS, require_exact_order=True)
     api_prefix, marker, after_api = production_acl.partition("      - appId: tenants-api\n")
     require(marker)
     api_body, domain_marker, domain_body = after_api.partition("      - appId: tenants\n")
@@ -667,12 +748,35 @@ def main() -> None:
         ("Tenants copy widened bootstrap", (
             "          - name: /**\n            httpVerb: ['POST']\n            action: allow\n").join(
                 tenants_acl.rsplit(
-                    "          - name: /api/v1/commands\n            httpVerb: ['POST']\n            action: allow\n",
+                    "          - name: /api/v1/commands/*\n            httpVerb: ['POST']\n            action: allow\n",
                     1))),
+        ("Tenants copy dropped admin bound-workload deny", tenants_acl.replace(
+            "          - name: /api/v1/commands/bound/workload\n"
+            "            httpVerb: ['GET', 'POST', 'PUT']\n"
+            "            action: deny\n",
+            "          - name: /api/v1/commands/bound/workload\n"
+            "            httpVerb: ['GET', 'POST', 'PUT']\n"
+            "            action: allow\n",
+            1)),
+        ("Tenants copy reordered admin bound-workload deny after wildcard", tenants_acl.replace(
+            "          - name: /api/v1/commands/bound/workload\n"
+            "            httpVerb: ['GET', 'POST', 'PUT']\n"
+            "            action: deny\n"
+            "          - name: /api/v1/commands/bound/**\n"
+            "            httpVerb: ['GET', 'POST', 'PUT']\n"
+            "            action: allow\n",
+            "          - name: /api/v1/commands/bound/**\n"
+            "            httpVerb: ['GET', 'POST', 'PUT']\n"
+            "            action: allow\n"
+            "          - name: /api/v1/commands/bound/workload\n"
+            "            httpVerb: ['GET', 'POST', 'PUT']\n"
+            "            action: deny\n",
+            1)),
     ):
         require(policy != tenants_acl, scenario)
         try:
-            inspect_acl(policy, expected_resource_name="accesscontrol-eventstore")
+            inspect_acl(policy, expected_resource_name="accesscontrol-eventstore",
+                        expected_policies=TENANTS_EVENTSTORE_ACL_OPERATIONS, require_exact_order=True)
         except AssertionError:
             print(f"PASS {scenario}: effective ACL refusal")
         else:
@@ -769,7 +873,7 @@ def main() -> None:
             else:
                 raise AssertionError(f"{scenario} reached canonical owner parsing")
             print(f"PASS {scenario}: atomic refusal with public source and field")
-    print("PASS joint declaration set, readiness, routes, inventories and empty tasks")
+    print("PASS joint declaration set, readiness, routes, inventories and tasks")
 
 
 if __name__ == "__main__":
