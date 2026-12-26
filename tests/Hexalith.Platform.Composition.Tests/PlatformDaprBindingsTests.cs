@@ -351,7 +351,8 @@ public sealed partial class PlatformAppModelTests
         var servers = PlatformAppModel.Prepare(Options());
         var gateway = servers.Single(server => server.AppId == "eventstore").Environment;
         gateway["EventStore__Publisher__PubSubName"].ShouldBe(PlatformDaprBindings.Name("pubsub", "events"));
-        gateway["EventStore__ProjectionChanges__PubSubName"].ShouldBe(gateway["EventStore__Publisher__PubSubName"]);
+        gateway.ShouldNotContainKey("EventStore__ProjectionChanges__PubSubName");
+        gateway["EventStore__Projections__CheckpointStateStoreName"].ShouldBe(gateway["EventStore__CommandStatus__StateStoreName"]);
         gateway["EventStore__Projections__ReadModelStateStoreName"].ShouldBe(gateway["EventStore__CommandStatus__StateStoreName"]);
         var telemetry = servers.Single(server => server.AppId == "memories-access-telemetry").Environment;
         telemetry["AccessTelemetryLifecycle__StateStoreName"].ShouldNotBe(gateway["EventStore__CommandStatus__StateStoreName"]);
