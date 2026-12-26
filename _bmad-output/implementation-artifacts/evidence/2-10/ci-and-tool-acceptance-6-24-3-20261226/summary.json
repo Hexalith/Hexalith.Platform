@@ -19,6 +19,13 @@
     "partiesSourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
     "platformRevision": "5b2102ec4cb11b008ab904cb26c8deb550f5c62c",
     "buildsCatalogRevision": "aebabdadadffa108801992253c7910f37437b115",
+    "buildsCatalogSha256": "cbd345980d76f6899cb480d8de8ee8ce98a2623bb5e3795b227161c2c3c98f4a",
+    "ownerPackagesLockSha256": "b27c697479e62d7267645ce93076beb4c3200012907acd8320530578c7c55118",
+    "daprPrerequisiteVersions": { "cli": "1.19.1", "daprd": "1.19.2" },
+    "partialStartup": {
+      "runId": "be737fbfaf5225df26fb5d34ead3a3fa",
+      "startupStoppedAt": "AppHost paused in Starting before readiness"
+    },
     "rerunOn6_24_3": false
   },
   "hostedCancellationRuns": [
@@ -27,7 +34,7 @@
       "kind": "lifecycle-matrix",
       "workflowRunId": 42521615234,
       "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42521615234",
-      "partiesSourceRevision": "926c1c3f",
+      "partiesSourceRevision": "566b9bfcaff14639003414ee1b5db3e27c7c956a",
       "toolVersion": "4.44.13"
     },
     {
@@ -35,7 +42,7 @@
       "kind": "startup-cancellation",
       "workflowRunId": 42526256372,
       "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42526256372",
-      "partiesSourceRevision": "926c1c3f",
+      "partiesSourceRevision": "926c1c3fe08b628ea79fc60dae3eadc87d7aff51",
       "toolVersion": "4.44.13"
     },
     {
@@ -43,7 +50,7 @@
       "kind": "execution-cancellation",
       "workflowRunId": 42528046681,
       "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42528046681",
-      "partiesSourceRevision": "926c1c3f",
+      "partiesSourceRevision": "926c1c3fe08b628ea79fc60dae3eadc87d7aff51",
       "toolVersion": "4.44.13"
     }
   ],
@@ -77,6 +84,9 @@
       "toolContentIdentity": "sha256:756aac090862417fa2a197a8dab27f094e3ac5c452ca16fe5e08a6b570414d0c",
       "buildsCatalogCommit": "f2b7186a7c9e95a74236320d12aa7ef2db4b38e5",
       "platformRevision": "239c87adf2efd852dc8b7b35398b17df93fdb59a",
+      "buildsCatalogSha256": "6b3b001d1a62317c73b22179888d742ab58b3cea8aced23de1a9fd192f81601b",
+      "ownerPackagesLockSha256": "9c8b85bf259f09e8f24eb350311bfc575cc37b194d890d0b9b7197c32b7c75da",
+      "daprPrerequisiteVersions": { "cli": "1.19.1", "daprd": "1.19.3" },
       "compositionContentIdentity": "sha256:815448be6f499d06636cce6dd48e61f09aa59c92b11f961d077b38372adf8f0c",
       "profiles": [
         {
@@ -190,6 +200,9 @@
       "toolContentIdentity": "sha256:756aac090862417fa2a197a8dab27f094e3ac5c452ca16fe5e08a6b570414d0c",
       "buildsCatalogCommit": "f2b7186a7c9e95a74236320d12aa7ef2db4b38e5",
       "platformRevision": "239c87adf2efd852dc8b7b35398b17df93fdb59a",
+      "buildsCatalogSha256": "6b3b001d1a62317c73b22179888d742ab58b3cea8aced23de1a9fd192f81601b",
+      "ownerPackagesLockSha256": "9c8b85bf259f09e8f24eb350311bfc575cc37b194d890d0b9b7197c32b7c75da",
+      "daprPrerequisiteVersions": { "cli": "1.19.1", "daprd": "1.19.3" },
       "compositionContentIdentity": "sha256:815448be6f499d06636cce6dd48e61f09aa59c92b11f961d077b38372adf8f0c",
       "profiles": [
         {
@@ -302,6 +315,10 @@
       "toolVersion": "6.23.4",
       "toolContentIdentity": "sha256:d1caf273e84be5d2ba053bb62f79bb5e56c554e47eed1cfaa5ccb4a2a0d60fa4",
       "buildsCatalogCommit": "82ffd84987ea2acc46319bb44edcc413bae9404c",
+      "platformRevision": "e942adf4814da7413e7f3168e1dd30b7247d5f66",
+      "buildsCatalogSha256": "d624c986b73bb9aa1d7ba0848d189c020eb158339b7ff124043acfc345de2311",
+      "ownerPackagesLockSha256": "839a62a76091e3b91fad3cd45b5585db3b242fbb3b6ceba2a616cc765faa813d",
+      "daprPrerequisiteVersions": { "cli": "1.19.1", "daprd": "1.19.3" },
       "compositionContentIdentity": "sha256:815448be6f499d06636cce6dd48e61f09aa59c92b11f961d077b38372adf8f0c",
       "profiles": [
         {
@@ -418,6 +435,10 @@
       },
       "toolVersion": "6.23.2",
       "toolContentIdentity": "sha256:4071000141f36b47c973781839ad9cef72ea6d503eb88b1f7456d2788c2be402",
+      "platformRevision": "37be3517a6367c7fa91737a6d1e7edea191af2a4",
+      "buildsCatalogSha256": "6f1c7e60bf6027a9d05dd4ae27e67b3d7adfa87a570d665522355c903f634710",
+      "ownerPackagesLockSha256": "be736cc02c48514438efb426dc97654151cd33d49527fb788119e41b4fed0499",
+      "daprPrerequisiteVersions": { "cli": "1.19.1", "daprd": "1.19.3" },
       "catalogState": "not-yet-populated",
       "compositionState": "not-yet-populated",
       "profiles": [
@@ -437,7 +458,9 @@
           "ruleIds": [
             "HXR021"
           ],
-          "startupStoppedAt": "apphost-start",
+          "startupStoppedAt": "before-readiness",
+          "reportedResource": "apphost-start",
+          "preciseStartupStage": "unverified",
           "startupEffectiveSeconds": 600,
           "startupActualDurationSeconds": 600.3372604,
           "startupOverride": "not-overridden",
