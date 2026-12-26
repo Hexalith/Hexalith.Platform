@@ -349,6 +349,8 @@ inside that range. Each accepted tool carries its own catalog; matching the rang
 alone does not establish integration qualification. The exact tool pin and Builds
 gitlink must identify the same published release, and the package bytes must
 match the tool lock, before acceptance.
+See the [Story 2.10 CI and tool acceptance record](_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/README.md)
+for the current Platform-accepted `6.24.3` runner lifecycle and hosted Parties CI evidence.
 See the [Story 1.13 evidence](_bmad-output/implementation-artifacts/evidence/1-13/README.md)
 for owner approval, gated publication and fresh released-tool acceptance. The
 [Story 1.11 evidence](_bmad-output/implementation-artifacts/evidence/1-11/README.md)
