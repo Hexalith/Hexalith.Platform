@@ -152,5 +152,8 @@ remaining rows are recorded as `not-run`.
 - the row's foreign-resource check.
 
 No logs, archives, credentials or absolute paths are written. The CI part of
-Story 2.10 is not run here: it counts Story 2.8's hosted runs and, after Story
-2.14 and CiCd story 21, Parties' normal CI.
+Story 2.10 and the Platform-accepted `6.24.3` tool record are recorded
+separately in
+`_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/README.md`
+(counting Story 2.8's hosted cancellation runs and Parties' hosted CI through
+the shared CiCd workflow).

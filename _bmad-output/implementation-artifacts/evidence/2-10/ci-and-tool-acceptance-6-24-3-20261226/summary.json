@@ -1,0 +1,512 @@
+{
+  "schema": "hexalith.platform.story-2-10-ci-and-tool-acceptance.v1",
+  "recordedAt": "2026-12-26",
+  "story": "2.10",
+  "scopeAmendment": {
+    "approvedDate": "2026-12-26",
+    "summary": "Owner approved closing Story 2.10 by auditing existing hosted Hexalith.Parties CI artifacts through the shared CiCd workflow (6.24.3 green runs plus Stage-4 failure always-run cleanup evidence) and recording Builds CLI 6.24.3 as the Platform-accepted tool while retaining the committed 6.10.0 9/9 local scenario proof and Story 2.8 hosted cancellation runs."
+  },
+  "localReferenceQualification": {
+    "evidenceSummary": "../local-6-10-0-20261201/summary.json",
+    "evidenceReadme": "../local-6-10-0-20261201/README.md",
+    "scenariosPassed": 9,
+    "scenariosTotal": 9,
+    "flaky": [],
+    "foreignUnchanged": true,
+    "leftovers": 0,
+    "toolVersion": "6.10.0+aebabdadadffa108801992253c7910f37437b115",
+    "toolContentIdentity": "sha256:635bbd66d84505dbe673ca532d771c79446fd72751963a77002a442da3f1fd4d",
+    "partiesSourceRevision": "ed7cebc86fa6d316ec8484819e6930032129b4ba",
+    "platformRevision": "5b2102ec4cb11b008ab904cb26c8deb550f5c62c",
+    "buildsCatalogRevision": "aebabdadadffa108801992253c7910f37437b115",
+    "rerunOn6_24_3": false
+  },
+  "hostedCancellationRuns": [
+    {
+      "story": "2.8",
+      "kind": "lifecycle-matrix",
+      "workflowRunId": 42521615234,
+      "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42521615234",
+      "partiesSourceRevision": "926c1c3f",
+      "toolVersion": "4.44.13"
+    },
+    {
+      "story": "2.8",
+      "kind": "startup-cancellation",
+      "workflowRunId": 42526256372,
+      "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42526256372",
+      "partiesSourceRevision": "926c1c3f",
+      "toolVersion": "4.44.13"
+    },
+    {
+      "story": "2.8",
+      "kind": "execution-cancellation",
+      "workflowRunId": 42528046681,
+      "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/42528046681",
+      "partiesSourceRevision": "926c1c3f",
+      "toolVersion": "4.44.13"
+    }
+  ],
+  "hostedPartiesCiRuns": [
+    {
+      "role": "passing-primary",
+      "repository": "Hexalith/Hexalith.Parties",
+      "workflowRunId": 51998897303,
+      "workflowAttempt": 1,
+      "jobId": 160774204308,
+      "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/51998897303",
+      "createdAt": "2026-12-26T19:43:11Z",
+      "headSha": "791065219fc17a9cd43b656ff2a98b6cd3dd2b32",
+      "conclusion": "success",
+      "referencedWorkflow": {
+        "path": "Hexalith/Hexalith.Builds/.github/workflows/ci.yml@v6.24.3",
+        "ref": "refs/tags/v6.24.3",
+        "sha": "f2b7186a7c9e95a74236320d12aa7ef2db4b38e5"
+      },
+      "alwaysRunFinalizerStep": {
+        "name": "Finalize exact runner-owned integration session",
+        "conclusion": "success"
+      },
+      "artifact": {
+        "name": "hexalith-ci-results",
+        "id": 17933214431,
+        "sizeBytes": 47051,
+        "digest": "sha256:5135b1f8023bdfc52facf88f0c68d21b07cb87e0caa5e6d50637ede36a3b811b"
+      },
+      "toolVersion": "6.24.3",
+      "toolContentIdentity": "sha256:756aac090862417fa2a197a8dab27f094e3ac5c452ca16fe5e08a6b570414d0c",
+      "buildsCatalogCommit": "f2b7186a7c9e95a74236320d12aa7ef2db4b38e5",
+      "platformRevision": "239c87adf2efd852dc8b7b35398b17df93fdb59a",
+      "compositionContentIdentity": "sha256:815448be6f499d06636cce6dd48e61f09aa59c92b11f961d077b38372adf8f0c",
+      "profiles": [
+        {
+          "name": "platform-package",
+          "role": "owner",
+          "runId": "6bca6180e7d091f8c1e2032f64337d77",
+          "environmentId": "d5313b685d39e02d58abe07e1c47ee5b",
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 192.0534654,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "ownedResourceCount": 22,
+          "cleanupDisposition": "complete",
+          "leftoverResourceIds": [],
+          "cleanup1VerifiedEmpty": true,
+          "cleanup2AlwaysRun": {
+            "jobStatus": "success",
+            "processExitCode": 0,
+            "status": "completed",
+            "verified": true,
+            "remainingResourcesIsEmpty": true,
+            "remainingResourcesUnverified": false
+          }
+        },
+        {
+          "name": "lifecycle-package",
+          "role": "owner",
+          "runId": "27c38a4906a12f4e8d00332333164faa",
+          "environmentId": "3761655caa6126fdc97085b35cd3eda3",
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 153.1594153,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "ownedResourceCount": 22,
+          "cleanupDisposition": "complete",
+          "leftoverResourceIds": [],
+          "cleanup1VerifiedEmpty": true,
+          "cleanup2AlwaysRun": {
+            "jobStatus": "success",
+            "processExitCode": 0,
+            "status": "completed",
+            "verified": true,
+            "remainingResourcesIsEmpty": true,
+            "remainingResourcesUnverified": false
+          }
+        },
+        {
+          "name": "attached-lifecycle-package",
+          "role": "attached",
+          "runId": "dae5389933ca79a379fc12bf57c23c13",
+          "ownerRunId": "27c38a4906a12f4e8d00332333164faa",
+          "environmentId": "3761655caa6126fdc97085b35cd3eda3",
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 153.1594153,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "leftoverResourceIds": []
+        }
+      ]
+    },
+    {
+      "role": "passing-adoption",
+      "repository": "Hexalith/Hexalith.Parties",
+      "workflowRunId": 51993378473,
+      "workflowAttempt": 1,
+      "jobId": 160756578652,
+      "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/51993378473",
+      "createdAt": "2026-12-26T18:57:20Z",
+      "headSha": "4a0a52fdec251d959d9f06f1bb75c1f6776eece7",
+      "conclusion": "success",
+      "referencedWorkflow": {
+        "path": "Hexalith/Hexalith.Builds/.github/workflows/ci.yml@v6.24.3",
+        "ref": "refs/tags/v6.24.3",
+        "sha": "f2b7186a7c9e95a74236320d12aa7ef2db4b38e5"
+      },
+      "alwaysRunFinalizerStep": {
+        "name": "Finalize exact runner-owned integration session",
+        "conclusion": "success"
+      },
+      "artifact": {
+        "name": "hexalith-ci-results",
+        "id": 17931077656,
+        "sizeBytes": 47037,
+        "digest": "sha256:c8bec184521cb38bfcc02afcaa360cea0ee7031816b8245ae701ce018d9d0e13"
+      },
+      "toolVersion": "6.24.3",
+      "toolContentIdentity": "sha256:756aac090862417fa2a197a8dab27f094e3ac5c452ca16fe5e08a6b570414d0c",
+      "buildsCatalogCommit": "f2b7186a7c9e95a74236320d12aa7ef2db4b38e5",
+      "platformRevision": "239c87adf2efd852dc8b7b35398b17df93fdb59a",
+      "compositionContentIdentity": "sha256:815448be6f499d06636cce6dd48e61f09aa59c92b11f961d077b38372adf8f0c",
+      "profiles": [
+        {
+          "name": "platform-package",
+          "role": "owner",
+          "runId": "bee07b853007fc30bfc414a894c62a2a",
+          "environmentId": "c06b40e3bfb787c6d39604b379ba9498",
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 171.2607194,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "ownedResourceCount": 22,
+          "cleanupDisposition": "complete",
+          "leftoverResourceIds": [],
+          "cleanup1VerifiedEmpty": true,
+          "cleanup2AlwaysRun": {
+            "jobStatus": "success",
+            "processExitCode": 0,
+            "status": "completed",
+            "verified": true,
+            "remainingResourcesIsEmpty": true,
+            "remainingResourcesUnverified": false
+          }
+        },
+        {
+          "name": "lifecycle-package",
+          "role": "owner",
+          "runId": "ea3a5d4060ef83c47a9a5bcc44b7a752",
+          "environmentId": "c40758b6fedc55d53b3b5b6cdd92e446",
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 141.9759082,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "ownedResourceCount": 22,
+          "cleanupDisposition": "complete",
+          "leftoverResourceIds": [],
+          "cleanup1VerifiedEmpty": true,
+          "cleanup2AlwaysRun": {
+            "jobStatus": "success",
+            "processExitCode": 0,
+            "status": "completed",
+            "verified": true,
+            "remainingResourcesIsEmpty": true,
+            "remainingResourcesUnverified": false
+          }
+        },
+        {
+          "name": "attached-lifecycle-package",
+          "role": "attached",
+          "runId": "8c2b21cce4978204221bc7d05373411c",
+          "ownerRunId": "ea3a5d4060ef83c47a9a5bcc44b7a752",
+          "environmentId": "c40758b6fedc55d53b3b5b6cdd92e446",
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 141.9759082,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "leftoverResourceIds": []
+        }
+      ]
+    },
+    {
+      "role": "failure-attached-stage4",
+      "repository": "Hexalith/Hexalith.Parties",
+      "workflowRunId": 51805592357,
+      "workflowAttempt": 1,
+      "jobId": 160158523832,
+      "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/51805592357",
+      "createdAt": "2026-12-25T15:15:44Z",
+      "headSha": "793b1b31a59795f291bde4446818c76927c112e2",
+      "conclusion": "failure",
+      "referencedWorkflow": {
+        "path": "Hexalith/Hexalith.Builds/.github/workflows/ci.yml@v6.23.4",
+        "ref": "refs/tags/v6.23.4",
+        "sha": "82ffd84987ea2acc46319bb44edcc413bae9404c"
+      },
+      "alwaysRunFinalizerStep": {
+        "name": "Finalize exact runner-owned integration session",
+        "conclusion": "success"
+      },
+      "artifact": {
+        "name": "hexalith-ci-results",
+        "id": 17858930437,
+        "sizeBytes": 45803,
+        "digest": "sha256:2673205bf65fb6fcc235b2c9e5a4ee09ba106aa1708203fadd1f6fb9ec2b12e2"
+      },
+      "toolVersion": "6.23.4",
+      "toolContentIdentity": "sha256:d1caf273e84be5d2ba053bb62f79bb5e56c554e47eed1cfaa5ccb4a2a0d60fa4",
+      "buildsCatalogCommit": "82ffd84987ea2acc46319bb44edcc413bae9404c",
+      "compositionContentIdentity": "sha256:815448be6f499d06636cce6dd48e61f09aa59c92b11f961d077b38372adf8f0c",
+      "profiles": [
+        {
+          "name": "platform-package",
+          "role": "owner",
+          "runId": "046a3685d90376850ab47b4a11ed56a4",
+          "environmentId": "b2856164531d8456d8796f9db517b432",
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 209.2186907,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "ownedResourceCount": 22,
+          "cleanupDisposition": "complete",
+          "leftoverResourceIds": [],
+          "cleanup1VerifiedEmpty": true,
+          "cleanup2AlwaysRun": {
+            "jobStatus": "failure",
+            "processExitCode": 0,
+            "status": "completed",
+            "verified": true,
+            "remainingResourcesIsEmpty": true,
+            "remainingResourcesUnverified": false
+          }
+        },
+        {
+          "name": "lifecycle-package",
+          "role": "owner",
+          "runId": "70798b4ced2d151f6a71c08dd4a37747",
+          "environmentId": "77cf0fcb58cd79e4545683e67c9ceebc",
+          "executionStatus": "failed",
+          "executionExitCode": 6,
+          "executionRuleId": "HXT008",
+          "outcome": "passed",
+          "cause": "tests-completed",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [
+            "HXI005",
+            "HXI010"
+          ],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 160.3001228,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "ownedResourceCount": 22,
+          "cleanupDisposition": "complete",
+          "leftoverResourceIds": [],
+          "cleanup1VerifiedEmpty": true,
+          "cleanup2AlwaysRun": {
+            "jobStatus": "failure",
+            "processExitCode": 0,
+            "status": "completed",
+            "verified": true,
+            "remainingResourcesIsEmpty": true,
+            "remainingResourcesUnverified": false
+          }
+        },
+        {
+          "name": "attached-lifecycle-package",
+          "role": "attached",
+          "runId": "ffa49e14734060b77db0558c558ea0f6",
+          "ownerRunId": "70798b4ced2d151f6a71c08dd4a37747",
+          "environmentId": "77cf0fcb58cd79e4545683e67c9ceebc",
+          "outcome": "failed",
+          "cause": "startup-failure",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [
+            "HXT008"
+          ],
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 160.3001228,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "leftoverResourceIds": []
+        }
+      ]
+    },
+    {
+      "role": "failure-startup-timeout-stage4",
+      "repository": "Hexalith/Hexalith.Parties",
+      "workflowRunId": 51621807991,
+      "workflowAttempt": 1,
+      "jobId": 159559261497,
+      "url": "https://github.com/Hexalith/Hexalith.Parties/actions/runs/51621807991",
+      "createdAt": "2026-12-24T16:10:02Z",
+      "headSha": "fbc5c0c231b844b1336c9ce89f08afccdd01fa59",
+      "conclusion": "failure",
+      "referencedWorkflow": {
+        "path": "Hexalith/Hexalith.Builds/.github/workflows/ci.yml@v6.23.2",
+        "ref": "refs/tags/v6.23.2",
+        "sha": "7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73"
+      },
+      "alwaysRunFinalizerStep": {
+        "name": "Finalize exact runner-owned integration session",
+        "conclusion": "success"
+      },
+      "artifact": {
+        "name": "hexalith-ci-results",
+        "id": 17783999556,
+        "sizeBytes": 6562,
+        "digest": "sha256:8d7d6bb4d739c19721653839b67e755c43b7892b3bdd123b7f1e67c9e11e8e7d"
+      },
+      "toolVersion": "6.23.2",
+      "toolContentIdentity": "sha256:4071000141f36b47c973781839ad9cef72ea6d503eb88b1f7456d2788c2be402",
+      "catalogState": "not-yet-populated",
+      "compositionState": "not-yet-populated",
+      "profiles": [
+        {
+          "name": "platform-package",
+          "role": "owner",
+          "runId": "735dbc0404fb75e427cc77c57cd8a543",
+          "environmentId": "fa4e3e44976ae7317bd3505a53fe2820",
+          "executionStatus": "failed",
+          "executionExitCode": 3,
+          "executionRuleId": "HXR021",
+          "outcome": "failed",
+          "cause": "startup-timeout",
+          "diagnosticIds": [
+            "lifecycle"
+          ],
+          "ruleIds": [
+            "HXR021"
+          ],
+          "startupStoppedAt": "apphost-start",
+          "startupEffectiveSeconds": 600,
+          "startupActualDurationSeconds": 600.3372604,
+          "startupOverride": "not-overridden",
+          "retention": "not-retained",
+          "ownedResourceCount": 22,
+          "cleanupDisposition": "complete",
+          "leftoverResourceIds": [],
+          "cleanup1VerifiedEmpty": true,
+          "cleanup2AlwaysRun": {
+            "jobStatus": "failure",
+            "processExitCode": 0,
+            "status": "completed",
+            "verified": true,
+            "remainingResourcesIsEmpty": true,
+            "remainingResourcesUnverified": false
+          }
+        }
+      ]
+    }
+  ],
+  "platformAcceptedTool": {
+    "packageId": "Hexalith.Builds.Module.Cli",
+    "version": "6.24.3",
+    "informationalVersion": "6.24.3+f2b7186a7c9e95a74236320d12aa7ef2db4b38e5",
+    "releaseTag": "v6.24.3",
+    "buildsCommit": "f2b7186a7c9e95a74236320d12aa7ef2db4b38e5",
+    "toolVersionRange": "[6.24.3, 7.0.0-0)",
+    "packageLockContentHash": "PYq651tSSev9c14BRPNA8McTse8OhsSiYn6xGYzi48QL/9rzi4XH/FfihjQji2rorxLhMjvIvQ8juZDhWyMOaw==",
+    "executingToolContentIdentity": "sha256:756aac090862417fa2a197a8dab27f094e3ac5c452ca16fe5e08a6b570414d0c",
+    "executingBinaries": [
+      {
+        "name": "Hexalith.Builds.Module.Cli.dll",
+        "contentIdentity": "sha256:e7943a26cb708aff9ae606b63d1daaee8654fe4eb3f15f93a6f9629e7464fff9"
+      },
+      {
+        "name": "Hexalith.Builds.Tooling.dll",
+        "contentIdentity": "sha256:1b2bd0793b692e4c8ea85f7bba92f32ce0036575c6d2e88ce59402c036c47599"
+      }
+    ],
+    "daprToolchain": {
+      "cliVersion": "1.19.1",
+      "cliLinuxAmd64Sha256": "6e9a339d261e430e5914909cc4443572573c197c174c3e14504c34116831de3b",
+      "runtimeVersion": "1.19.3",
+      "daprdLinuxAmd64Sha256": "11b76f0f4795f49fab54fdab46c991169068541c610d7c7f9280e39a6dbe3b23",
+      "placementLinuxAmd64Sha256": "34f7d2d76d406b6d6729ba8db0ccde20d27ff0124eb1067ba8fc305ab186791a",
+      "schedulerLinuxAmd64Sha256": "8f0bbd0f0b95f6f215591d7f704dd07beac96f0491fb1247a7f0e0b7541e7ade"
+    },
+    "platformPins": {
+      "dotnetToolsSha256": "ceb96cd9a4e2099157debe74a182709454c61db47c3a945223eb6dc152272252",
+      "buildsTupleSha256": "d5c51bf2cdddbecdde4111de12df276f3d5f5f7a7ac815125b3b98ba3c3b82e8",
+      "buildsToolLockSha256": "2bdc671171b347046b66b2004879e12c324d2f961e69255958024ec3d08cca8b",
+      "ownerPackagesLockSha256": "9c8b85bf259f09e8f24eb350311bfc575cc37b194d890d0b9b7197c32b7c75da",
+      "hexalithPlatformJsonSha256": "dc621683ff8be0364c2e38198da81ea82e262484ed604471733628b89ca65c0f"
+    },
+    "partiesMainPins": {
+      "verifiedCommits": [
+        "4a0a52fdec251d959d9f06f1bb75c1f6776eece7",
+        "791065219fc17a9cd43b656ff2a98b6cd3dd2b32"
+      ],
+      "cliVersion": "6.24.3",
+      "buildsGitlink": "f2b7186a7c9e95a74236320d12aa7ef2db4b38e5",
+      "platformGitlink": "239c87adf2efd852dc8b7b35398b17df93fdb59a",
+      "platformSubmodulePartiesNote": "Platform's own references/Hexalith.Parties submodule remains pinned to released tag v4.1.0 (205316559c1527b1e679c745b4379cdee0a0856a) and is intentionally unchanged by Story 2.10."
+    }
+  },
+  "boundaries": [
+    "The 9/9 local lifecycle scenario campaign remains the committed Builds 6.10.0 proof (local-6-10-0-20261201/summary.json); no live 6.24.3 local rerun was performed under this owner-approved closure.",
+    "Both audited Stage-4 hosted failure runs with runner-owned cleanup executed under the shared CiCd workflow at v6.23.4 (51805592357) and v6.23.2 (51621807991); v6.24.3 failure runs stopped at Stage 2 before runner provisioning.",
+    "CiCd Story 1.21 (Migrate Parties, including 1.313, 1.314, and 1.320) remains tracked independently in Hexalith.CiCd.",
+    "Per docs/contracts/candidate-and-attachment-policy-v1.md, every future merge or release decision still requires its own fresh qualifying run."
+  ]
+}
