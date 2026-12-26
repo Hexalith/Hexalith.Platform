@@ -1,5 +1,6 @@
 """Render one private, offline review packet. No DNS, network, signing or apply operation."""
 import argparse
+from datetime import datetime, timezone
 from ipaddress import IPv4Address, IPv4Network
 import json
 from pathlib import Path
@@ -7,7 +8,7 @@ import re
 import sys
 
 from prepare import (canonical, digest, hostname, identifier, private_path, reject_json_constant,
-                     require, sha, unique_json_object, write_new)
+                     require, sha, timestamp, unique_json_object, write_new)
 
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -49,15 +50,42 @@ def networks(values, *, main=False):
     return result
 
 
-def sources(route):
+def utc(value):
+    require(isinstance(value, str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z', value),
+            'UTC required')
+    return timestamp(value)
+
+
+def excluded_sources(route, now, through):
+    """Keep CIDRs mandatory unless a dated review establishes no routed sources."""
+    excluded = set()
+    for group, mode in [('guest', 'internet-only'), ('vpn', 'no-inbound')]:
+        proof = route[group]
+        if not isinstance(proof, dict):
+            excluded.update(networks(proof))
+            continue
+        fields(proof, 'mode', 'installationSha256', 'origin', 'listener', 'gateway',
+               'networkIsolationSha256', 'observedUtc', 'validUntilExclusiveUtc')
+        require(proof['mode'] == mode and sha(proof['networkIsolationSha256'])
+                and all(proof[k] == route[k] for k in ('installationSha256', 'origin', 'listener')),
+                'unbound exclusion evidence')
+        require(isinstance(route['forwarders'], list) and proof['gateway'] in route['forwarders']
+                and address(proof['gateway']) != address(route['listener']), 'unexcluded gateway')
+        require(utc(proof['observedUtc']) <= now <= through < utc(proof['validUntilExclusiveUtc']),
+                'expired or future exclusion evidence')
+    return excluded
+
+
+def sources(route, excluded=None, extra_forwarders=()):
     require(route['sourceMode'] == 'direct-preserved', 'ambiguous source identity')
     main = networks(route['wired'], main=True) | networks(route['wifi'], main=True)
-    excluded = networks(route['guest']) | networks(route['vpn'])
+    if excluded is None:
+        excluded = networks(route['guest']) | networks(route['vpn'])
     require(not any(a.overlaps(b) for a in main for b in excluded), 'overlapping sources')
     # A gateway or NAT exit can itself be on a permitted LAN. Never trust its peer address.
     forwarders = route['forwarders']
     require(isinstance(forwarders, list) and forwarders, 'missing forwarding inventory')
-    blocked = sorted({address(value) for value in forwarders})
+    blocked = sorted({address(value) for value in forwarders}.union(extra_forwarders))
     result = set()
     for segment in main:
         allowed = [segment]
@@ -75,6 +103,10 @@ def sources(route):
 
 def candidate(record):
     fields(record, 'administrator', 'network', 'certificate')
+    return _candidate(record)
+
+
+def _candidate(record, excluded=None, extra_forwarders=()):
     admin, route, cert = record['administrator'], record['network'], record['certificate']
     common = ('origin', 'installationSha256', 'backend')
     fields(admin, *common, 'publicOrigin')
@@ -110,7 +142,7 @@ def candidate(record):
                 'middlewares': ['main-lan', 'origin', 'console'],
             }},
             'middlewares': {
-                'main-lan': {'ipAllowList': {'sourceRange': sources(route)}},
+                'main-lan': {'ipAllowList': {'sourceRange': sources(route, excluded, extra_forwarders)}},
                 'origin': {'headers': {'customRequestHeaders': {
                     'Forwarded': '', 'X-Forwarded-Prefix': '', 'X-Forwarded-Proto': 'https',
                     'X-Forwarded-Host': url.removeprefix('https://'), 'X-Forwarded-Port': str(port),
@@ -133,34 +165,34 @@ def candidate(record):
     }
 
 
-def shared_candidate(record):
+def shared_candidate(record, *, now=None, through=None):
     """Review TLS passthrough on the existing HTTPS address. Never emit a public HTTP admin router."""
     fields(record, 'administrator', 'network', 'certificate', 'edge')
     edge = record['edge']
     fields(edge, 'peer', 'privateListener')
-    plan = candidate({key: record[key] for key in ('administrator', 'network', 'certificate')})
     route = record['network']
+    fields(route, 'origin', 'installationSha256', 'backend', 'listener', 'sourceMode',
+           'wired', 'wifi', 'guest', 'vpn', 'forwarders')
+    now = now or datetime.now(timezone.utc)
+    excluded = excluded_sources(route, now, through or now)
+    peer, private, shared = (address(value) for value in (edge['peer'], edge['privateListener'], route['listener']))
+    require(len({peer, private, shared}) == 3, 'expected distinct listener and peer addresses')
+    plan = _candidate(record, excluded, (shared, peer, private))
     host, port = origin(route['origin'])
     require(port == 443 and origin(record['administrator']['publicOrigin'])[1] == 443,
             'shared HTTPS requires port 443')
     require(origin(route['backend'])[1] == 8443, 'expected a TLS backend on 8443')
-    peer, private, shared = (address(value) for value in (edge['peer'], edge['privateListener'], route['listener']))
-    require(len({peer, private, shared}) == 3, 'expected distinct listener and peer addresses')
     # A reassigned client or gateway address must never become a trusted PROXY sender.
-    client_ranges = set().union(*(networks(route[key]) for key in ('wired', 'wifi', 'guest', 'vpn')))
+    client_ranges = networks(route['wired']) | networks(route['wifi']) | excluded
     for endpoint in (peer, private):
         require(str(endpoint) not in route['forwarders'] and all(endpoint not in net for net in client_ranges),
                 'ambiguous internal endpoint')
-    require(all(shared not in net for key in ('guest', 'vpn') for net in networks(route[key])),
-            'listener in excluded network')
-    # Neither the relay nor a connection originating on the shared host may assert LAN membership.
-    allowed = sources({**route, 'forwarders': [*route['forwarders'], str(shared), str(peer), str(private)]})
-    plan['routes.yml']['http']['middlewares']['main-lan']['ipAllowList']['sourceRange'] = allowed
+    require(all(shared not in net for net in excluded), 'listener in excluded network')
+    allowed = plan['routes.yml']['http']['middlewares']['main-lan']['ipAllowList']['sourceRange']
     plan['traefik.yml']['entryPoints']['admin'] = {
         'address': f'{private}:9443',
         'proxyProtocol': {'trustedIPs': [f'{peer}/32']},
     }
-    plan['inputSha256'] = digest(canonical(record))
     plan['sharedEdgeReview'] = {
         'address': f'{shared}:443',
         'entryPoint': 'websecure',

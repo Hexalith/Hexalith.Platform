@@ -1,6 +1,7 @@
 """Private temporary records and ephemeral test keys. No cluster or executor."""
 import copy
 from datetime import datetime, timedelta, timezone
+from ipaddress import IPv4Address, IPv4Network
 import json
 from pathlib import Path
 import ssl
@@ -48,6 +49,57 @@ class ReleaseComparisonTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime.now(timezone.utc).replace(microsecond=0)
         self.decision, self.observed, self.route = fixture(self.now)
+
+    def no_routed_sources(self):
+        net = self.route['network']
+        for key, mode in [('guest', 'internet-only'), ('vpn', 'no-inbound')]:
+            net[key] = dict(mode=mode, origin=net['origin'], listener=net['listener'],
+                            installationSha256=net['installationSha256'], gateway=net['forwarders'][0],
+                            networkIsolationSha256=self.decision['evidence']['networkIsolation'],
+                            observedUtc=self.observed['capturedUtc'],
+                            validUntilExclusiveUtc=self.observed['validUntilExclusiveUtc'])
+        return net
+
+    def bind_proposal(self):
+        plan = shared_candidate(self.route, now=self.now)
+        for item in (self.decision, self.observed):
+            item['scope']['routeSha256'] = digest(canonical(plan))
+        return plan
+
+    def test_isolated_guests_and_no_inbound_vpn_do_not_expand_allowlist(self):
+        before = shared_candidate(self.route)['sharedEdgeReview']['middlewareTCP']
+        net = self.no_routed_sources()
+        plan = self.bind_proposal()
+        self.assertEqual(plan['sharedEdgeReview']['middlewareTCP'], before)
+        self.assertEqual(plan['routes.yml']['http']['middlewares']['main-lan'], before)
+        self.assertFalse(any(IPv4Address(net['guest']['gateway']) in IPv4Network(cidr)
+                             for cidr in before['ipAllowList']['sourceRange']))
+        self.assertEqual(release.compare_controls(self.decision, self.observed, self.route, self.now),
+                         self.now + timedelta(seconds=300))
+
+    def test_unverified_exclusion_or_overlap_refuses_proposal(self):
+        for key in ('guest', 'vpn'):
+            for field, value in [('mode', 'unknown'), ('gateway', '10.218.76.40'),
+                                 ('networkIsolationSha256', None), ('installationSha256', '3' * 64),
+                                 ('listener', '10.218.76.55'), ('origin', 'https://other.example.test'),
+                                 ('validUntilExclusiveUtc', self.observed['capturedUtc']),
+                                 ('observedUtc', self.observed['validUntilExclusiveUtc'])]:
+                with self.subTest(key=key, field=field), self.assertRaises(ValueError):
+                    self.no_routed_sources()[key][field] = value
+                    shared_candidate(self.route, now=self.now)
+            with self.subTest(overlap=key), self.assertRaises(ValueError):
+                self.no_routed_sources()[key] = ['10.218.76.32/27']
+                shared_candidate(self.route, now=self.now)
+
+    def test_exclusion_must_match_network_review_and_cover_full_workflow(self):
+        for field, value in [('networkIsolationSha256', '9' * 64),
+                             ('observedUtc', self.now.strftime('%Y-%m-%dT%H:%M:%SZ')),
+                             ('validUntilExclusiveUtc', (self.now + timedelta(seconds=300)).strftime('%Y-%m-%dT%H:%M:%SZ'))]:
+            with self.subTest(field=field):
+                self.no_routed_sources()['vpn'][field] = value
+                self.bind_proposal()
+                with self.assertRaises(ValueError):
+                    release.compare_controls(self.decision, self.observed, self.route, self.now)
 
     def test_expired_decision_evidence_and_unbounded_workflow(self):
         for field, value in [('startUtc', '9999-12-01T00:00:00Z'), ('endExclusiveUtc', '2020-01-01T00:00:00Z'),

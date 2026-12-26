@@ -43,6 +43,34 @@ The Network owner must confirm these separately. Neither internal address
 may overlap a client network or a listed forwarder. Both browser origins
 use 443. Preserve the hostname and public issuer throughout.
 
+For a guest network with verified Internet-only isolation or a VPN with
+no incoming LAN access, there may be no routed client range to enter.
+In shared mode only, replace the relevant `network.guest` or `network.vpn`
+list with a record like this synthetic guest example. Use `no-inbound`
+for the VPN. Keep actual CIDRs for any routed sources.
+
+```json
+{
+  "mode": "internet-only",
+  "installationSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "origin": "https://admin.lan.test",
+  "listener": "10.218.76.10",
+  "gateway": "10.218.76.33",
+  "networkIsolationSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "observedUtc": "2026-01-01T10:00:00Z",
+  "validUntilExclusiveUtc": "2026-01-01T11:00:00Z"
+}
+```
+
+Use the digest of the independently verified network isolation record for
+the installation and origin. Include the gateway in `forwarders`. Account
+for connections returning through the public address, translation, other
+VPN endpoints and IPv6. Establish that excluded clients cannot arrive with
+an allowed LAN source. A router setting alone cannot establish this.
+Empty lists, missing proof and expired observations still block rendering.
+The [release comparison](keycloak_release.py) requires the same digest in
+both sets of release evidence and validity through the maximum workflow.
+
 ```bash
 python3 -B eng/admin-exposure/keycloak_https.py --shared-edge "$PRIVATE/records.json" "$PRIVATE/shared-review.json"
 ```

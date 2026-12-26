@@ -8,9 +8,9 @@ import ssl
 import subprocess
 import sys
 
-from keycloak_https import PROJECT, fields, origin, shared_candidate
+from keycloak_https import PROJECT, fields, origin, shared_candidate, utc
 from prepare import (canonical, digest, identifier, private_path, reject_json_constant, require, sha,
-                     timestamp, unique_json_object, write_new)
+                     unique_json_object, write_new)
 
 
 ENVIRONMENTS = ('staging', 'production')
@@ -29,14 +29,7 @@ def record(path):
     return json.loads(read(path), object_pairs_hook=unique_json_object, parse_constant=reject_json_constant)
 
 
-def utc(value):
-    require(isinstance(value, str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z', value),
-            'UTC required')
-    return timestamp(value)
-
-
 def compare_controls(decision, observed, route, now):
-    plan = shared_candidate(route)
     fields(decision, 'decisionRef', 'operator', 'reviewer', 'evidenceDestinationRef', 'startUtc', 'endExclusiveUtc',
            'maxSeconds', 'scope', 'evidence', 'attempts')
     fields(observed, 'decisionRef', 'capturedUtc', 'validUntilExclusiveUtc', 'scope', 'evidence', 'attempts')
@@ -46,6 +39,7 @@ def compare_controls(decision, observed, route, now):
     seconds = decision['maxSeconds']
     require(type(seconds) is int and seconds > 0, 'workflow maximum required')
     finish = now + timedelta(seconds=seconds)
+    plan = shared_candidate(route, now=now, through=finish)
     require(utc(decision['startUtc']) <= now < finish < utc(decision['endExclusiveUtc'])
             and utc(observed['capturedUtc']) <= now < finish < utc(observed['validUntilExclusiveUtc']),
             'window or evidence validity')
@@ -61,6 +55,11 @@ def compare_controls(decision, observed, route, now):
     fields(decision['evidence'], *EVIDENCE)
     require(all(sha(v) for v in decision['evidence'].values()) and decision['evidence'] == observed['evidence'],
             'missing or changed evidence')
+    for group in ('guest', 'vpn'):
+        proof = route['network'][group]
+        if isinstance(proof, dict):
+            require(proof['networkIsolationSha256'] == decision['evidence']['networkIsolation']
+                    and utc(proof['observedUtc']) <= utc(observed['capturedUtc']), 'exclusion evidence drift')
     for snapshot in (decision, observed):
         fields(snapshot['attempts'], *ENVIRONMENTS)
         for environment in ENVIRONMENTS:
