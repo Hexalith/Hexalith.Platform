@@ -145,7 +145,7 @@ public static class PlatformServerBindings
                 host = new PlatformEventStoreHostBinding(project, extensions);
                 project = composed;
             }
-            Dictionary<string, string> environment = PlatformLocalProfile.Bind(options, module, serverId, secretValues, runnerConfiguration);
+            Dictionary<string, string> environment = PlatformLocalProfile.Bind(options, module, serverId, secretValues, runnerConfiguration, dapr.HasMemoriesReadDeclaration);
             foreach (var pair in dapr.Environment(id, serverId)) environment[pair.Key] = pair.Value;
             // The Folders worker advertises its two inbound routes and dead letters in /dapr/subscribe.
             if (identity != "folders/workers") environment["Dapr__DeclarativeSubscriptions"] = "true";

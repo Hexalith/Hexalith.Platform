@@ -43,7 +43,7 @@ public sealed record PlatformApplicationGraph(IReadOnlyList<PlatformWorkload> Wo
         }
         if (workloads.Count(w => w.ResourceId == "eventstore") > 1) throw new InvalidDataException("eventstore: identity.servers: exactly one gateway is permitted.");
         return new(workloads, phaseB ? PlatformDaprBindings.ResolvePhaseB(declarations, new(workloads))
-            : dapr ?? PlatformDaprBindings.Resolve(declarations));
+            : dapr ?? PlatformDaprBindings.ResolveDeclared(declarations));
     }
 
     private static void ValidateNames(PlatformModuleDeclaration module, string moduleId, JsonElement lifecycle)

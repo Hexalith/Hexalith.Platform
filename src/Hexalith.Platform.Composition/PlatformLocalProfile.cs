@@ -7,17 +7,29 @@ using Hexalith.Builds.Tooling.Manifest;
 /// <summary>Explicit local configuration bindings keyed by owner, server and complete configuration key.</summary>
 public static class PlatformLocalProfile
 {
+    // Supplied together by PlatformRoutingCatalogBootstrap, never by static profile defaults.
+    private static readonly Dictionary<string, string> MemoriesGatewayInputs = new(StringComparer.Ordinal)
+    {
+        ["Authentication:BoundStreamRead:PublicKeys:memories"] = "memories-bound-stream-read-public-key",
+        ["Authentication:BoundStreamRead:AllowedDomains:memories"] = "memories-bound-stream-read-allowed-domains",
+        ["Authentication:BoundStreamRead:RequireProof:memories"] = "memories-bound-stream-read-require-proof",
+        ["Authentication:BoundCommand:AllowedDomains:memories"] = "memories-bound-command-allowed-domains",
+    };
+
     /// <summary>Resolves all required inputs and converts structured sections to .NET environment keys.</summary>
     public static Dictionary<string, string> Bind(PlatformCompositionOptions options, PlatformModuleDeclaration module, string server)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(module);
-        Dictionary<string, string> environment = Bind(options, module, server, new Dictionary<string, string>(StringComparer.Ordinal));
-        foreach (var pair in PlatformDaprBindings.Resolve([module]).Environment(PlatformDeclarationSet.Id(module.Declaration), server)) environment[pair.Key] = pair.Value;
+        PlatformDaprBindings dapr = PlatformDaprBindings.Resolve([module]);
+        Dictionary<string, string> environment = Bind(options, module, server, new Dictionary<string, string>(StringComparer.Ordinal),
+            hasMemoriesReadDeclaration: dapr.HasMemoriesReadDeclaration);
+        foreach (var pair in dapr.Environment(PlatformDeclarationSet.Id(module.Declaration), server)) environment[pair.Key] = pair.Value;
         return environment;
     }
 
-    internal static Dictionary<string, string> Bind(PlatformCompositionOptions options, PlatformModuleDeclaration module, string server, Dictionary<string, string> secretValues, IReadOnlyDictionary<string, string>? runnerConfiguration = null)
+    internal static Dictionary<string, string> Bind(PlatformCompositionOptions options, PlatformModuleDeclaration module, string server, Dictionary<string, string> secretValues, IReadOnlyDictionary<string, string>? runnerConfiguration = null,
+        bool hasMemoriesReadDeclaration = false)
     {
         string id = PlatformDeclarationSet.Id(module.Declaration);
         string directory = options.ComponentsDirectory ?? Path.Combine(options.PlatformRoot, "DaprComponents", "reference");
@@ -26,6 +38,8 @@ public static class PlatformLocalProfile
             ? PlatformAppModel.RunnerConfiguration(signingKey, options.UseGeneratedRealm, [id + "/" + server])
             : null;
         Dictionary<string, string> environment = new(StringComparer.Ordinal);
+        bool gateway = id == "eventstore" && server == "gateway";
+        HashSet<string> catalogInputs = new(StringComparer.Ordinal);
         string? clockSources = null;
         string? clockTokens = null;
         foreach (JsonElement extension in module.Declaration.GetProperty("runtime").GetProperty("extensions").EnumerateArray())
@@ -35,6 +49,18 @@ public static class PlatformLocalProfile
                 (server == "api" ? "Hexalith.Conversations.Api" : "Hexalith.Conversations.Server")) continue;
             string key = input.GetProperty("key").GetString()!;
             string scoped = id + "/" + server + "/" + key;
+            if (gateway && key.StartsWith("Authentication:Bound", StringComparison.OrdinalIgnoreCase)
+                && key.EndsWith(":memories", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!hasMemoriesReadDeclaration || !MemoriesGatewayInputs.TryGetValue(key, out string? reference) || !catalogInputs.Add(key)
+                    || extension.GetProperty("packageId").GetString() != "Hexalith.EventStore.Aspire"
+                    || input.GetProperty("source").GetString() != "configuration"
+                    || !input.TryGetProperty("reference", out JsonElement binding) || binding.GetString() != reference
+                    || options.Configuration.ContainsKey(scoped) || runnerConfiguration?.ContainsKey(scoped) == true
+                    || defaults.ContainsKey(scoped))
+                    throw new InvalidDataException($"{module.Source}: {scoped}: expected the run-owned Memories gateway binding.");
+                continue;
+            }
             if (options.UseGeneratedRealm && (key is "Authentication:JwtBearer:SigningKey" or "EventStore:Authentication:SigningKey" or "Jwt:SigningKey"
                 || id == "eventstore" && server == "gateway" && key == "Authentication:DaprInternal:AllowedCallers"
                 || id == "conversations" && server == "domain" && key is "Authentication:WorkloadJwtBearer:Authority"
@@ -100,6 +126,8 @@ public static class PlatformLocalProfile
             };
             if (runtime is not null) environment[runtime] = value;
         }
+        if (gateway && hasMemoriesReadDeclaration && catalogInputs.Count != MemoriesGatewayInputs.Count)
+            throw new InvalidDataException($"{module.Source}: eventstore/gateway: incomplete Memories proof configuration.");
         if (clockSources is not null || clockTokens is not null)
         {
             try { MapClockTokens(module.Source, id, server, clockSources, clockTokens, environment); }

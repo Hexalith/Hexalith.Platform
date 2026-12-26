@@ -27,6 +27,64 @@ public sealed partial class PlatformAppModelTests
     }
 
     [Fact]
+    public void MemoriesGatewayDeclarationRequiresTheCompleteRunOwnedProofContract()
+    {
+        const string path = "/api/v1/streams/read/workload";
+        const string proof = "Authentication:BoundStreamRead:RequireProof:memories";
+        var options = Options(active: "eventstore");
+        var gateway = PlatformDeclarationSet.Load(options).Single();
+        var declaration = JsonNode.Parse(gateway.Declaration.GetRawText())!;
+        var inputs = declaration["runtime"]!["extensions"]![0]!["configurationInputs"]!.AsArray();
+        var rules = declaration["surfaces"]!["interfaces"]!.AsArray()
+            .Single(surface => surface!["server"]!.GetValue<string>() == "gateway")!["invocationRules"]!.AsArray();
+        PlatformModuleDeclaration Snapshot() => gateway with { Declaration = JsonSerializer.SerializeToElement(declaration) };
+        void Reject() => Should.Throw<InvalidDataException>(() => PlatformLocalProfile.Bind(options, Snapshot(), "gateway"));
+
+        // Exercise the released and extended contracts even when the checkout carries only one of them.
+        if (!inputs.Any(input => input!["key"]!.GetValue<string>() == proof))
+        {
+            void Add(string key, string reference) => inputs.Add(new JsonObject
+                { ["key"] = key, ["source"] = "configuration", ["reference"] = reference });
+            Add("Authentication:BoundStreamRead:PublicKeys:memories", "memories-bound-stream-read-public-key");
+            Add("Authentication:BoundStreamRead:AllowedDomains:memories", "memories-bound-stream-read-allowed-domains");
+            Add(proof, "memories-bound-stream-read-require-proof");
+            Add("Authentication:BoundCommand:AllowedDomains:memories", "memories-bound-command-allowed-domains");
+            rules.Add(new JsonObject { ["caller"] = "memories", ["path"] = path, ["verbs"] = new JsonArray("POST") });
+        }
+        PlatformApplicationGraph.Resolve([Snapshot()]).Dapr.DeclaredInvocations("eventstore")
+            .Where(rule => rule.CallerAppId == "memories" && rule.Method == path).ShouldHaveSingleItem().HttpMethods.ShouldBe(["POST"]);
+        PlatformLocalProfile.Bind(options, Snapshot(), "gateway").Keys
+            .Where(key => key.EndsWith("__memories", StringComparison.OrdinalIgnoreCase)).ShouldBeEmpty();
+        var shadow = options with { Configuration = new Dictionary<string, string> { ["eventstore/gateway/" + proof] = "false" } };
+        Should.Throw<InvalidDataException>(() => PlatformLocalProfile.Bind(shadow, Snapshot(), "gateway"));
+
+        var input = inputs.Single(item => item!["key"]!.GetValue<string>() == proof)!;
+        inputs.Add(input.DeepClone());
+        Reject();
+        inputs.RemoveAt(inputs.Count - 1);
+        input["reference"] = "other";
+        Reject();
+        input["reference"] = "memories-bound-stream-read-require-proof";
+        var read = rules.Single(rule => rule!["caller"]!.GetValue<string>() == "memories" && rule["path"]!.GetValue<string>() == path)!;
+        read["verbs"] = new JsonArray("POST", "GET");
+        Reject();
+        read["verbs"] = new JsonArray("POST");
+        rules.Remove(read);
+        Reject();
+        rules.Add(read);
+        inputs.Remove(input);
+        Reject();
+        foreach (var item in inputs.Where(item => item!["key"]!.GetValue<string>().EndsWith(":memories", StringComparison.Ordinal)).ToArray())
+            inputs.Remove(item);
+        Reject();
+        rules.Remove(read);
+        PlatformLocalProfile.Bind(options, Snapshot(), "gateway").Keys
+            .Where(key => key.EndsWith("__memories", StringComparison.OrdinalIgnoreCase)).ShouldBeEmpty();
+        PlatformApplicationGraph.Resolve([Snapshot()]).Dapr.DeclaredInvocations("eventstore")
+            .Where(rule => rule.CallerAppId == "memories" && rule.Method == path).ShouldBeEmpty();
+    }
+
+    [Fact]
     public void CatalogAuthorityScopingPreservesEveryExistingDeclaredInvocationRule()
     {
         var declarations = PlatformDeclarationSet.Load(Options());

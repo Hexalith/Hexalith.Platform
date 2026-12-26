@@ -22,14 +22,21 @@ public sealed class PlatformDaprBindings
     /// <summary>Gets resolved component names.</summary>
     public IEnumerable<string> ComponentNames => _components.Where(component => component.Value.Consumers.Count > 0).Select(component => component.Key);
 
-    /// <summary>Resolves all selected declarations atomically.</summary>
+    /// <summary>Whether the local catalog must supply the declared Memories gateway bindings.</summary>
+    internal bool HasMemoriesReadDeclaration { get; private set; }
+
+    /// <summary>Keep the original receiver rules in declaration-only graphs, including hosted publishing.</summary>
+    internal static PlatformDaprBindings ResolveDeclared(IReadOnlyList<PlatformModuleDeclaration> declarations)
+        => Resolve(declarations, null, null);
+
+    /// <summary>Resolve local bindings before the routing catalog enrolls its participants.</summary>
     public static PlatformDaprBindings Resolve(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformRetentionProfile? retentionProfile = null)
-        => Resolve(declarations, retentionProfile, null);
+        => Resolve(declarations, retentionProfile, null, local: true);
 
     internal static PlatformDaprBindings ResolvePhaseB(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformPhaseBState state)
         => Resolve(declarations, null, state);
 
-    private static PlatformDaprBindings Resolve(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformRetentionProfile? retentionProfile, PlatformPhaseBState? phaseB)
+    private static PlatformDaprBindings Resolve(IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformRetentionProfile? retentionProfile, PlatformPhaseBState? phaseB, bool local = false)
     {
         ArgumentNullException.ThrowIfNull(declarations);
         PlatformDaprBindings result = new() { _retentionProfile = retentionProfile, IsPhaseB = phaseB is not null };
@@ -122,9 +129,26 @@ public sealed class PlatformDaprBindings
                     string caller = RequireNonEmptyString(module, rule, "caller", "surfaces.interfaces.invocationRules.caller");
                     string path = RequireInvocationPath(module, rule);
                     string[] verbs = RequireInvocationVerbs(module, rule);
+                    // A local read grant becomes effective only after the catalog validates the three command routes.
+                    if (local && owner == "eventstore" && server == "gateway" && caller == "memories")
+                    {
+                        if (appId != "eventstore" || verbs is not ["POST"]
+                            || path is not ("/api/v1/commands/bound/workload" or PlatformRoutingCatalogBootstrap.MemoriesReadPath))
+                            throw Failure(module, "surfaces.interfaces.invocationRules", "unexpected Memories gateway operation");
+                        if (path == PlatformRoutingCatalogBootstrap.MemoriesReadPath)
+                        {
+                            if (result.HasMemoriesReadDeclaration)
+                                throw Failure(module, "surfaces.interfaces.invocationRules", "duplicate Memories stream-read POST");
+                            result.HasMemoriesReadDeclaration = true;
+                            continue;
+                        }
+                    }
                     result._rules[appId].Add((caller, path, verbs));
                 }
             }
+            if (owner == "eventstore" && result.HasMemoriesReadDeclaration
+                && result._rules["eventstore"].Count(rule => rule.Caller == "memories") != 1)
+                throw Failure(module, "surfaces.interfaces.invocationRules", "expected a single Memories bound-command POST");
             List<ValidatedTopic> validatedTopics = [];
             foreach (JsonElement topic in module.Declaration.GetProperty("integration").GetProperty("topics").EnumerateArray())
                 validatedTopics.Add(ValidateTopic(module, topic, declaredServers, servers, result._components));

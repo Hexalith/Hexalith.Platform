@@ -158,6 +158,7 @@ public sealed partial class PlatformAppModelTests
             }
             string[] readDomains = ["memories-cases", "memories-memory-units", "memories-tenants"];
             ((string)gateway["Authentication__BoundStreamRead__AllowedDomains__memories"]).Split(',').ShouldBe(readDomains);
+            gateway["Authentication__BoundStreamRead__RequireProof__memories"].ShouldBe("true");
             gateway.ContainsKey("Authentication__BoundStreamRead__MetadataOnlyCallers__memories").ShouldBeFalse();
             var invocations = JsonSerializer.Deserialize<RouteCatalogDeclaredInvocation[]>((string)gateway[prefix + "DeclaredInvocations"])!;
             invocations.Where(rule => rule.CallerAppId == "memories").Select(rule => rule.Method).Order(StringComparer.Ordinal)
