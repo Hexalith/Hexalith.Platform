@@ -14,6 +14,87 @@ public sealed class AttemptStoreTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
+    public async Task SharedReadUsesSeparateStoresAndReturnsOnlySignedHolderBindings()
+    {
+        using RecordFixture fixture = new();
+        InMemoryAttemptObjectStore left = new();
+        InMemoryAttemptObjectStore right = new();
+        AttemptStore stage = new(left, fixture.Trust);
+        AttemptStore prod = new(right, fixture.Trust);
+        SignedBytes<ReleaseRecord> release = fixture.Release();
+        SignedBytes<AttemptRecord> first = fixture.Attempt("a", Staging, 1, release, kind: "shared-infrastructure");
+        SignedBytes<AttemptRecord> second = fixture.Attempt("b", Production, 1, release, kind: "shared-infrastructure");
+        await stage.InitializeAsync(Staging, Token);
+        await prod.InitializeAsync(Production, Token);
+        await stage.AcquireAsync(first.Bytes, release.Bytes, cancellationToken: Token);
+        await prod.AcquireAsync(second.Bytes, release.Bytes, cancellationToken: Token);
+        int writes = left.Writes + right.Writes;
+
+        SharedInfrastructureHolders pair = await AttemptStore.ReadPendingSharedInfrastructureAsync(stage, prod, Token);
+        long start = RecordFixture.Timestamp.ToUnixTimeSeconds();
+        Assert.Equal(new SharedInfrastructureHolder(Staging, Staging, first.Reference.Digest[7..], 1, 1, start, start + 300), pair.Staging);
+        Assert.Equal(new SharedInfrastructureHolder(Production, Production, second.Reference.Digest[7..], 1, 1, start, start + 300), pair.Production);
+        Assert.Equal(writes, left.Writes + right.Writes);
+
+        SignedBytes<AttemptRecord> changed = fixture.Revise(second,
+            second.Record.Payload with { FirstMutationUtc = RecordFixture.Timestamp.AddSeconds(1) });
+        await prod.ReviseAsync(changed.Bytes, cancellationToken: Token);
+        RecordValidationException error = await Assert.ThrowsAsync<RecordValidationException>(() =>
+            AttemptStore.ReadPendingSharedInfrastructureAsync(stage, prod, Token));
+        Assert.Equal("invalid-transition", error.Code);
+    }
+
+    [Theory]
+    [InlineData(Staging)]
+    [InlineData(Production)]
+    public async Task SharedReadRefusesAStopDuringVerificationAndOnSubsequentRead(string environment)
+    {
+        using RecordFixture fixture = new();
+        InMemoryAttemptObjectStore backend = new();
+        AttemptStore store = new(backend, fixture.Trust);
+        SignedBytes<ReleaseRecord> release = fixture.Release();
+        foreach (string target in new[] { Staging, Production })
+        {
+            await store.InitializeAsync(target, Token);
+            SignedBytes<AttemptRecord> attempt = fixture.Attempt(target, target, 1, release, kind: "shared-infrastructure");
+            await store.AcquireAsync(attempt.Bytes, release.Bytes, cancellationToken: Token);
+        }
+
+        backend.BeforeReadAsync = async (key, token) =>
+        {
+            if (key.Contains("/records/attempt/", StringComparison.Ordinal))
+            {
+                backend.BeforeReadAsync = null;
+                await store.SetStopAsync(fixture.Stop(environment).Bytes, token);
+            }
+        };
+        Task Read() => AttemptStore.ReadPendingSharedInfrastructureAsync(store, store, Token);
+        Assert.Equal("contention", (await Assert.ThrowsAsync<RecordValidationException>(Read)).Code);
+        Assert.Equal("active-stop", (await Assert.ThrowsAsync<RecordValidationException>(Read)).Code);
+    }
+
+    [Theory]
+    [InlineData(Staging)]
+    [InlineData(Production)]
+    public async Task SharedReadRefusesMissingHolderAndUnrelatedOperation(string environment)
+    {
+        using RecordFixture fixture = new();
+        AttemptStore store = new(new InMemoryAttemptObjectStore(), fixture.Trust);
+        SignedBytes<ReleaseRecord> release = fixture.Release();
+        string other = environment == Staging ? Production : Staging;
+        await store.InitializeAsync(other, Token);
+        SignedBytes<AttemptRecord> pending = fixture.Attempt(other, other, 1, release, kind: "shared-infrastructure");
+        await store.AcquireAsync(pending.Bytes, release.Bytes, cancellationToken: Token);
+        Task Read() => AttemptStore.ReadPendingSharedInfrastructureAsync(store, store, Token);
+        Assert.Equal("head-missing", (await Assert.ThrowsAsync<RecordValidationException>(Read)).Code);
+        await store.InitializeAsync(environment, Token);
+        Assert.Equal("lock-not-held", (await Assert.ThrowsAsync<RecordValidationException>(Read)).Code);
+        SignedBytes<AttemptRecord> unrelated = fixture.Attempt(environment, environment, 1, release);
+        await store.AcquireAsync(unrelated.Bytes, release.Bytes, cancellationToken: Token);
+        Assert.Equal("invalid-transition", (await Assert.ThrowsAsync<RecordValidationException>(Read)).Code);
+    }
+
+    [Fact]
     public async Task MissingHeadRefusesTransitionsUntilExplicitCreate()
     {
         using RecordFixture fixture = new();

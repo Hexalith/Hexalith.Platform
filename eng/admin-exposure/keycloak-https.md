@@ -84,6 +84,24 @@ SNI and HTTP Host, client exclusions, public sign-ins and removal of the
 private route. Containment must isolate only the private TCP route and proxy,
 leaving the shared port, public certificate and application routes intact.
 
+### Rehearse address reuse
+
+The [offline guard](keycloak_proxy_guard.py) compares both ready pods and
+the private EndpointSlice against a pinned observation. A missing read,
+replacement or version change latches withdrawal. In a disposable cluster,
+bind each authenticated observation to the pinned proxy pod UID with
+`proxy_pulse`. Supply the receiving process with its own `metadata.uid`
+through the Downward API. Read one bounded line per mutually authenticated
+connection. Measure the lifetime from before the observer reads Kubernetes.
+Start the private listener only after confirmation and terminate it on
+refusal or expiry. Keep the latch across process restarts in the same pod.
+
+Replace the receiver with the same labels and address. Deliver a delayed
+observation for the original UID. Require rejection before the new listener
+starts, continued private refusal with the old route still present, and
+successful public checks. The UID binds the destination. It does not
+authenticate a sender or prove isolation if the edge address is reassigned.
+
 ## Run the offline example
 
 Use a trusted Linux amd64 workstation with Python 3.11+, OpenSSL, NSS `certutil`,
@@ -205,11 +223,21 @@ Use a private directory outside Git with owner-only files, each at most
 - `records.json` contains the shared-edge owner inputs above.
 - `browser.pem` and `backend.pem` each contain one public server certificate.
   Supply the corresponding single approved roots in `browser-root.pem` and
-  `backend-root.pem`. Optional `browser-intermediates.pem` and
-  `backend-intermediates.pem` contain only untrusted intermediates.
+  `backend-root.pem`. Supply any browser intermediates in
+  `browser-intermediates.pem`.
+- For the dedicated backend signing role, include its single approved
+  intermediate in `backend-intermediates.pem`. Bind the SHA-256 digest of
+  that certificate's DER bytes in `scope.backendIntermediateSha256`
+  in both projections. Confirm the role binding and the two CA identities
+  against independent owner evidence. A public chain observation alone
+  cannot establish approval. The comparison verifies the full chain to
+  the approved root and separately checks that the leaf chains directly
+  to the pinned intermediate. Only a separately reviewed direct-root
+  profile can omit both the intermediate file and digest.
   Never supply keys. OpenSSL checks the exact single DNS SAN, server-only
   extended usage, hostname and chain now and at the workflow limit. This
-  comparison expects distinct keys, leaves and trust anchors. Verify
+  comparison requires distinct public keys for both server certificates,
+  both trust anchors and the pinned backend intermediate when present. Verify
   revocation, actual served certificates, custody and renewal separately.
 - `decision.json` and `observed.json` contain separate projections of
   the reviewed action and the latest verified observations. See the
@@ -224,7 +252,29 @@ Use a private directory outside Git with owner-only files, each at most
   environment compare the verified holder's signed envelope digest,
   executor, head revision, epoch, outcome and stop state with the
   [attempt store](../../docs/contracts/attempt-store-v1.md). Bind the
-  corresponding fence receipt and epoch separately.
+  corresponding fence receipt and epoch separately. Supply four distinct
+  digests for the two attempts and their two environment-specific receipts.
+  Revisions and epochs must fit the store's signed 64-bit counters.
+- `holders.json` is required for this pre-mutation comparison. Obtain it
+  from the [verified store read](../../src/Hexalith.Platform.AttemptStore/AttemptStore.SharedInfrastructure.cs)
+  under the same approved operation. Protect its provenance alongside the
+  decision. Never fill it from the decision itself. Earlier packets without
+  this file must be refreshed before comparison.
+
+The authorized reader can produce the JSON bytes as follows. Keep each
+reader scoped to its own environment and use the enrolled trust policies.
+
+```csharp
+var holders = await AttemptStore.ReadPendingSharedInfrastructureAsync(staging, production, cancellationToken);
+byte[] content = JsonSerializer.SerializeToUtf8Bytes(holders, JsonSerializerOptions.Web);
+```
+
+Each entry identifies the environment, signed writer, signing-content
+digest without its `sha256:` prefix, head revision and epoch. The observation
+must be at or after both recorded times. The workflow must finish strictly
+before both pre-mutation and maximum-lifetime deadlines. The reader rounds
+these bounds inward to whole Unix seconds. Re-read after drift or a stop.
+The comparison digest covers canonical JSON. The file itself is unsigned.
 
 ```bash
 python3 -B eng/admin-exposure/keycloak_release.py "$PRIVATE" "$PRIVATE/comparison.json"
@@ -235,6 +285,14 @@ returns `HOLD`. The tool compares supplied projections and local public
 certificates. It cannot authenticate signatures, acquire or renew locks,
 fence writes, issue certificates or authorize a change. The executor must
 recheck authoritative state and enforce both fences at each effect.
+
+In an isolated rehearsal, advance each environment independently while an
+old writer holds a pending change. Require the write to fail with its old
+resource version and again after the writer refreshes the object. Confirm
+that only the new holder can write and that a stop blocks all holders.
+Check the stored object after every refusal. An admission check against
+synthetic revisions on one route does not establish synchronization with
+the signed attempt store or cover DNS, certificates or other resources.
 
 ## Shared change decision and stop rehearsal
 

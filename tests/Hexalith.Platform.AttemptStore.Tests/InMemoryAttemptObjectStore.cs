@@ -8,6 +8,7 @@ internal sealed class InMemoryAttemptObjectStore : IAttemptObjectStore
     internal Func<string, CancellationToken, Task>? BeforeReplace { get; set; }
     internal Func<string, CancellationToken, Task>? AfterReplace { get; set; }
     internal Func<string, CancellationToken, Task>? BeforeCreate { get; set; }
+    internal Func<string, CancellationToken, Task>? BeforeReadAsync { get; set; }
     internal Func<string, Exception?>? BeforeRead { get; set; }
 
     internal int Writes
@@ -29,23 +30,28 @@ internal sealed class InMemoryAttemptObjectStore : IAttemptObjectStore
         }
     }
 
-    public Task<AttemptObject?> ReadAsync(string key, int maximumBytes, CancellationToken cancellationToken)
+    public async Task<AttemptObject?> ReadAsync(string key, int maximumBytes, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (BeforeReadAsync is { } before)
+        {
+            await before(key, cancellationToken);
+        }
+
         if (BeforeRead?.Invoke(key) is { } exception)
         {
-            return Task.FromException<AttemptObject?>(exception);
+            throw exception;
         }
 
         lock (_objects)
         {
             if (!_objects.TryGetValue(key, out AttemptObject? value))
             {
-                return Task.FromResult<AttemptObject?>(null);
+                return null;
             }
 
             Assert.True(value.Bytes.Length <= maximumBytes);
-            return Task.FromResult<AttemptObject?>(value with { Bytes = value.Bytes.ToArray() });
+            return value with { Bytes = value.Bytes.ToArray() };
         }
     }
 

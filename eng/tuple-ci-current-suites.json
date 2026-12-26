@@ -377,7 +377,7 @@
         "Hexalith.Platform.AttemptStore.Tests.PromotionDecisionTests",
         "Hexalith.Platform.AttemptStore.Tests.S3AttemptObjectStoreTests"
       ],
-      "requiredCount": 41,
+      "requiredCount": 48,
       "purpose": "attempt-store-signed-transitions-and-conditional-writes",
       "collector": "current"
     }

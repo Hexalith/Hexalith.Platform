@@ -44,13 +44,16 @@ def compare_controls(decision, observed, route, now):
             and utc(observed['capturedUtc']) <= now < finish < utc(observed['validUntilExclusiveUtc']),
             'window or evidence validity')
     scope = decision['scope']
+    certificate_fields = ['browserLeafSha256', 'backendLeafSha256', 'backendAnchorSha256']
+    if isinstance(scope, dict) and 'backendIntermediateSha256' in scope:
+        certificate_fields.append('backendIntermediateSha256')
     fields(scope, 'action', 'installationSha256', 'routeSha256', 'workflowSha256', 'artifactsSha256',
-           'browserLeafSha256', 'backendLeafSha256', 'backendAnchorSha256')
+           *certificate_fields)
+    certificates = [scope[key] for key in certificate_fields] + [route['certificate']['anchorSha256']]
     require(scope['action'] == 'activate-private-tcp-route' and all(sha(v) for k, v in scope.items() if k != 'action')
             and scope['installationSha256'] == route['administrator']['installationSha256']
             and scope['routeSha256'] == digest(canonical(plan))
-            and len({scope['browserLeafSha256'], scope['backendLeafSha256'],
-                     scope['backendAnchorSha256'], route['certificate']['anchorSha256']}) == 4
+            and len(set(certificates)) == len(certificates)
             and scope == observed['scope'], 'scope drift')
     fields(decision['evidence'], *EVIDENCE)
     require(all(sha(v) for v in decision['evidence'].values()) and decision['evidence'] == observed['evidence'],
@@ -70,13 +73,32 @@ def compare_controls(decision, observed, route, now):
                     and lock['attemptKind'] == 'shared-infrastructure'
                     and sha(lock['attemptSha256']) and sha(lock['fenceSha256'])
                     and all(type(lock[k]) is int for k in ('revision', 'epoch', 'fencedEpoch'))
-                    and lock['revision'] >= lock['epoch'] == lock['fencedEpoch'] > 0
+                    and 2**63 > lock['revision'] >= lock['epoch'] == lock['fencedEpoch'] > 0
                     and lock['outcome'] == 'in-progress' and lock['activeStop'] is False,
                     'missing holder, stop or stale fence')
     require(decision['attempts'] == observed['attempts'], 'attempt drift')
-    stage, prod = (decision['attempts'][env] for env in ENVIRONMENTS)
-    require(stage['attemptSha256'] != prod['attemptSha256'], 'shared attempt')
+    records = {lock[key] for lock in decision['attempts'].values()
+               for key in ('attemptSha256', 'fenceSha256')}
+    require(len(records) == 2 * len(ENVIRONMENTS), 'reused attempt or fence receipt')
     return finish
+
+
+def compare_holders(holders, observed, finish):
+    """Compare the pre-mutation AttemptStore projection, never a write permit."""
+    fields(holders, *ENVIRONMENTS)
+    keys = ('environment', 'executor', 'attemptSha256', 'revision', 'epoch')
+    captured = utc(observed['capturedUtc'])
+    epoch = datetime(1970, 1, 1, tzinfo=timezone.utc)
+    for env in ENVIRONMENTS:
+        holder = holders[env]
+        fields(holder, *keys, 'notBeforeUnixSeconds', 'expiresExclusiveUnixSeconds')
+        lock = observed['attempts'][env]
+        require(all(type(holder[k]) is type(lock[k]) and holder[k] == lock[k] for k in keys),
+                'holder drift')
+        start, end = holder['notBeforeUnixSeconds'], holder['expiresExclusiveUnixSeconds']
+        require(type(start) is int and type(end) is int
+                and epoch + timedelta(seconds=start) <= captured <= finish < epoch + timedelta(seconds=end),
+                'holder validity')
 
 
 def pem(path, expected=None):
@@ -88,7 +110,7 @@ def pem(path, expected=None):
                 'certificate mismatch')
 
 
-def verify_leaf(directory, role, host, leaf_digest, anchor_digest, now, finish):
+def verify_leaf(directory, role, host, leaf_digest, anchor_digest, now, finish, *, intermediate_digest=None):
     leaf = directory / (role + '.pem')
     anchor = directory / (role + '-root.pem')
     intermediates = directory / (role + '-intermediates.pem')
@@ -107,12 +129,27 @@ def verify_leaf(directory, role, host, leaf_digest, anchor_digest, now, finish):
     require(b'CA:TRUE' not in openssl('x509', '-in', leaf, '-noout', '-ext', 'basicConstraints'),
             'CA supplied as server')
     args = ['verify', '-trusted', anchor, '-purpose', 'sslserver', '-verify_hostname', host]
-    if intermediates.exists() or intermediates.is_symlink():
+    supplied = intermediates.exists() or intermediates.is_symlink()
+    keys = [leaf, anchor]
+    if role == 'backend':
+        require(supplied == (intermediate_digest is not None), 'backend issuer evidence mismatch')
+        if supplied:
+            pem(intermediates, intermediate_digest)
+            require(b'CA:TRUE' in openssl('x509', '-in', intermediates, '-noout', '-ext', 'basicConstraints'),
+                    'expected an intermediate CA')
+            keys.append(intermediates)
+    elif supplied:
         pem(intermediates)
+    if supplied:
         args.extend(['-untrusted', intermediates])
     for instant in (now, finish):
-        openssl(*args, '-attime', str(int(instant.timestamp())), leaf)
-    return openssl('x509', '-in', leaf, '-noout', '-pubkey')
+        at = str(int(instant.timestamp()))
+        openssl(*args, '-attime', at, leaf)
+        if intermediate_digest is not None:
+            # The full path check can ignore an unused intermediate for a root-signed leaf.
+            openssl('verify', '-partial_chain', '-trusted', intermediates, '-purpose', 'sslserver',
+                    '-verify_hostname', host, '-attime', at, leaf)
+    return tuple(openssl('x509', '-in', cert, '-noout', '-pubkey') for cert in keys)
 
 
 def review(directory, now):
@@ -120,15 +157,19 @@ def review(directory, now):
     decision = record(directory / 'decision.json')
     observed = record(directory / 'observed.json')
     finish = compare_controls(decision, observed, route, now)
+    holders = record(directory / 'holders.json')
+    compare_holders(holders, observed, finish)
     scope = decision['scope']
     browser = verify_leaf(directory, 'browser', route['certificate']['hostname'], scope['browserLeafSha256'],
                           route['certificate']['anchorSha256'], now, finish)
     backend = verify_leaf(directory, 'backend', origin(route['administrator']['backend'])[0],
-                          scope['backendLeafSha256'], scope['backendAnchorSha256'], now, finish)
-    require(browser != backend, 'shared key')
+                          scope['backendLeafSha256'], scope['backendAnchorSha256'], now, finish,
+                          intermediate_digest=scope.get('backendIntermediateSha256'))
+    require(len(set(browser + backend)) == len(browser + backend), 'shared key')
     return {'disposition': 'HOLD', 'deploymentAuthorized': False, 'offlineComparison': 'matched',
             'comparedUtc': now.isoformat(), 'decisionSha256': digest(canonical(decision)),
-            'observationSha256': digest(canonical(observed)), 'routeSha256': scope['routeSha256']}
+            'observationSha256': digest(canonical(observed)), 'holdersSha256': digest(canonical(holders)),
+            'routeSha256': scope['routeSha256']}
 
 
 def main():

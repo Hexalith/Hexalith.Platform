@@ -30,6 +30,48 @@
 
 The first accepted signed v2 staging attempt supplies the immutable release and decision binding from intake. A fresh decision identity for the same retained release requires all previous decisions for it to be terminal. Their identities and terminal states remain bound. Lifecycle callers own intake, production-baseline eligibility and v2 activation. Production admission and staging supersession both write the staging head. Whichever valid action commits first prevents the other from taking effect. The production head is read during validation and its ETag is checked again immediately before the staging write. This is a read check across two objects. Callers serialize production work through the production lock and reconcile the outcome before advancing its epoch or triggering work on a new baseline. A reservation stays outstanding when the Builds validator cannot establish closure with a takeover successor or a later epoch.
 
+## Shared infrastructure before mutation
+
+`AttemptStore.ReadPendingSharedInfrastructureAsync(staging, production, cancellationToken)`
+reads the two existing heads through separately supplied stores. Each store
+uses its own trust policy to verify the current holder, retained release and
+stop state. The operation requires two in-progress `shared-infrastructure`
+attempts before their first mutation. It rechecks both head ETags and byte
+digests after reading the records. It performs no writes.
+
+The returned projection contains the executor, signing-content digest,
+head revision and epoch for each environment. Its time bounds run from the
+signed recording time to the earlier pre-mutation or maximum-lifetime
+deadline, rounded inward to seconds. The caller must check current time
+and workflow duration against both bounds. Treat `active-stop`, disjoint
+windows (`attempt-window-mismatch`), a changed head (`contention`) or any
+read failure as a hold. See the [HTTPS comparison](../../eng/admin-exposure/keycloak-https.md).
+
+The two observations can become stale immediately. Consumers still need
+approved attempt bindings, fresh reads and independent enforcement of both
+fences at each effect.
+
+### Reader scope for a shared change
+
+Use the staging reader for staging and an independently authorized
+production reader for production. The historical [Story 4.7 provider
+record](../../_bmad-output/implementation-artifacts/evidence/story-4-7/scaleway-staging-store.md)
+documents access to one production verification canary. That object cannot
+establish access to the production head or identify its holder.
+
+For each environment, the current read without stop history uses four
+object GETs, in order. It reads `environments/{env}/head.json`, the exact
+attempt referenced by the head, the retained release referenced by that
+attempt, and the same head again. Stop history adds a read of the referenced
+promotion stop and, when present, its last Administrator clearance. Bind
+those reads to the selected records and the approved environment. An
+initial head-only check cannot establish a signed holder.
+
+No listing, creation, replacement or deletion is needed for this read.
+On a refusal, stop without switching identities. Do not initialize a
+missing head during verification. The [S3 transport tests](../../tests/Hexalith.Platform.AttemptStore.Tests/S3AttemptObjectStoreTests.cs)
+exercise the separate readers with simulated responses.
+
 ## Failure results
 
 Transitions return `AttemptStoreCommit` or throw. `RecordValidationException.Code` reports a stable failure without echoing record content. Builds verification and transition codes propagate unchanged. `AttemptStoreWriteUncertainException` and provider exceptions such as `AmazonS3Exception` and `IOException` can propagate to the caller.

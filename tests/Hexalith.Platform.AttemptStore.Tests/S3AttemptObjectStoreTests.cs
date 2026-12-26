@@ -13,6 +13,56 @@ namespace Hexalith.Platform.AttemptStore.Tests;
 public sealed class S3AttemptObjectStoreTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SharedReadUsesOnlyTheBoundObjectsAndNeverFallsBackToStaging(bool productionDenied)
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        using RecordFixture fixture = new();
+        SignedBytes<ReleaseRecord> release = fixture.Release();
+        InMemoryAttemptObjectStore objects = new();
+        AttemptStore seed = new(objects, fixture.Trust);
+        Dictionary<string, string[]> expected = new(StringComparer.Ordinal);
+        foreach (string environment in new[] { AttemptStore.Staging, AttemptStore.Production })
+        {
+            await seed.InitializeAsync(environment, token);
+            SignedBytes<AttemptRecord> attempt = fixture.Attempt(
+                environment, environment, 1, release, kind: "shared-infrastructure");
+            await seed.AcquireAsync(attempt.Bytes, release.Bytes, cancellationToken: token);
+            string head = $"environments/{environment}/head.json";
+            expected[environment] = [
+                head,
+                StoredRecord.Key(environment, "attempt", attempt.Reference),
+                StoredRecord.Key(environment, "release", release.Reference),
+                head,
+            ];
+        }
+
+        int writes = objects.Writes;
+        using S3Handler stageReads = new(source: objects);
+        using S3Handler prodReads = new(source: objects, refuseReads: productionDenied);
+        using S3AttemptObjectStore staging = Backend(stageReads);
+        using S3AttemptObjectStore production = Backend(prodReads);
+        Task<SharedInfrastructureHolders> Read() => AttemptStore.ReadPendingSharedInfrastructureAsync(
+            new(staging, fixture.Trust), new(production, fixture.Trust), token);
+        if (productionDenied)
+        {
+            AmazonS3Exception denial = await Assert.ThrowsAsync<AmazonS3Exception>(Read);
+            Assert.Equal(HttpStatusCode.Forbidden, denial.StatusCode);
+            Assert.Equal(AttemptStoreTests.StagingHead, Assert.Single(stageReads.Reads));
+            Assert.Equal("environments/production/head.json", Assert.Single(prodReads.Reads));
+        }
+        else
+        {
+            await Read();
+            Assert.Equal(expected[AttemptStore.Staging], stageReads.Reads);
+            Assert.Equal(expected[AttemptStore.Production], prodReads.Reads);
+        }
+
+        Assert.Equal(writes, objects.Writes);
+    }
+
+    [Theory]
     [InlineData(300, false)]
     [InlineData(512, true)]
     public async Task SignedAttemptUsesExistingEscapeOrHashesAnOversizedKey(int length, bool hashed)
@@ -141,10 +191,13 @@ public sealed class S3AttemptObjectStoreTests
     private sealed class S3Handler(
         HttpStatusCode conflictStatus = HttpStatusCode.PreconditionFailed, string conflictCode = "PreconditionFailed",
         string? committedFailure = null, string missingGetCode = "NoSuchKey",
-        (HttpStatusCode Status, string Code)? headRefusal = null) : HttpMessageHandler
+        (HttpStatusCode Status, string Code)? headRefusal = null,
+        InMemoryAttemptObjectStore? source = null, bool refuseReads = false) : HttpMessageHandler
     {
-        private readonly InMemoryAttemptObjectStore _objects = new();
+        private readonly InMemoryAttemptObjectStore _objects = source ?? new();
+        private readonly bool _readOnly = source is not null;
 
+        internal List<string> Reads { get; } = [];
         internal int HeadReplacements { get; private set; }
         internal int HeadReadsAfterError { get; private set; }
         internal int HeadVersions => _objects.History(AttemptStoreTests.StagingHead).Count;
@@ -152,6 +205,12 @@ public sealed class S3AttemptObjectStoreTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             const string bucketPath = "/test-bucket/";
+            if (_readOnly)
+            {
+                Assert.Equal(HttpMethod.Get, request.Method);
+                Assert.DoesNotContain("versionId=", request.RequestUri!.Query, StringComparison.OrdinalIgnoreCase);
+            }
+
             string path = request.RequestUri!.AbsolutePath;
             Assert.StartsWith(bucketPath, path, StringComparison.Ordinal);
             string key = Uri.UnescapeDataString(path[bucketPath.Length..]);
@@ -162,6 +221,12 @@ public sealed class S3AttemptObjectStoreTests
 
             if (request.Method == HttpMethod.Get)
             {
+                Reads.Add(key);
+                if (refuseReads)
+                {
+                    return Error(HttpStatusCode.Forbidden, "AccessDenied");
+                }
+
                 if (key == AttemptStoreTests.StagingHead && committedFailure is not null && HeadReplacements != 0)
                 {
                     HeadReadsAfterError++;

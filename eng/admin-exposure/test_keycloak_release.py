@@ -49,6 +49,28 @@ class ReleaseComparisonTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime.now(timezone.utc).replace(microsecond=0)
         self.decision, self.observed, self.route = fixture(self.now)
+        self.holders = {}
+        for env, lock in self.observed['attempts'].items():
+            fields = ('environment', 'executor', 'attemptSha256', 'revision', 'epoch')
+            self.holders[env] = dict({k: lock[k] for k in fields},
+                                     notBeforeUnixSeconds=int(self.now.timestamp()) - 10,
+                                     expiresExclusiveUnixSeconds=int(self.now.timestamp()) + 600)
+
+    def test_signed_holder_projection_must_match_each_observation_and_cover_workflow(self):
+        finish = release.compare_controls(self.decision, self.observed, self.route, self.now)
+        release.compare_holders(self.holders, self.observed, finish)
+        for env in release.ENVIRONMENTS:
+            for key, value in [('revision', 11), ('revision', 10.0), ('epoch', 2), ('executor', 'other'),
+                               ('attemptSha256', '0' * 64), ('environment', 'other'), ('extra', 1),
+                               ('notBeforeUnixSeconds', int(self.now.timestamp()) - 9),
+                               ('notBeforeUnixSeconds', False),
+                               ('expiresExclusiveUnixSeconds', int(finish.timestamp()))]:
+                with self.subTest(env=env, key=key, value=value), self.assertRaises(ValueError):
+                    holders = copy.deepcopy(self.holders)
+                    holders[env][key] = value
+                    release.compare_holders(holders, self.observed, finish)
+            with self.assertRaises(ValueError):
+                release.compare_holders({env: self.holders[env]}, self.observed, finish)
 
     def no_routed_sources(self):
         net = self.route['network']
@@ -125,7 +147,8 @@ class ReleaseComparisonTests(unittest.TestCase):
 
     def test_each_environment_is_required_and_fenced(self):
         for env in release.ENVIRONMENTS:
-            for field, value in [('environment', 'other'), ('revision', 1), ('epoch', True), ('activeStop', True),
+            for field, value in [('environment', 'other'), ('revision', 1), ('revision', 2**63),
+                                 ('epoch', True), ('activeStop', True),
                                  ('outcome', 'working'), ('fenceSha256', None), ('fencedEpoch', 2),
                                  ('attemptKind', 'release')]:
                 with self.subTest(env=env, field=field), self.assertRaises(ValueError):
@@ -140,6 +163,32 @@ class ReleaseComparisonTests(unittest.TestCase):
             del observed['attempts'][env]
             with self.assertRaises(ValueError):
                 release.compare_controls(self.decision, observed, self.route, self.now)
+
+    def test_fence_receipts_and_attempts_must_identify_four_separate_records(self):
+        for env in release.ENVIRONMENTS:
+            for source in release.ENVIRONMENTS:
+                for field in ('fenceSha256', 'attemptSha256'):
+                    if field == 'fenceSha256' and env == source:
+                        continue
+                    with self.subTest(env=env, source=source, field=field), self.assertRaises(ValueError):
+                        decision, observed, route = fixture(self.now)
+                        for item in (decision, observed):
+                            item['attempts'][env]['fenceSha256'] = item['attempts'][source][field]
+                        release.compare_controls(decision, observed, route, self.now)
+
+    def test_backend_issuer_pin_must_match_both_projections_and_be_distinct(self):
+        key = 'backendIntermediateSha256'
+        scope = self.decision['scope']
+        scope[key] = digest(b'backend issuer')
+        with self.assertRaises(ValueError):
+            release.compare_controls(self.decision, self.observed, self.route, self.now)
+        self.observed['scope'][key] = scope[key]
+        self.assertEqual(release.compare_controls(self.decision, self.observed, self.route, self.now),
+                         self.now + timedelta(seconds=300))
+        for value in (None, '', scope['backendAnchorSha256'], self.route['certificate']['anchorSha256']):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                scope[key] = self.observed['scope'][key] = value
+                release.compare_controls(self.decision, self.observed, self.route, self.now)
 
     def test_saved_chains_and_refusals(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -182,8 +231,12 @@ class ReleaseComparisonTests(unittest.TestCase):
                 release.verify_leaf(directory, 'browser', 'other.lan.test', *args[3:], actual)
             output = directory / 'review.json'
             cmd = [sys.executable, '-B', HERE / 'keycloak_release.py', directory, output]
+            self.assertEqual(subprocess.run(cmd, capture_output=True, timeout=15).returncode, 1)
+            self.assertFalse(output.exists())
+            release.write_new(directory / 'holders.json', canonical(self.holders))
             subprocess.run(cmd, check=True, capture_output=True, timeout=15)
             result = json.loads(output.read_text())
+            self.assertEqual(result['holdersSha256'], digest(canonical(self.holders)))
             self.assertFalse(result['deploymentAuthorized'])
             self.assertEqual(result['disposition'], 'HOLD')
             self.assertNotEqual(subprocess.run(cmd, capture_output=True, timeout=15).returncode, 0)
@@ -193,3 +246,63 @@ class ReleaseComparisonTests(unittest.TestCase):
             self.assertEqual(denied.returncode, 1)
             self.assertEqual(denied.stderr, b'HOLD: release comparison refused\n')
             self.assertFalse(output.exists())
+
+            # A second root name and fingerprint can still represent the same signing key.
+            run('req', '-new', '-x509', '-key', 'browser-root.key', '-days', '1',
+                '-subj', '/CN=second-root', '-addext', 'basicConstraints=critical,CA:TRUE',
+                '-out', 'backend-root.pem')
+            run('x509', '-req', '-in', 'request', '-CA', 'backend-root.pem', '-CAkey', 'browser-root.key',
+                '-days', '1', '-extfile', 'san', '-out', 'backend.pem')
+            scope['backendAnchorSha256'] = fingerprint('backend-root')
+            scope['backendLeafSha256'] = fingerprint('backend')
+            for name, body in [('decision', self.decision), ('observed', self.observed)]:
+                (directory / (name + '.json')).write_bytes(canonical(body))
+            with self.assertRaisesRegex(ValueError, 'shared key'):
+                release.review(directory, datetime.now(timezone.utc))
+
+    def test_backend_chain_requires_the_approved_intermediate_to_sign_the_leaf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+
+            def run(*args):
+                subprocess.run(['openssl', *args], cwd=directory, check=True, capture_output=True, timeout=15)
+
+            def fingerprint(name):
+                path = directory / (name + '.pem')
+                path.chmod(0o600)
+                return digest(ssl.PEM_cert_to_DER_cert(path.read_text()))
+
+            host = 'server.lan.test'
+            key = ['-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes']
+            run('req', '-new', '-x509', *key, '-days', '1', '-subj', '/CN=root',
+                '-addext', 'basicConstraints=critical,CA:TRUE', '-keyout', 'root.key', '-out', 'backend-root.pem')
+            run('req', '-new', *key, '-subj', '/CN=issuer', '-keyout', 'issuer.key', '-out', 'issuer.csr')
+            (directory / 'ca').write_text('basicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=keyCertSign\n')
+            root = ['-CA', 'backend-root.pem', '-CAkey', 'root.key']
+            run('x509', '-req', '-in', 'issuer.csr', *root, '-days', '1', '-extfile', 'ca',
+                '-out', 'backend-intermediates.pem')
+            run('req', '-new', *key, '-subj', '/CN=' + host, '-keyout', 'leaf.key', '-out', 'leaf.csr')
+            (directory / 'san').write_text(f'subjectAltName=DNS:{host}\nextendedKeyUsage=serverAuth\n')
+
+            def issue(*signer):
+                run('x509', '-req', '-in', 'leaf.csr', *signer, '-days', '1', '-extfile', 'san', '-out', 'backend.pem')
+                now = datetime.now(timezone.utc)
+                return (directory, 'backend', host, fingerprint('backend'), fingerprint('backend-root'),
+                        now, now + timedelta(minutes=5))
+
+            pin = fingerprint('backend-intermediates')
+            args = issue('-CA', 'backend-intermediates.pem', '-CAkey', 'issuer.key')
+            self.assertEqual(len(release.verify_leaf(*args, intermediate_digest=pin)), 3)
+            for wrong in (None, digest(b'wrong')):
+                with self.subTest(pin=wrong), self.assertRaises(ValueError):
+                    release.verify_leaf(*args, intermediate_digest=wrong)
+            direct = issue(*root)
+            with self.assertRaises(subprocess.CalledProcessError):
+                release.verify_leaf(*direct, intermediate_digest=pin)
+            path = directory / 'backend-intermediates.pem'
+            path.write_bytes(path.read_bytes() * 2)
+            with self.assertRaises(ValueError):
+                release.verify_leaf(*args, intermediate_digest=pin)
+            path.unlink()
+            with self.assertRaises(ValueError):
+                release.verify_leaf(*direct, intermediate_digest=pin)
