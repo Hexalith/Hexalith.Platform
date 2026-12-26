@@ -364,7 +364,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             if name == 'platform-file-host-release': raise RuntimeError('stopped after profile checks')
             return subprocess.CompletedProcess(arguments, 0)
         with patch('verify_works_host.selected_sdk_version', return_value=VERSION), \
-                patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}), \
+                patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.1'}), \
                 patch('verify_works_host.require_consumer_pins', return_value={}), \
                 patch('verify_works_host.require_host_package_pins', return_value={}), \
                 patch('verify_works_host.source_snapshot', return_value=snapshot), \
@@ -490,7 +490,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
 
         with ExitStack() as final_checks, \
                 patch('verify_works_host.selected_sdk_version', return_value=VERSION), \
-                patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}), \
+                patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.1'}), \
                 patch('verify_works_host.require_consumer_pins', return_value={}), \
                 patch('verify_works_host.require_host_package_pins', return_value={}), \
                 patch('verify_works_host.source_snapshot', return_value=snapshot), \
@@ -676,7 +676,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
                     self.assertIn('-p:TargetFrameworks=net11.0', entry['command'])
                     self.assertIn('-p:ArtifactsPivots=release', entry['command'])
                     self.assertIn('-p:HexalithWorksRetainedQualification=true', entry['command'])
-                    self.assertIn('-p:RuntimeFrameworkVersion=11.0.0', entry['command'])
+                    self.assertIn('-p:RuntimeFrameworkVersion=11.0.1', entry['command'])
                 self.assertIn('stopped at live lane retained-host-preflight', ledger['failure'])
 
     def test_prebuilt_proof_is_frozen_only_after_consumer_build_and_selected_for_runtime_children(self):
@@ -861,6 +861,30 @@ class WorksEvidenceGateTests(unittest.TestCase):
         os.mkfifo(path, 0o600)
         with self.assertRaisesRegex(ValueError, "private bounded"):
             verify_works_host.require_registry_access(inputs)
+
+    def test_registry_synthetic_caller_requires_valid_metadata_and_stays_refused_in_standalone_mode(self):
+        root = self.directory()
+        path = root / "marker"
+        path.write_bytes(b"synthetic-gate-marker")
+        path.chmod(0o600)
+        inputs = {
+            "WORKS_REGISTRY_TENANT": "sdk415-tree-q61",
+            "WORKS_REGISTRY_BEARER_FILE": str(path),
+            "WORKS_REGISTRY_SYNTHETIC_CALLER": "1",
+        }
+        # Standalone mode still refuses unconditionally.
+        with self.assertRaisesRegex(ValueError, verify_works_host.REGISTRY_BLOCKED):
+            verify_works_host.require_registry_access(inputs, allow_synthetic=False)
+        # Explicit Development synthetic caller passes metadata check without reading bytes.
+        verify_works_host.require_registry_access(inputs, allow_synthetic=True)
+        # Invalid opt-in value or unsafe file metadata still refuses.
+        with self.assertRaisesRegex(ValueError, "Unexpected Registry"):
+            verify_works_host.registry_environment({}, root / "rt", root / "owner", root / "ev",
+                                                   inputs | {"WORKS_REGISTRY_SYNTHETIC_CALLER": "true"})
+        env = verify_works_host.registry_environment({"WORKS_REGISTRY_SYNTHETIC_CALLER": "1"}, root / "rt",
+                                                     root / "owner", root / "ev", inputs)
+        self.assertNotIn("WORKS_REGISTRY_SYNTHETIC_CALLER", env)
+        self.assertNotIn("WORKS_REGISTRY_BEARER_FILE", env)
 
     def test_complete_pipeline_checks_final_inputs_before_accepting_persisted_evidence(self):
         ledger, _, _ = self.run_until_live_lanes(b'qualified runtime', finish=True)
@@ -1286,7 +1310,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             path = root / (name + '.dll')
             path.write_bytes(name.encode())
             expected[name] = verify_works_host.works_managed_runtime.file_identity(path)
-        process = {'pid': 100, 'coreVersion': '11.0.0', **expected}
+        process = {'pid': 100, 'coreVersion': '11.0.1', **expected}
         for record in (target, retained):
             record['managedRuntime'] = {'schema': verify_works_host.works_managed_runtime.SCHEMA, 'host': process,
                 'resources': [dict(process, resource=module['resource'], pid=index + 200)
@@ -1484,7 +1508,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             path = root / (name + '.dll')
             path.write_bytes(name.encode())
             inventory[name] = verify_works_host.works_managed_runtime.file_identity(path)
-        host = {'pid': 100, 'coreVersion': '11.0.0', **inventory}
+        host = {'pid': 100, 'coreVersion': '11.0.1', **inventory}
         records = []
         for offset in (200, 300):
             current = copy.deepcopy(record)
@@ -2206,7 +2230,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             self.assertEqual(json.loads((artifacts / 'ledger.json').read_text())['fixtureSources'], fixtures)
             raise RuntimeError('stopped after checking the pre-command inventory')
         with patch('verify_works_host.selected_sdk_version', return_value=VERSION), \
-                patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}), \
+                patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.1'}), \
                 patch('verify_works_host.require_consumer_pins', return_value={}), \
                 patch('verify_works_host.require_host_package_pins', return_value={}), \
                 patch('verify_works_host.source_snapshot', return_value=snapshot), \
@@ -2234,7 +2258,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
             args = type('Args', (), {'works_root': works, 'runtime_sdk_root': None, 'artifacts_path': artifacts, 'prepare_only': False})()
             with self.subTest(stage=stage, expected=expected), \
                     patch('verify_works_host.selected_sdk_version', return_value=VERSION, side_effect=failures.get('version')), \
-                    patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}), \
+                    patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.1'}), \
                     patch('verify_works_host.require_consumer_pins', return_value={}), \
                     patch('verify_works_host.require_host_package_pins', return_value={}), \
                     patch('verify_works_host.source_snapshot', return_value=snapshot | {'root': str(works)}, side_effect=failures.get('snapshot')), \
@@ -2542,7 +2566,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
                   return_value={'root': str(works), 'commit': 'a' * 40}),
             patch('verify_works_host.subprocess.check_output', side_effect=fake_check_output),
             patch('verify_works_host.selected_sdk_version', return_value=VERSION),
-            patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.0'}),
+            patch('verify_works_host.works_managed_runtime.inventory', return_value={'version': '11.0.1'}),
             patch('verify_works_host.require_consumer_pins', return_value={}),
             patch('verify_works_host.require_host_package_pins', return_value={}),
             patch('verify_works_host.require_passed_tests', return_value={'total': 1, 'passed': 1, 'skipped': 0}),

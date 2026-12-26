@@ -1,5 +1,7 @@
 #if HEXALITH_WORKS_REGISTRY
+using System.Globalization;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 using Hexalith.EventStore.Authentication;
@@ -9,6 +11,7 @@ using Hexalith.EventStore.Contracts.Routing;
 using Hexalith.EventStore.DomainService;
 using Hexalith.EventStore.Server.Commands;
 using Hexalith.EventStore.ServiceDefaults.Authentication;
+using Hexalith.EventStore.ServiceDefaults.Routing;
 using Hexalith.Platform.Works.Runtime;
 using Hexalith.Works.Server.Aggregates;
 
@@ -97,6 +100,16 @@ internal static class WorksRegistryActorServices
                 provider.GetRequiredService<WorksDelegationAuthority>(),
                 provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>(),
                 provider.GetRequiredService<IOptionsMonitor<WorkloadAuthenticationOptions>>()));
+            if (configuration["Platform:Works:StoppedFleetOwner"] is { Length: > 0 } stoppedFleetOwner)
+            {
+                if (configuration.GetValue<bool>("Platform:Works:RegistryUi:Enabled")
+                    || !Path.IsPathFullyQualified(stoppedFleetOwner) || !File.Exists(stoppedFleetOwner)
+                    || new FileInfo(stoppedFleetOwner).LinkTarget is not null)
+                    throw new InvalidOperationException("DependencyNotAvailable: Works stopped-fleet quiescence authority.");
+                builder.Services.AddSingleton<StoppedFleetVerifier>();
+                builder.Services.AddSingleton<IRouteCatalogQuiescenceVerifier>(provider => provider.GetRequiredService<StoppedFleetVerifier>());
+                builder.Services.AddHostedService<StoppedFleetMaintenanceService>();
+            }
         }
     }
 
@@ -141,7 +154,7 @@ internal static class WorksRegistryActorServices
                     && entry.CommandType == adapter.CommandType && entry.AdapterId == adapter.AdapterId
                     && entry.OperationId == adapter.OperationId && entry.PolicyVersion == declared.Declaration.PolicyVersion
                     && entry.RouteId == declared.Declaration.Route.RouteId
-                    && entry.ContentDigest == DevelopmentIdempotencyBindings.Bind(declared.Declaration, catalog.Generation).ContentDigest
+                    && entry.ContentDigest == ExpectedIdempotencyEntry(declared.Declaration, catalog.Generation, configuration).ContentDigest
                     && catalog.Declarations.Any(route => route.RouteId == entry.RouteId
                         && RouteCatalogCodec.ComputeDeclarationDigest(route) ==
                             RouteCatalogCodec.ComputeDeclarationDigest(declared.Declaration.Route)))))
@@ -167,6 +180,39 @@ internal static class WorksRegistryActorServices
             throw new InvalidOperationException("DependencyNotAvailable: Works Registry SDK admission.");
     }
 
+    private static IdempotencyCatalogEntry ExpectedIdempotencyEntry(
+        CommandIntentDeclaration declaration,
+        long generation,
+        IConfiguration configuration)
+    {
+        IdempotencyCatalogEntry entry = DevelopmentIdempotencyBindings.Bind(declaration, generation);
+        IConfigurationSection admission = configuration.GetSection("EventStore:IdempotencyAdmission");
+        string? active = admission["ActiveDigestKeyVersion"];
+        string? secretStore = admission["DigestKeySecretStoreName"];
+        string? secretName = admission["DigestKeySecretName"];
+        string? secretGeneration = admission["DigestKeySecretGeneration"];
+        string[] keys = [.. admission.GetSection("DigestKeys").GetChildren()
+            .Where(child => !string.IsNullOrEmpty(child.Value))
+            .Select(child => child.Key)
+            .Order(StringComparer.Ordinal)];
+        if (active is null && secretStore is null && secretName is null && secretGeneration is null && keys.Length == 0)
+            return entry;
+        if (string.IsNullOrEmpty(active) || string.IsNullOrEmpty(secretStore)
+            || string.IsNullOrEmpty(secretName) || string.IsNullOrEmpty(secretGeneration)
+            || keys.Length == 0 || !keys.Contains(active, StringComparer.Ordinal))
+            throw new InvalidOperationException("DependencyNotAvailable: Works Registry declared adapters differ from catalog.");
+        entry = entry with
+        {
+            ActiveDigestKeyGeneration = active,
+            ReaderDigestKeyGenerations = keys,
+            SecretStore = secretStore,
+            LogicalSecretName = secretName,
+            SecretMapGeneration = secretGeneration,
+            KeyMap = [.. keys.Select(version => new DigestKeyMapReference(version, version))],
+        };
+        return entry with { ContentDigest = RouteCatalogCodec.ComputeIdempotencyEntryDigest(entry) };
+    }
+
     // One exclusive append per audit entry, flushed before admission can mutate actor state.
     // The preview owns and cleans this private directory after the entire fleet stops.
     private sealed class DevelopmentAudit(string directory) : ITrustedEffectAuditSink
@@ -188,6 +234,188 @@ internal static class WorksRegistryActorServices
                 stream.Flush(flushToDisk: true);
             }
             return Task.CompletedTask;
+        }
+    }
+
+    private sealed record StoppedFleetOwner(string OwnerId, string Backend, string SigningKey, string ProfilePath);
+    private sealed record StoppedFleetProcess(int Pid, ulong Started, int Parent, int Group, int Session, string State);
+    private sealed record StoppedFleetScope(string Boot, string PidNamespace, string Root, long Epoch, string Binding,
+        string[] Hosts, StoppedFleetProcess[] Processes, int[] Groups);
+    private sealed record StoppedFleetDocument(string Retirement, string Owner, StoppedFleetScope Scope,
+        RouteCatalogDispatchFence[] Fences, string BackendDigest, string Signature);
+
+    private sealed class StoppedFleetVerifier(IConfiguration configuration, IRouteCatalogStateStore store) : IRouteCatalogQuiescenceVerifier
+    {
+        private const int MaximumBytes = 8 * 1024 * 1024;
+        internal const string ProofName = "stopped-fleet.json";
+
+        internal static void RequirePrivateDirectory(string directory)
+        {
+            if (!Path.IsPathFullyQualified(directory))
+                throw new RouteCatalogUnavailableException("Stopped-fleet proof directory must be absolute.");
+            var info = new DirectoryInfo(directory);
+            if (!info.Exists || !OperatingSystem.IsWindows() && (File.GetUnixFileMode(directory) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite
+                | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) != 0)
+                throw new RouteCatalogUnavailableException("Stopped-fleet proof directory must be owner-private.");
+            for (DirectoryInfo? parent = info; parent is not null; parent = parent.Parent)
+                if (parent.LinkTarget is not null || (parent.Attributes & FileAttributes.ReparsePoint) != 0)
+                    throw new RouteCatalogUnavailableException("Stopped-fleet proof path cannot traverse a link.");
+        }
+
+        private static async Task<byte[]> ReadPrivateAsync(string path, CancellationToken token)
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists || file.LinkTarget is not null || (file.Attributes & FileAttributes.ReparsePoint) != 0 || file.Length > MaximumBytes
+                || !OperatingSystem.IsWindows() && (File.GetUnixFileMode(path) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite
+                    | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) != 0)
+                throw new RouteCatalogUnavailableException("Stopped-fleet proof file is not a bounded owner-private regular file.");
+            return await File.ReadAllBytesAsync(path, token).ConfigureAwait(false);
+        }
+
+        private static Dictionary<int, StoppedFleetProcess> ReadProcesses()
+        {
+            if (!OperatingSystem.IsLinux())
+                throw new RouteCatalogUnavailableException("Stopped-fleet verification requires a Linux PID namespace.");
+            var result = new Dictionary<int, StoppedFleetProcess>();
+            foreach (string entry in Directory.EnumerateDirectories("/proc"))
+            {
+                if (!int.TryParse(Path.GetFileName(entry), NumberStyles.None, CultureInfo.InvariantCulture, out int pid)) continue;
+                try
+                {
+                    string stat = File.ReadAllText(Path.Combine(entry, "stat"));
+                    string[] fields = stat[(stat.LastIndexOf(')') + 2)..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    result[pid] = new(pid, ulong.Parse(fields[19], CultureInfo.InvariantCulture), int.Parse(fields[1], CultureInfo.InvariantCulture),
+                        int.Parse(fields[2], CultureInfo.InvariantCulture), int.Parse(fields[3], CultureInfo.InvariantCulture), fields[0]);
+                }
+                catch (IOException)
+                {
+                    if (Directory.Exists(entry))
+                        throw new RouteCatalogUnavailableException("A live process could not be independently inspected.");
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    throw new RouteCatalogUnavailableException("The Linux process namespace cannot be independently inspected.");
+                }
+            }
+            return result;
+        }
+
+        private static string Sign(StoppedFleetOwner owner, StoppedFleetDocument document)
+            => Convert.ToHexStringLower(HMACSHA256.HashData(Convert.FromBase64String(owner.SigningKey),
+                JsonSerializer.SerializeToUtf8Bytes(document with { Signature = "" })));
+
+        private static RouteCatalogDispatchFence? MatchSignedFence(StoppedFleetDocument document, RouteCatalogDispatchFence fence)
+        {
+            if (document.Fences.Contains(fence)) return fence;
+            if (fence.SharedAdmissionSealed == true)
+            {
+                var unsealed = fence with { SharedAdmissionSealed = false };
+                if (document.Fences.Contains(unsealed)) return unsealed;
+            }
+            return null;
+        }
+
+        internal static string FenceProof(StoppedFleetOwner owner, StoppedFleetDocument document, RouteCatalogDispatchFence fence)
+        {
+            var original = MatchSignedFence(document, fence)
+                ?? throw new RouteCatalogUnavailableException("The fence is not in the stopped owner's original roster.");
+            return Convert.ToHexStringLower(HMACSHA256.HashData(Convert.FromBase64String(owner.SigningKey),
+                JsonSerializer.SerializeToUtf8Bytes(new { document.Retirement, document.Signature, Fence = original })));
+        }
+
+        internal async Task<(StoppedFleetOwner Owner, StoppedFleetDocument Document, RouteCatalogActivationState State)> ReadAsync(CancellationToken token)
+        {
+            string ownerPath = configuration["Platform:Works:StoppedFleetOwner"]
+                ?? throw new RouteCatalogUnavailableException("Missing stopped-fleet owner path.");
+            string ownerDirectory = Path.GetDirectoryName(ownerPath)!;
+            RequirePrivateDirectory(ownerDirectory);
+            var owner = JsonSerializer.Deserialize<StoppedFleetOwner>(await ReadPrivateAsync(ownerPath, token).ConfigureAwait(false))
+                ?? throw new RouteCatalogUnavailableException("Invalid stopped-fleet owner binding.");
+            if (!Guid.TryParseExact(owner.OwnerId, "N", out _) || Convert.FromBase64String(owner.SigningKey).Length != 32
+                || !Path.IsPathFullyQualified(owner.ProfilePath) || Path.GetDirectoryName(owner.ProfilePath) != ownerDirectory)
+                throw new RouteCatalogUnavailableException("Invalid stopped-fleet owner metadata.");
+            var document = JsonSerializer.Deserialize<StoppedFleetDocument>(
+                await ReadPrivateAsync(Path.Combine(ownerDirectory, ProofName), token).ConfigureAwait(false))
+                ?? throw new RouteCatalogUnavailableException("Invalid stopped-fleet proof document.");
+            var state = (await store.ReadAsync(token).ConfigureAwait(false)).State;
+            var scope = document.Scope;
+            if (!Guid.TryParseExact(document.Retirement, "N", out _) || document.Owner != owner.OwnerId
+                || document.Signature.Length != 64 || !CryptographicOperations.FixedTimeEquals(
+                    Convert.FromHexString(document.Signature), Convert.FromHexString(Sign(owner, document)))
+                || state.Committed?.RootDigest != scope.Root || state.Epoch != scope.Epoch
+                || RouteCatalogActivationBinding.ComputeDigest(state.Committed) != scope.Binding
+                || !state.Committed.RequiredHosts.Select(host => host.HostId).Order(StringComparer.Ordinal).SequenceEqual(scope.Hosts, StringComparer.Ordinal)
+                || document.Fences.Select(fence => fence.LeaseId).Distinct(StringComparer.Ordinal).Count() != document.Fences.Length
+                || document.Fences.Any(fence => fence.RootDigest != scope.Root || fence.Epoch != scope.Epoch || !scope.Hosts.Contains(fence.HostId, StringComparer.Ordinal))
+                || state.Leases.Select(fence => fence.LeaseId).Distinct(StringComparer.Ordinal).Count() != state.Leases.Count
+                || state.Leases.Any(fence => MatchSignedFence(document, fence) is null))
+                throw new RouteCatalogUnavailableException("The stopped-fleet proof does not bind this exact retained authority and fence subset.");
+
+            string boot = File.ReadAllText("/proc/sys/kernel/random/boot_id").Trim();
+            string pidNamespace = new FileInfo("/proc/self/ns/pid").LinkTarget
+                ?? throw new RouteCatalogUnavailableException("Cannot inspect current PID namespace.");
+            var current = ReadProcesses();
+            if (scope.Boot != boot || scope.PidNamespace != pidNamespace || scope.Processes.Length == 0 || scope.Groups.Length == 0
+                || scope.Processes.Any(old => current.TryGetValue(old.Pid, out var process) && process.Started == old.Started && process.State is not ("Z" or "X"))
+                || current.Values.Any(process => (scope.Groups.Contains(process.Group) || scope.Processes.Any(old => old.Session == process.Session)) && process.State is not ("Z" or "X")))
+                throw new RouteCatalogUnavailableException("Actual same-namespace old runtime and sidecar process groups are not quiescent.");
+
+            using var profileDoc = JsonDocument.Parse(await ReadPrivateAsync(owner.ProfilePath, token).ConfigureAwait(false));
+            JsonElement catalogSection = profileDoc.RootElement.GetProperty("Catalog");
+            string? component = catalogSection.GetProperty("AuthorityComponentName").GetString();
+            string? stateKey = catalogSection.GetProperty("AuthorityStateKey").GetString();
+            if (store.Coordinates is not { } coordinates || coordinates.StateStore != component || coordinates.StateKey != stateKey)
+                throw new RouteCatalogUnavailableException("The verifier is not attached to the retained owner's actual authority cell.");
+
+            string bootstrapDir = configuration["EventStore:RouteCatalog:DevelopmentBootstrap:Directory"]!;
+            RequirePrivateDirectory(bootstrapDir);
+            byte[] actualBackend = await ReadPrivateAsync(Path.Combine(bootstrapDir, "authority.backend.json"), token).ConfigureAwait(false);
+            if (Convert.ToHexStringLower(SHA256.HashData(actualBackend)) != document.BackendDigest)
+                throw new RouteCatalogUnavailableException("The successor's actual authority backend differs from the stopped owner.");
+            return (owner, document, state);
+        }
+
+        public async Task VerifyAsync(RouteCatalogQuiescenceRequest request, RouteCatalogDispatchFence fence, CancellationToken cancellationToken)
+        {
+            var verified = await ReadAsync(cancellationToken).ConfigureAwait(false);
+            string expected = FenceProof(verified.Owner, verified.Document, fence);
+            if (request.LeaseId != fence.LeaseId || request.RootDigest != fence.RootDigest || request.Epoch != fence.Epoch
+                || request.Proof.Length != 64 || !CryptographicOperations.FixedTimeEquals(Convert.FromHexString(expected), Convert.FromHexString(request.Proof)))
+                throw new RouteCatalogUnavailableException("The owner proof is not for this exact retained dispatch fence.");
+        }
+    }
+
+    private sealed class StoppedFleetMaintenanceService(IConfiguration configuration, IRouteCatalogStateStore store,
+        IRouteCatalogAuthority authority, IOptions<RouteCatalogHostOptions> options, StoppedFleetVerifier verifier) : BackgroundService
+    {
+        protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+        {
+            string? ownerPath = configuration["Platform:Works:StoppedFleetOwner"];
+            if (string.IsNullOrEmpty(ownerPath)) return;
+            string proofPath = Path.Combine(Path.GetDirectoryName(ownerPath)!, StoppedFleetVerifier.ProofName);
+            if (!File.Exists(proofPath)) return;
+            while (true)
+            {
+                stoppingToken.ThrowIfCancellationRequested();
+                if (options.Value.Identity is not null)
+                {
+                    try
+                    {
+                        var state = (await store.ReadAsync(stoppingToken).ConfigureAwait(false)).State;
+                        if (state.Leases.Count == 0) return;
+                        if (state.Pending is not null)
+                        {
+                            var verified = await verifier.ReadAsync(stoppingToken).ConfigureAwait(false);
+                            foreach (var fence in verified.State.Leases)
+                                await authority.ReconcileAsync(new RouteCatalogQuiescenceRequest(fence.LeaseId, fence.RootDigest, fence.Epoch,
+                                    StoppedFleetVerifier.FenceProof(verified.Owner, verified.Document, fence)), stoppingToken).ConfigureAwait(false);
+                            return;
+                        }
+                    }
+                    catch (RouteCatalogUnavailableException exception) when (exception.Category == RouteCatalogRefusalReason.Backend) { }
+                }
+                await Task.Delay(50, stoppingToken).ConfigureAwait(false);
+            }
         }
     }
 }

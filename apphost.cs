@@ -1,7 +1,7 @@
 #!/usr/bin/env dotnet
 #:sdk Aspire.AppHost.Sdk@17.0.2
 #:property ManagePackageVersionsCentrally=false
-#:property RuntimeFrameworkVersion=11.0.0
+#:property RuntimeFrameworkVersion=11.0.1
 #:property SuppressAspireAppHostSdkObsoleteWarning=true
 #:package Aspire.Hosting.Docker@17.0.2
 #:package Aspire.Hosting.Kubernetes@17.0.2

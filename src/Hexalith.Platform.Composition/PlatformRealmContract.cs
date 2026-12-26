@@ -203,7 +203,8 @@ internal sealed class PlatformRealmContract
         return new PlatformRealmContract(declaration);
     }
 
-    internal IReadOnlyList<Client> SelectClients(IEnumerable<JsonElement> declarations, string? registryRedirect = null)
+    internal IReadOnlyList<Client> SelectClients(IEnumerable<JsonElement> declarations, string? registryRedirect = null,
+        string? registrySyntheticRedirect = null)
     {
         Dictionary<string, Principal> principals = new(StringComparer.Ordinal);
         HashSet<string> gatewayReceivers = new(StringComparer.Ordinal);
@@ -246,6 +247,12 @@ internal sealed class PlatformRealmContract
                 if (client.Surface != "ui") selected.Add(client);
                 else if (registryRedirect is not null)
                     selected.Add(client with { RedirectUri = RequireRegistryRedirect(registryRedirect) });
+                else if (registrySyntheticRedirect is not null)
+                {
+                    if (registrySyntheticRedirect != PlatformLocalRealm.RegistrySyntheticEnrollment.RedirectUri)
+                        throw new InvalidDataException("Registry synthetic caller requires the exact loopback callback.");
+                    selected.Add(client with { RedirectUri = registrySyntheticRedirect });
+                }
                 continue;
             }
 
@@ -268,7 +275,7 @@ internal sealed class PlatformRealmContract
             selected.Add(client);
         }
 
-        if (registryRedirect is not null && !selected.Any(client => client.Id == RegistryUi))
+        if ((registryRedirect is not null || registrySyntheticRedirect is not null) && !selected.Any(client => client.Id == RegistryUi))
             throw new InvalidDataException("Missing Registry UI declaration.");
 
         if (principals.Count != 0)

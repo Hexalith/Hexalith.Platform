@@ -57,6 +57,25 @@ internal static class PlatformLocalRealm
         }
     }
 
+    internal sealed class RegistrySyntheticEnrollment(string password)
+    {
+        internal const string Username = "works-registry-synthetic";
+        internal const string PasswordParameter = "works-registry-synthetic-password";
+        internal const string PasswordEnvironment = "HEXALITH_LOCAL_REALM_WORKS_REGISTRY_SYNTHETIC_PASSWORD";
+        internal const string RedirectUri = "http://127.0.0.1/works-registry-callback";
+        internal static readonly string[] Domains = ["work", "work-tree"];
+        internal static readonly string[] Permissions = ["command:submit", "command:query", "command:replay"];
+
+        internal string Password => password;
+
+        internal void Bind(IDistributedApplicationBuilder builder, IResourceBuilder<ContainerResource> keycloak)
+        {
+            string encoded = JsonEncodedText.Encode(password).ToString().Replace("$", "\\u0024", StringComparison.Ordinal);
+            var parameter = builder.AddParameter(PasswordParameter, () => encoded, publishValueAsDefault: false, secret: true);
+            keycloak.WithEnvironment(PasswordEnvironment, parameter);
+        }
+    }
+
     private static readonly JsonSerializerOptions RealmJson = new() { WriteIndented = true };
 
     /// <summary>Renders an import from validated selected module declarations and caller-supplied run values.</summary>
@@ -90,13 +109,16 @@ internal static class PlatformLocalRealm
     internal const string RegistryBlocked = "Registry UI requires approved server custody and exact gateway enforcement.";
 
     internal static PreparedRealm PrepareWorksPreview(string eventStoreDeclarationPath, int port, string syntheticTenantId,
-        string? registryRedirect = null)
+        string? registryRedirect = null, RegistrySyntheticEnrollment? registrySynthetic = null)
     {
-        if (registryRedirect is not null && !WorksRegistryAccess.IsRegistryTenant(syntheticTenantId))
+        if (registryRedirect is not null && registrySynthetic is not null)
+            throw new InvalidOperationException(RegistryBlocked);
+        if ((registryRedirect is not null || registrySynthetic is not null) && !WorksRegistryAccess.IsRegistryTenant(syntheticTenantId))
             throw new InvalidDataException("Registry UI requires one canonical disposable tenant.");
         PlatformRealmContract contract = PlatformRealmContract.Load();
         JsonElement eventStore = PlatformRealmContract.ReadEventStoreDeclaration(eventStoreDeclarationPath);
-        IReadOnlyList<Client> clients = contract.SelectClients([eventStore, PlatformRealmContract.ReadWorksPreviewPrincipals()], registryRedirect);
+        IReadOnlyList<Client> clients = contract.SelectClients([eventStore, PlatformRealmContract.ReadWorksPreviewPrincipals()],
+            registryRedirect, registrySynthetic is null ? null : RegistrySyntheticEnrollment.RedirectUri);
         foreach (string issuer in new[] { "eventstore", "eventstore-admin", "works" })
         {
             if (!clients.Any(client => client.Id == issuer && client.Surface == "service"))
@@ -105,7 +127,7 @@ internal static class PlatformLocalRealm
             }
         }
 
-        return PrepareLocal(contract, clients, port, syntheticTenantId);
+        return PrepareLocal(contract, clients, port, syntheticTenantId, registrySynthetic: registrySynthetic);
     }
 
     /// <summary>Prepares the Development realm instance, adding the instance-only local operator when grants are supplied.</summary>
@@ -210,7 +232,7 @@ internal static class PlatformLocalRealm
 
     private static PreparedRealm PrepareLocal(PlatformRealmContract contract, IReadOnlyList<Client> clients, int port, string syntheticTenantId,
         IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
-        string? containerRunId = null, FoldersProbeEnrollment? foldersProbe = null)
+        string? containerRunId = null, FoldersProbeEnrollment? foldersProbe = null, RegistrySyntheticEnrollment? registrySynthetic = null)
     {
         var secrets = clients.Where(client => contract.Model.Classes[client.Surface] == "confidential")
             .ToDictionary(client => client.Id, _ => Convert.ToHexString(RandomNumberGenerator.GetBytes(32)), StringComparer.Ordinal);
@@ -218,13 +240,13 @@ internal static class PlatformLocalRealm
         string host = containerRunId is null ? "127.0.0.1" : PlatformRealmTransport.Host;
         var realmUrl = new UriBuilder(Uri.UriSchemeHttp, host, port, "/realms/" + contract.Model.Realm).Uri;
         var transport = containerRunId is null ? null : new PlatformRealmTransport(containerRunId, realmUrl);
-        return Prepare(contract, clients, realmUrl, syntheticTenantId, secrets, gatewayQueryDomains, operatorGrants, transport, foldersProbe);
+        return Prepare(contract, clients, realmUrl, syntheticTenantId, secrets, gatewayQueryDomains, operatorGrants, transport, foldersProbe, registrySynthetic);
     }
 
     private static PreparedRealm Prepare(PlatformRealmContract contract, IReadOnlyList<Client> clients,
         Uri realmUrl, string syntheticTenantId, IReadOnlyDictionary<string, string> clientSecrets,
         IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
-        PlatformRealmTransport? transport = null, FoldersProbeEnrollment? foldersProbe = null)
+        PlatformRealmTransport? transport = null, FoldersProbeEnrollment? foldersProbe = null, RegistrySyntheticEnrollment? registrySynthetic = null)
     {
         ArgumentNullException.ThrowIfNull(realmUrl);
         ArgumentNullException.ThrowIfNull(clientSecrets);
@@ -268,7 +290,7 @@ internal static class PlatformLocalRealm
             throw new ArgumentException("Run secrets must match the selected confidential realm clients.", nameof(clientSecrets));
         }
 
-        string import = BuildImport(realm, clients, realmUrl, syntheticTenantId, operatorGrants, foldersProbe is not null)
+        string import = BuildImport(realm, clients, realmUrl, syntheticTenantId, operatorGrants, foldersProbe is not null, registrySynthetic is not null)
             .ToJsonString(RealmJson) + "\n";
         string[] gatewayCallers = clients
             .Where(client => client.Surface == "service"
@@ -278,11 +300,11 @@ internal static class PlatformLocalRealm
             .Order(StringComparer.Ordinal)
             .ToArray();
         return new PreparedRealm(realmUrl, realm.Realm, import, secrets,
-            clients.Where(client => client.BoundOperations is not null).ToArray(), syntheticTenantId, gatewayQueryDomains, gatewayCallers, transport, foldersProbe);
+            clients.Where(client => client.BoundOperations is not null).ToArray(), syntheticTenantId, gatewayQueryDomains, gatewayCallers, transport, foldersProbe, registrySynthetic);
     }
 
     internal static JsonObject BuildImport(RealmContract realm, IReadOnlyList<Client> clients, Uri realmUrl, string tenant,
-        IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null, bool foldersProbe = false)
+        IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null, bool foldersProbe = false, bool registrySynthetic = false)
     {
         HashSet<string> selectedServices = clients.Where(client => client.Surface == "service")
             .Select(client => client.Id).ToHashSet(StringComparer.Ordinal);
@@ -398,6 +420,7 @@ internal static class PlatformLocalRealm
                     // The realm operator alone supplies these on the approved subject after login.
                     foreach (string suffix in new[] { "tenant", "domain", "permission" })
                         mappers.Add(SubjectMapper(RegistryAttributePrefix, suffix, multiple: suffix != "tenant"));
+                    if (registrySynthetic) RenderRegistrySyntheticUser(tenant, users);
                 }
             }
 
@@ -507,6 +530,33 @@ internal static class PlatformLocalRealm
             ["id.token.claim"] = "false",
             ["userinfo.token.claim"] = "false",
         });
+
+    private static void RenderRegistrySyntheticUser(string tenant, JsonArray users)
+    {
+        JsonObject attributes = new()
+        {
+            [RegistryAttributePrefix + "tenant"] = new JsonArray(tenant),
+            [RegistryAttributePrefix + "domain"] = Strings(RegistrySyntheticEnrollment.Domains),
+            [RegistryAttributePrefix + "permission"] = Strings(RegistrySyntheticEnrollment.Permissions),
+        };
+        users.Add(new JsonObject
+        {
+            ["username"] = RegistrySyntheticEnrollment.Username,
+            ["firstName"] = "Works",
+            ["lastName"] = "Registry",
+            ["email"] = "works-registry-synthetic@example.test",
+            ["emailVerified"] = true,
+            ["enabled"] = true,
+            ["groups"] = new JsonArray("/" + FoldersProbeEnrollment.AdmissionGroup),
+            ["attributes"] = attributes,
+            ["credentials"] = new JsonArray(new JsonObject
+            {
+                ["type"] = "password",
+                ["value"] = Placeholder(RegistrySyntheticEnrollment.PasswordEnvironment),
+                ["temporary"] = false,
+            }),
+        });
+    }
 
     private static void RenderFoldersProbe(string tenant, JsonArray mappers, JsonArray users)
     {
@@ -629,7 +679,7 @@ internal static class PlatformLocalRealm
 
     internal sealed class PreparedRealm(Uri url, string name, string import, IReadOnlyDictionary<string, string> secrets,
         IReadOnlyList<Client> boundClients, string syntheticTenantId, IReadOnlyDictionary<string, string[]>? gatewayQueryDomains, IReadOnlyList<string> gatewayCallers,
-        PlatformRealmTransport? transport, FoldersProbeEnrollment? foldersProbe)
+        PlatformRealmTransport? transport, FoldersProbeEnrollment? foldersProbe, RegistrySyntheticEnrollment? registrySynthetic = null)
     {
         internal string Import => import;
 
@@ -720,7 +770,7 @@ internal static class PlatformLocalRealm
 
         internal RealmResource AddResource(IDistributedApplicationBuilder builder, string workspace)
         {
-            if (secrets.ContainsKey(PlatformRealmContract.RegistryUi))
+            if (secrets.ContainsKey(PlatformRealmContract.RegistryUi) && registrySynthetic is null)
                 throw new InvalidOperationException(RegistryBlocked);
             return AddCore(builder, workspace, null);
         }
@@ -731,6 +781,7 @@ internal static class PlatformLocalRealm
             preparation.Validate(builder);
             if (url.AbsoluteUri != WorksRegistryPreparation.Issuer || syntheticTenantId != WorksRegistryPreparation.Tenant
                 || ReadOnlyAttributes != "hexalith-works-registry-*" || transport is not null || foldersProbe is not null
+                || registrySynthetic is not null
                 || JsonNode.Parse(import)!["clients"]!.AsArray().Single(
                     c => c!["clientId"]!.GetValue<string>() == PlatformRealmContract.RegistryUi)!["redirectUris"]!
                     .AsArray().Single()!.GetValue<string>() != WorksRegistryPreparation.Redirect
@@ -811,6 +862,7 @@ internal static class PlatformLocalRealm
             }
             preparation?.Require();
             foldersProbe?.Bind(builder, keycloak);
+            registrySynthetic?.Bind(builder, keycloak);
             if (ReadOnlyAttributes is { } attributes)
                 keycloak.WithEnvironment(FoldersProbeEnrollment.ReadOnlyAttributesEnvironment, attributes);
 

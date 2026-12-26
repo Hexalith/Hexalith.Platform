@@ -10,8 +10,8 @@ namespace Hexalith.Platform.Composition;
 internal static class WorksPreviewManagedRuntime
 {
     /// <summary>The independently checked current shared Core and ASP.NET Core runtime.</summary>
-    internal const string Version = "11.0.0";
-    private const string _refusal = "Works Development requires the qualified shared .NET 11.0.0 Core/JSON runtime and highest installed Core/ASP.NET Core 11.0.0; other managed runtimes require qualification.";
+    internal const string Version = "11.0.1";
+    private const string _refusal = "Works Development requires the qualified shared .NET 11.0.1 Core/JSON runtime and highest installed Core/ASP.NET Core 11.0.1; other managed runtimes require qualification.";
 
     /// <summary>Checks the actual host and installed runtimes before the Development model creates resources or private run state.</summary>
     internal static void Require()

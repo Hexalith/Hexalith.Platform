@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 
 using Hexalith.EventStore.Contracts.Effects;
+using Hexalith.EventStore.Contracts.Routing;
 using Hexalith.EventStore.Extensions;
 using Hexalith.EventStore.Server.Commands;
 using Hexalith.EventStore.Server.Configuration;
@@ -73,6 +74,70 @@ public sealed class WorksRegistryStartupTests
                 File.Exists(path).ShouldBeFalse();
             }
             File.Exists(Path.Combine(directory, "trusted-effects.jsonl")).ShouldBeFalse();
+        }
+        finally { Directory.Delete(directory, recursive: true); }
+    }
+}
+
+/// <summary>Verifies run-scoped catalog key custody binding against gateway IdempotencyAdmission settings.</summary>
+public sealed class WorksRegistryCatalogCustodyTests
+{
+    [Fact]
+    public async Task ActorStartupVerifiesConfiguredCatalogKeyCustody()
+    {
+        string directory = Directory.CreateTempSubdirectory("registry-startup-custody-").FullName;
+        try
+        {
+            string revision = Environment.GetEnvironmentVariable("WorksRegistryOwnerRevision").ShouldNotBeNull();
+            var (environment, catalog, _, instance) = WorksRegistryActorHostTests.PrepareCatalog(directory, revision);
+            IdempotencyCatalogEntry[] customEntries = [.. catalog.Idempotency.Select(entry =>
+            {
+                IdempotencyCatalogEntry updated = entry with
+                {
+                    ActiveDigestKeyGeneration = "story415",
+                    ReaderDigestKeyGenerations = ["story415"],
+                    SecretStore = "secretstore",
+                    LogicalSecretName = "eventstore-idempotency-ring",
+                    SecretMapGeneration = "story415",
+                    KeyMap = [new DigestKeyMapReference("story415", "story415")],
+                };
+                return updated with { ContentDigest = RouteCatalogCodec.ComputeIdempotencyEntryDigest(updated) };
+            })];
+            RouteCatalogEnvelope custom = RouteCatalogCodec.Seal(catalog with { Idempotency = customEntries });
+            string customRoot = RouteCatalogCodec.ComputeRootDigest(custom);
+            string catalogPath = Path.Combine(directory, "catalog.json");
+            File.WriteAllBytes(catalogPath, RouteCatalogCodec.Encode(custom));
+            File.WriteAllBytes(Path.Combine(directory, "receipt.json"),
+                JsonSerializer.SerializeToUtf8Bytes(new { instanceId = instance, rootDigest = customRoot, bindingVersion = 2 }));
+            environment["EventStore__RouteCatalog__DevelopmentBootstrap__RootDigest"] = customRoot;
+
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Development" });
+            foreach (var (key, value) in environment)
+                builder.Configuration[key.Replace("__", ":", StringComparison.Ordinal)] = value;
+            builder.Configuration["Platform:Works:DelegationDirectory"] = directory;
+            builder.Configuration["Platform:Works:SyntheticTenantId"] = "sdk415-tree-startup";
+            builder.Services.AddDaprClient();
+            builder.Services.AddEventStore();
+            builder.Services.AddEventStoreServer(builder.Configuration);
+            builder.Services.AddEventStoreRunScopedCatalogGateway(builder.Configuration);
+            WorksRegistryActorServices.Register(builder, true);
+            await using var app = builder.Build();
+
+            // Without matching EventStore:IdempotencyAdmission config, custom key custody is refused.
+            Should.Throw<InvalidOperationException>(() => WorksRegistryActorServices.Verify(app.Services))
+                .Message.ShouldBe("DependencyNotAvailable: Works Registry declared adapters differ from catalog.");
+
+            app.Configuration["EventStore:IdempotencyAdmission:ActiveDigestKeyVersion"] = "other-v1";
+            app.Configuration["EventStore:IdempotencyAdmission:DigestKeySecretStoreName"] = "secretstore";
+            app.Configuration["EventStore:IdempotencyAdmission:DigestKeySecretName"] = "eventstore-idempotency-ring";
+            app.Configuration["EventStore:IdempotencyAdmission:DigestKeySecretGeneration"] = "story415";
+            app.Configuration["EventStore:IdempotencyAdmission:DigestKeys:story415"] = Convert.ToBase64String(new byte[32]);
+            Should.Throw<InvalidOperationException>(() => WorksRegistryActorServices.Verify(app.Services))
+                .Message.ShouldBe("DependencyNotAvailable: Works Registry declared adapters differ from catalog.");
+
+            app.Configuration["EventStore:IdempotencyAdmission:ActiveDigestKeyVersion"] = "story415";
+            WorksRegistryActorServices.Verify(app.Services);
+            File.Exists(Path.Combine(directory, "registry-eventstore.json")).ShouldBeTrue();
         }
         finally { Directory.Delete(directory, recursive: true); }
     }
