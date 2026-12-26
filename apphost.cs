@@ -15,6 +15,7 @@
 #:package System.Security.Cryptography.Pkcs@11.0.1
 #:package Microsoft.IdentityModel.Tokens@8.26.0
 #:package Microsoft.IdentityModel.JsonWebTokens@8.26.0
+#:package Microsoft.IdentityModel.Protocols.OpenIdConnect@8.26.0
 #:project src/Hexalith.Platform.Composition/Hexalith.Platform.Composition.csproj
 using Aspire.Hosting;
 using Hexalith.Platform.Composition;
