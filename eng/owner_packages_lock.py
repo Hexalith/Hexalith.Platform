@@ -214,7 +214,8 @@ def restore_surfaces(catalog_body, work, surfaces=SURFACES, run=subprocess.run):
     build = ET.Element("Project")
     properties = ET.SubElement(build, "PropertyGroup")
     for key, value in (("UseHexalithProjectReferences", "false"), ("CentralPackageTransitivePinningEnabled", "true"),
-                       ("Configuration", "Release")):
+                       ("Configuration", "Release"), ("TreatWarningsAsErrors", "true"),
+                       ("NuGetAudit", "true"), ("NuGetAuditMode", "all"), ("NuGetAuditLevel", "low")):
         ET.SubElement(properties, key).text = value
     ET.ElementTree(build).write(work / "Directory.Build.props", encoding="utf-8", xml_declaration=True)
     (work / "nuget.config").write_text('<?xml version="1.0" encoding="utf-8"?>\n<configuration><packageSources><clear />'
@@ -231,11 +232,14 @@ def restore_surfaces(catalog_body, work, surfaces=SURFACES, run=subprocess.run):
         project = directory / (name + ".csproj")
         ET.ElementTree(_surface_project(name, references)).write(project, encoding="utf-8", xml_declaration=True)
         result = run(["dotnet", "restore", str(project), "--configfile", str(work / "nuget.config"), "--packages", str(packages),
-                      "-nodeReuse:false", "-p:NuGetAudit=false"], cwd=work, env=environment, capture_output=True, text=True,
+                      "-nodeReuse:false"], cwd=work, env=environment, capture_output=True, text=True,
                      timeout=RESTORE_TIMEOUT)
         if result.returncode:
             raise ValueError("Restoring the " + name + " owner references against the pinned catalog failed:\n" + result.stdout + result.stderr)
         documents[name] = json.loads((directory / "obj/project.assets.json").read_bytes())
+        audit = documents[name].get("project", {}).get("restore", {}).get("restoreAuditProperties", {})
+        if (audit.get("enableAudit"), audit.get("auditMode"), audit.get("auditLevel")) != ("true", "all", "low"):
+            raise ValueError(f"{name} requires NuGet audit of all dependencies at low severity.")
     return documents, packages
 
 

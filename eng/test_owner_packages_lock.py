@@ -181,7 +181,9 @@ class OwnerPackageLockTests(unittest.TestCase):
             calls.append((argv, env))
             project = Path(argv[2])
             (project.parent / "obj").mkdir()
-            (project.parent / "obj/project.assets.json").write_text(json.dumps(assets({"Hexalith.Tenants.Contracts/8.0.1": "package"})))
+            document = assets({"Hexalith.Tenants.Contracts/8.0.1": "package"})
+            document["project"] = {"restore": {"restoreAuditProperties": {"enableAudit": "true", "auditLevel": "low", "auditMode": "all"}}}
+            (project.parent / "obj/project.assets.json").write_text(json.dumps(document))
             return subprocess.CompletedProcess(argv, 0, "", "")
 
         work = self.root / "work"
@@ -191,11 +193,14 @@ class OwnerPackageLockTests(unittest.TestCase):
         self.assertEqual((work / "Directory.Packages.props").read_bytes(), b"<Project>catalog</Project>")
         props = {element.tag: element.text for element in ET.parse(work / "Directory.Build.props").getroot().iter()}
         self.assertEqual((props["UseHexalithProjectReferences"], props["CentralPackageTransitivePinningEnabled"]), ("false", "true"))
+        self.assertEqual([props.get(key) for key in ("NuGetAudit", "NuGetAuditMode", "NuGetAuditLevel", "TreatWarningsAsErrors")],
+                         ["true", "all", "low", "true"])
         sources = ET.parse(work / "nuget.config").getroot().find("packageSources")
         self.assertEqual([(element.tag, element.get("value")) for element in sources], [("clear", None), ("add", "https://api.nuget.org/v3/index.json")])
         for (argv, env), (name, references) in zip(calls, SURFACES.items()):
             self.assertEqual(Path(argv[2]).name, name + ".csproj")
             self.assertEqual(argv[3:7], ["--configfile", str(work / "nuget.config"), "--packages", str(packages)])
+            self.assertFalse(any("nugetaudit" in arg.lower() for arg in argv))
             self.assertEqual(env["NUGET_PACKAGES"], str(packages))
             included = [item.get("Include") for item in ET.parse(argv[2]).getroot().iter("PackageReference")]
             self.assertEqual(included, list(references))
@@ -203,6 +208,18 @@ class OwnerPackageLockTests(unittest.TestCase):
         failed.mkdir()
         with self.assertRaisesRegex(ValueError, "owner references against the pinned catalog failed"):
             restore_surfaces(b"<Project />", failed, run=lambda argv, **_: subprocess.CompletedProcess(argv, 1, "", "NU1102"))
+
+    def test_restore_refuses_missing_or_reduced_auditing_even_on_success(self):
+        for audit in ({}, {"enableAudit": "false"}, {"enableAudit": "true", "auditLevel": "low", "auditMode": "direct"},
+                      {"enableAudit": "true", "auditLevel": "high", "auditMode": "all"}):
+            def run(argv, **kwargs):
+                obj = Path(argv[2]).parent / "obj"
+                obj.mkdir()
+                (obj / "project.assets.json").write_text(json.dumps({"project": {"restore": {"restoreAuditProperties": audit}}}))
+                return subprocess.CompletedProcess(argv, 0, "", "")
+
+            with self.subTest(audit=audit), tempfile.TemporaryDirectory(dir=self.root) as work, self.assertRaisesRegex(ValueError, "audit"):
+                restore_surfaces(b"<Project />", work, run=run)
 
     def test_check_refuses_a_lock_that_differs_from_the_regenerated_one(self):
         expected = lock_packages(self.closure, self.packages, get=self.get, verify=signed)
