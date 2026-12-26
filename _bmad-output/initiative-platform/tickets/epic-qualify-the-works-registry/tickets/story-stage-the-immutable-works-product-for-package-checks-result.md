@@ -1,7 +1,7 @@
 ---
 title: "Stage the immutable Works product for package checks"
 ticket: 20
-status: built
+status: done
 interactive: true
 review: high
 review_model: "session model"

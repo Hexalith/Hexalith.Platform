@@ -4,7 +4,7 @@ title: "Control production access explicitly"
 parent: "initiative-platform"
 covers: ["R11", "R12", "R15"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
-after: []
+after: ["epic-deploy-to-production-with-verification-and-one-shot-recovery-g1"]
 risk: "medium"
 ---
 
@@ -53,3 +53,4 @@ Production-user access is explicit and reconciled. Permitted and denied operatio
 ## Notes
 
 - Sequencing: Preparatory admission work is separate from activating live production-user access. G1 precedes live SM-4 verification.
+- Decision: 2026-12-26. Declared Epic 6 in the initiative breakdown (for Story 7.4 after 6.23) and gated Epic 7 on Epic 6 so unstarted production-access stories do not surface before G1.

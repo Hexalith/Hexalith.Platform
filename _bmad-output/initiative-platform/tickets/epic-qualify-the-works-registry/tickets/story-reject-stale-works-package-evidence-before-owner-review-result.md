@@ -1,7 +1,7 @@
 ---
 title: "Reject stale Works package evidence before owner review"
 ticket: 30
-status: built
+status: done
 interactive: true
 review: high
 baseline_revision: "711c85b25a3a5d1db76a5aeab698a2b80db9b8ab"

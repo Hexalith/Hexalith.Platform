@@ -1,7 +1,7 @@
 ---
 title: "Reconcile the two caller reports offline"
 ticket: 23
-status: built
+status: done
 interactive: true
 review: high
 review_model: "session model"

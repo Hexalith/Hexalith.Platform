@@ -1,6 +1,6 @@
 ---
 ticket: 7
-status: "in-review"
+status: in-progress
 type: "feature"
 v6_key: "3-7-discover-enabled-operations-through-connected-mcpcli"
 v6_source: "_bmad-output/implementation-artifacts/spec-3-7-onboard-a-run-scoped-folders-probe-caller.md"

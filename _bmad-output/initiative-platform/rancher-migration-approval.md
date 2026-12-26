@@ -5,7 +5,7 @@ id: SPEC-kubesphere-to-rancher
 status: approved
 created: 2026-10-01
 scope: Epic 4 cluster-management migration and downstream qualification
-source: sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md
+source: _history/sprint-change-proposal-2026-10-01/sprint-change-proposal-2026-10-01.md
 ---
 
 # KubeSphere to Rancher migration

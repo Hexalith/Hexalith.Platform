@@ -3,7 +3,7 @@ title: 'Prove Works compatibility and supply caller cases'
 type: feature
 ticket: 10
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '56ec483194a6efc7481c750fb8d1a88c7e24e5c7'
 route: full
 route_source: auto

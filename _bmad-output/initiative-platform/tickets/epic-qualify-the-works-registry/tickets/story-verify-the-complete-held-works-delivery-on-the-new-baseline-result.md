@@ -1,7 +1,7 @@
 ---
 title: "Verify the complete held Works delivery on the new baseline"
 ticket: 29
-status: built
+status: done
 interactive: true
 review: high
 baseline_revision: "454c07b48634382ccdfa054b6b110854be6ee08c"

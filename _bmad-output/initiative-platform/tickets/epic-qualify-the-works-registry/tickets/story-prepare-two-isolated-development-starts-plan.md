@@ -3,7 +3,7 @@ title: 'Prepare two isolated Development starts'
 type: feature
 ticket: '8'
 created: '2026-12-23'
-status: built
+status: done
 baseline_revision: '5193541ca940870d0722c81e7d91270c6c4f281f'
 route: full
 route_source: auto

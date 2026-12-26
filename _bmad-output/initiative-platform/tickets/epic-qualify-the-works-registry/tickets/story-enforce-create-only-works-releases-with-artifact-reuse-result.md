@@ -1,7 +1,7 @@
 ---
 title: "Enforce create-only Works releases with artifact reuse"
 ticket: 24
-status: built
+status: done
 interactive: true
 review: high
 review_model: "session model"

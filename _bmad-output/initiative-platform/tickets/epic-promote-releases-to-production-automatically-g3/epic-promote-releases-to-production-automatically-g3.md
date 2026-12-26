@@ -4,7 +4,7 @@ title: "Promote releases to production automatically (G3)"
 parent: "initiative-platform"
 covers: ["R6", "R8", "R10", "R13"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
-after: []
+after: ["epic-recover-production-from-disaster-and-open-it-to-users-g2"]
 risk: "medium"
 status: "in-progress"
 ---
@@ -57,3 +57,5 @@ G3 proves compatibility, currency and promotion-stop behavior before automatic p
 ## Notes
 
 - Sequencing: Currency policy/evaluator work is available to earlier gates. G3 activation waits for G2 and completed qualifying rehearsals.
+- Decision: 2026-12-26. Cleared the Epic 6 ↔ Epic 9 cycle (`6.14 → 9.2` vs `9.8 → 8.19`) by honoring Story 9.2's frozen approach: Story 6.14 implements the evaluator and admission integration, while Story 9.2 waits on `6.14`, `6.23`, and `8.17` for drill and weekly qualification. Declared Epics 6 and 8 in the initiative breakdown and gated Epic 9 on Epic 8.
+- Refinement carry-forwards (from archived 2026-09-28/29 readiness log): add the remaining deputy prohibitions (clear stop, grant/revoke admission, reopen pre-G2 ingress) and accepted-cause recurrence check to Story 9.5 (`C-13`) when refining Epic 9.

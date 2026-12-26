@@ -1,7 +1,7 @@
 ---
 title: "Align the five Works packages with verified dependencies"
 ticket: 25
-status: built
+status: done
 interactive: false
 review: thorough
 review_source: pinned

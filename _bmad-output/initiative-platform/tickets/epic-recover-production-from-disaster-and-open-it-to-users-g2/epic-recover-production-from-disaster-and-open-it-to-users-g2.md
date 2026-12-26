@@ -4,7 +4,7 @@ title: "Recover production from disaster and open it to users (G2)"
 parent: "initiative-platform"
 covers: ["R8", "R9", "R10", "R13", "R14", "R15"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
-after: []
+after: ["epic-deploy-to-production-with-verification-and-one-shot-recovery-g1"]
 risk: "medium"
 ---
 
@@ -61,3 +61,5 @@ Coverage, point recovery, erasure continuity and recovery drills meet the stated
 ## Notes
 
 - Sequencing: Keep early capacity and executor preparation independent. Opening G2 requires G1 plus Epic 7 access/isolation evidence and the approved recovery criteria.
+- Decision: 2026-12-26. Moved former Story 8.1 (replacement capacity and recovery host selection) to Epic 6 as Story 6.26 to clear the Epic 6 ↔ Epic 8 cycle (`6.9 → 8.1` vs `8.19 → 6.24`); carried `R7` (`AR-28`) on Story 8.9 to keep Epic 8 coverage complete. Declared Epics 6 and 7 in the initiative breakdown and gated Epic 8 on Epic 6.
+- Refinement carry-forwards (from archived 2026-09-28/29 readiness log): add explicit Administrator recovery-owner confirmation to Story 8.4 (`C-14`), explicit SM-6 cadence/retention/monitoring checks to Story 8.17 (`C-12`), and prerequisites `8.7`/`8.10`/`8.11`/`8.13` plus failure/stop checks to Story 8.16 (`C-10`) when refining Epic 8.

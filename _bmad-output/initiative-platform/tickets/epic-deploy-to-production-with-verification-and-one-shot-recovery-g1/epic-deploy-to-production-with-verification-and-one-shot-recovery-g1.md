@@ -4,7 +4,7 @@ title: "Deploy to production with verification and one-shot recovery (G1)"
 parent: "initiative-platform"
 covers: ["R7", "R8", "R10", "R13"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
-after: []
+after: ["epic-gate-every-release-on-exact-release-staging-evidence"]
 risk: "medium"
 status: "in-progress"
 ---
@@ -88,3 +88,5 @@ This decision covers monitoring policy only. [Story 4.14 staging foundation, Sta
 ### G1 sequencing
 
 - Sequencing: The G1 gate needs first-install evidence, not completed Epic 5 baseline-dependent rehearsal. If an approved attempt would retain data, require the applicable Epic 8 recovery point before any mutation.
+- Decision: 2026-12-26. Reconciled cross-epic cycles: moved former Story 5.8 into Epic 6 as Story 6.25 (ordered after 6.23, covering `R2, R4, R15`); moved former Story 8.1 into Epic 6 as Story 6.26 (ordered before 6.9, covering `R10, R23, R24`); dropped `9.2` from Story 6.14's prerequisites per Story 9.2's frozen approach (6.14 delivers the evaluator/admission integration, while 9.2 follows `6.14`, `6.23`, and `8.17`). Added whole-epic gate on Epic 5.
+- Refinement carry-forwards (from archived 2026-09-28/29 readiness log): split Story 6.6 into its 4 approved bounded change windows (`C-16`) and pin Stories 6.3 and 6.4 after Story 4.4 (`C-04a`) when refining Epic 6.

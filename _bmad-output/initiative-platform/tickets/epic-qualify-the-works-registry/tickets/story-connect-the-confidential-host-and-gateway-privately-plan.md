@@ -3,7 +3,7 @@ title: 'Connect the confidential host and gateway privately'
 type: feature
 ticket: '6'
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '7db175c3a20560293d90ef14afc20f679b8c1f58'
 route: full
 route_source: auto

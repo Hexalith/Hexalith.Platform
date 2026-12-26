@@ -4,7 +4,7 @@ title: "Complete the MVP across every environment"
 parent: "initiative-platform"
 covers: ["R6", "R7", "R9", "R10", "R12"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
-after: []
+after: ["epic-deploy-to-production-with-verification-and-one-shot-recovery-g1"]
 risk: "medium"
 ---
 
@@ -52,3 +52,4 @@ All seven modules are enrolled where required and pass the full local, hosted an
 ## Notes
 
 - Sequencing: Stage enrollment, production enrollment, and aggregate MVP acceptance have separate gates. Only aggregate acceptance waits for G3.
+- Decision: 2026-12-26. Declared Epics 6 and 9 in the initiative breakdown (for Stories 10.3 and 10.7) and gated Epic 10 on Epic 6 so unstarted MVP-completion stories do not surface before G1.

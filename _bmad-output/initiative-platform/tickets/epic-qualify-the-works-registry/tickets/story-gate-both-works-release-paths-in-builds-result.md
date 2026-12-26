@@ -1,7 +1,7 @@
 ---
 title: "Gate both Works release paths in Builds"
 ticket: 19
-status: built
+status: done
 interactive: true
 review: high
 review_model: "session model"

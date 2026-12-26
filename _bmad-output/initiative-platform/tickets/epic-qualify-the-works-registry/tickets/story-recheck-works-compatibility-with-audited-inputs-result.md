@@ -3,7 +3,7 @@ title: "Recheck Works compatibility with audited inputs"
 type: bugfix
 ticket: 22
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: 'f52027da10aa4ae0c4f3f605bd77339b50854c4d'
 route: full
 route_source: auto

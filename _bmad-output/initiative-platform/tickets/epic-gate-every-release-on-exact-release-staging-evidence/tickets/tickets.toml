@@ -1,3 +1,5 @@
+next_id = 13
+
 [[entry]]
 id = 1
 type = "story"
@@ -82,18 +84,6 @@ after = [6]
 hitl = false
 risk = "low"
 v6_key = "5-7-rehearse-a-fresh-install-when-production-has-no-baseline"
-
-[[entry]]
-id = 8
-type = "story"
-title = "Rehearse the rollback set and record compatibility evidence"
-description = "Staging to prove that production's baseline can read everything the candidate writes.\n\nAs Administrator,\nI want staging to prove that production's baseline can read everything the candidate writes,\nSo that automatic rollback is only ever used when it is safe.\n\n**Repo:** Hexalith.Platform (operations repository) · **Covers:** NFR-1, FR-6, AR-33, AR-34\n\n**Acceptance Criteria:**\n\n**Given** a candidate over production's working baseline\n**When** the staging attempt rehearses the AD-15 rollback set with HotReload off\n**Then** v1 evidence requires a candidate-new idempotent command. After explicit adoption of [staging evidence policy v2](../../../../../docs/contracts/staging-evidence-policy-v2.md), apply the following rule. Compare the exact baseline and candidate command catalogs and their contract identities. Exercise a newly introduced idempotent command if one exists. If the comparison proves none was added, exercise a suite-named existing idempotent command on the affected write path. Retain both catalog identities, comparison, command and successful baseline readback of candidate-written state and events. An unknown delta, missing suitable command or failed readback refuses automatic compatibility. Full E2E and all other AD-15 checks still apply.\n\n**Given** the rehearsal result and the effective change classification from the intake manifest\n**When** recorded\n**Then** the compatibility evidence names the recorded production baseline and its prepared rollback set\n**And** a failed rehearsal is recorded as breaking evidence, not as a staging failure\n\n**Given** the candidate changes the Dapr runtime\n**When** compatibility is rehearsed on the exact recorded baseline and candidate\n**Then** the rollback set demonstrates that the baseline reads candidate-written state and events. Failed readback follows the existing incompatible-release admission and recovery rules.\n\n**Given** staging retirements of catalog entries, keys or secrets\n**When** applied\n**Then** they stay expand-only relative to production's working baseline"
-verify = "Verify that v1 evidence requires a candidate-new idempotent command. After explicit adoption of [staging evidence policy v2](../../../../../docs/contracts/staging-evidence-policy-v2.md), apply the following rule. Compare the exact baseline and candidate command catalogs and their contract identities. Exercise a newly introduced idempotent command if one exists. If the comparison proves none was added, exercise a suite-named existing idempotent command on the affected write path. Retain both catalog identities, comparison, command and successful baseline readback of candidate-written state and events. An unknown delta, missing suitable command or failed readback refuses automatic compatibility. Full E2E and all other AD-15 checks still apply."
-covers = ["R1", "R2", "R7", "R8"]
-after = ["6.23"]
-hitl = false
-risk = "low"
-v6_key = "5-8-rehearse-the-rollback-set-and-record-compatibility-evidence"
 
 [[entry]]
 id = 9

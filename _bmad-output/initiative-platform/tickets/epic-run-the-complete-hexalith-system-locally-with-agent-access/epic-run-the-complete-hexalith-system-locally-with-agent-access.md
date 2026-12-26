@@ -67,3 +67,4 @@ The seven-module target and connected McpCli behavior are proven locally. SM-1â€
 
 - Waits on epic-develop-a-module-against-its-minimum-environment because Use the minimum composition and source mapping.
 - Waits on epic-test-modules-against-real-services-locally-and-in-ci because Use the run-owned lifecycle and published candidate-and-attachment policy.
+- Decision: 2026-12-26. Returned Stories 3.7 and 3.8 from review to `in-progress`: Slice 1 landed in `Hexalith.McpCli` `v6.0.4`, while Slices 2â€“3 (PKCE/keyring token source, EventStore actor/surface attestation, and live 7-module proofs waiting on Story 3.6) remain open in `deferred-work.md`.

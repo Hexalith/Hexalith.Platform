@@ -3,7 +3,7 @@ title: 'Enroll and revoke the ordinary Registry subject'
 type: feature
 ticket: 5
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: 'd7e06a172732a86dd041eed880641795c1aebcde'
 route: full
 route_source: pinned

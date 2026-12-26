@@ -1,7 +1,7 @@
 ---
 epic: 1
 date: 2026-10-22
-verdict: rejected
+verdict: accepted-with-open-items
 criteria: declared
 headless: false
 phase: complete
@@ -155,6 +155,17 @@ All owners are proposed accountable maintainer roles. All changes below await th
 The machine verdict means the epic is not accepted on the current evidence. A human may explicitly override it to `accepted-with-open-items`; any such decision must name the accepted gaps and remain recorded here. No override is inferred from historical story approval. The retrospective lifecycle key can still become `done`: it records completion of this review, not acceptance of the epic. Story/epic implementation states are left for their owning workflows.
 
 Final tracking write succeeded through the bundled comment-preserving script: `epic-1-retrospective: optional → done`, six action items added, zero previous items updated. The script echoed `verdict: rejected`; the authoritative machine verdict remains this document’s frontmatter. Exact result: `../../../implementation-artifacts/evidence/epic-1-retro-2026-10-22/sprint-update-result.json`.
+
+### Owner Closure Override — 2026-12-26
+
+The product owner and user explicitly closed Epic 1 (`verdict: accepted-with-open-items`) after verifying every finding against `HEAD` (`f20125e2`):
+
+- **F1 (`epic-1-retro-active-identity`) — Closed:** Remediated in `bbce2af3`/`82877edf` (`WorkspaceRootResolver.StandaloneIdentity`, 183/183 tests passed in `../../../implementation-artifacts/evidence/epic-1-retro-remediation/README.md`).
+- **F2 (`epic-1-retro-enrollment-bindings`) — Closed for Epic 1:** Documented and tested in `bbce2af3`/`82877edf` (`docs/domain-module-enrollment.md`, `templates/domain-module-enrollment/platform-handoff.md`, `DomainEnrollmentBindingTests.cs`); real non-reference owner adoption remains covered by Epic 3 (`3.6`/`3.11`).
+- **F4 (`epic-1-retro-verification-fixtures`) & Audit Item 7 — Converted to tracked board bug:** Initial Oct 2026 fixture remediation passed in `82877edf`; the current `scripts/test-reference-module-declarations.py:363` server-count drift (`6` vs `7`) and Nov 19 Audit Item 7 (`PlatformRetentionProfile.cs` failed-run temporary private key cleanup) are tracked in [Backlog 3](../../../backlog/bug-clean-up-failed-run-keys-and-fix-declaration-matrix-count.md) as the immediate next engineering task.
+- **F3 (`epic-1-retro-parties-catalog`) & F6 (`epic-1-retro-tenants-readiness-scope`) — Retained as external owner deferrals:** Tracked in `../../deferred-work.md` for Parties and Tenants owners; neither blocks closing the local Epic 1 reference mechanism.
+- **F5 (`epic-1-retro-final-tuple-evidence`) — Carried forward:** Platform CI tuple binding closed in Stories `2.8`/`2.14`; remaining SM-2 runtime-tuple verification stays on Story `3.11`.
+- **Trace ownership (`R4`/`R6`):** `AR-2` (fixed ports/scheduler volume) and `AR-4` (AD-1 Helm chart rules) are satisfied by completed Stories `2.3` and `4.5` and parked on Epic 1.
 
 ## Open questions
 

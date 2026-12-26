@@ -15,7 +15,7 @@ status: in-progress
 
 ## Description
 
-**Next offline story · [13.28 · Stop Works delivery and release even on controller fallback](tickets/story-stop-works-delivery-and-release-even-on-controller-fallback.md).** The [13.24–13.27 offline results](epic-qualify-the-works-registry-result.md) are in review. Only the [CiCd 3B follow-ups](#cicd-offline-follow-ups) are approved for planning. [13.18 · Package eligibility](#reassess-1318) remains blocked and [13.13 · Readiness](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) remains independently held. See the [work order](#caller-work-order) and [developer prompt](#next-development-prompt).
+**Parked cleanly at [13.18 · Package eligibility](#reassess-1318) (2026-12-26).** All 21 offline stories (`13.4`–`13.12`, `13.19`–`13.30`) are accepted as `done`, while [13.1 · Development caller](tickets/story-authorize-a-development-ui-caller-across-works-restarts.md) stays open in review pending live `13.17` proof. [Story 13.30's advisory comparison](review/13-30-advisory-comparison.json) confirmed the unsigned `13.27` worksheets are obsolete across 9 bindings against `Works 5e4a1974 / Builds v6.24.0` and that owner enforcement gaps remain; meanwhile active `main` branches (`Builds v6.24.3+`, `CiCd 63365fc1`, `Platform v2.32.1`) have moved past `v6.24.0`. Keep `13.18` blocked, `13.13`–`13.17` / `13.2` / `13.3` held, and **Step 5b NO-GO** until owners confirm whether the 1B/2B/3B pre-parity route is still wanted or superseded. See [epic summary](epic-qualify-the-works-registry-result.md) and the [caller work order](#caller-work-order).
 
 ## Outcome
 
@@ -108,6 +108,7 @@ Verify the bundle digest, prerequisite, commit, tree and [eight guard hashes](..
 
 - Decision: 2026-12-25. The user approved the three CiCd 3B offline stories 13.28–13.30 and their verification criteria only. Use the unsigned 13.27 packet to check controller fallback first because a renderer change cannot protect an old controller. Bind the complete render to those stops before comparing package evidence. The comparison informs the existing 13.18 review. No prior story, receipt, requirement or invariant changes. No story was dropped.
 - Decision: 2026-12-25. Keep Works 1B, Builds 2B and CiCd 3B WITHHELD. This approval starts no implementation and grants no operational authority. Preserve the separate 13.13–13.17 holds, 13.1 open, 13.2 HOLD, Step 5b NO-GO and every release and runtime restriction.
+- Decision: 2026-12-26. Accepted all 21 offline stories (`13.4`–`13.12`, `13.19`–`13.30`) as `done`; preserved `13.1` open in review until `13.17` live two-start caller evidence and cleanup pass; preserved `13.27` untouched as a completed historical artifact whose hashes `13.30` pins. Parked Epic 13 cleanly at `13.18` rather than cutting a `13.31` refresh packet against `5e4a1974 / v6.24.0`, because `review/13-30-advisory-comparison.json` proves owner enforcement gaps remain on that baseline and active `main` branches (`Builds v6.24.3+` / `CiCd 63365fc1`) already lifted the standard-release Works hold. Require owner confirmation on whether the 1B/2B/3B pre-parity route is still wanted before replanning any refreshed packet. Keep `13.18` blocked, `13.13`–`13.17` / `13.2` / `13.3` held, and Step 5b NO-GO.
 
 ## Caller work order
 
@@ -143,9 +144,8 @@ All rows bind INV-1–INV-4. The completed offline builds remain in review. They
 | [13.16 · Qualify the isolated Development infrastructure](tickets/story-qualify-the-isolated-development-infrastructure.md) | Platform | 13.15 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 | [13.17 · Witness the protected two-start caller matrix](tickets/story-witness-the-protected-two-start-caller-matrix.md) | Platform | 13.16 | E13-REQ-01, E13-REQ-02, E13-REQ-06 |
 
-- **Offline results · 13.24 → 13.25 → 13.26 → 13.27.** Preserve the [original inputs](#implementation-inputs), [final delivery comparison](review/13-26-final.md) and [unsigned packet](review/requests/proposal.json) as historical evidence.
-- **CiCd 3B only · 13.28 → 13.29 → 13.30.** Follow the [offline scope](#cicd-offline-follow-ups) in order. The handoff identifies evidence gaps. It cannot change a protected disposition or remove a hold.
-- **Policy and readiness · 13.18 → 13.13.** [Reassess the existing hold](#reassess-1318) after the owner decisions. Keep readiness on hold until explicit resolution.
+- **Offline results · 13.4–13.12, 13.19–13.30 (all `done`, 2026-12-26).** Preserve the [original inputs](#implementation-inputs), [final delivery comparison](review/13-26-final.md), [unsigned 13.27 packet](review/requests/proposal.json) (historical/obsolete across 9 bindings), and [13.30 advisory comparison](review/13-30-advisory-comparison.json) intact. Note `13.23`'s comparator helper sits in uncommitted worktree `../platform-registry-13-23` for future `13.13`, and `13.25`/`13.26` hardening items are logged in `deferred-work.md`.
+- **Policy and readiness · 13.18 → 13.13 (PARKED).** Epic 13 is parked at [13.18](#reassess-1318) awaiting owner policy direction (whether 1B/2B/3B pre-parity remains needed vs reconciled with `Builds v6.24.3+` / `CiCd 63365fc1`). Do not sign the obsolete `13.27` packet. Keep `13.13` held until explicit policy resolution.
 - **Explicit authorization · 13.14–13.16.** Owner releases and final source qualification precede the separately authorized component rehearsal. Clear a ticket’s board hold only after checking its specific authorization. A status change grants no operational authority. No human caller, selected run realm or Works writer in this phase.
 - **Protected live qualification · 13.17.** Require the [approval records](../../../../docs/implementation/story-13-1-approval-templates.md), complete [readiness checks](../../../../docs/implementation/story-13-1-readiness.md) and fresh human login on each start. The review owner checks both reports against the original matrix and confirms independent cleanup before considering completion. No automatic progression to 13.2, Step 5b or the race.
 
@@ -165,14 +165,13 @@ All rows bind INV-1–INV-4. The completed offline builds remain in review. They
 
 ### Board reconciliation
 
+Updated 2026-12-26: all 21 offline stories (`13.4`–`13.12`, `13.19`–`13.30`) are accepted as `done`; `13.1` stays open in review pending live `13.17` proof; `13.18` stays blocked and `13.13`–`13.17`, `13.2`, `13.3` stay held.
+
 | Story | Main board and evidence to reuse | Remaining work |
 | --- | --- | --- |
-| [13.18 · Eligibility](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md) | Blocked. The 919-case diagnostic is nonqualifying. | Reassess the existing decision after 13.27 and protected review. |
-| [13.19 · Resolver](tickets/story-gate-both-works-release-paths-in-builds-result.md) | In review. 53 local tests. Even a match raises `WorksWithheld`. | 13.24 enforces the real path and corrects the deferred failures. |
-| [13.20 · Staging](tickets/story-stage-the-immutable-works-product-for-package-checks-result.md) | In review. Independent staging, 58 Works and nine Builds checks. All ten archive digests changed on rebuild. | 13.24 retains one set and fixes ownership and cleanup. 13.25 rebinds the isolated action. |
-| [13.21 · Delivery](tickets/story-verify-the-proposed-works-delivery-without-dispatch-result.md) | In review. 128 joined checks, 919 package cases and 27 resolver refusals. Case aliases and missing parity SDK setup block the proposed move. | 13.26 corrects the actual renderer and verifies every transition against the enforcing Builds contract. |
-| [13.22 · G5](tickets/story-recheck-works-compatibility-with-audited-inputs-result.md) | In review. Adopted YamlDotNet 18.1.2 with EventStore 7.4.0 in the audited fixture. Old readers lose authority data. | 13.25 checks 7.6.0 independently. Require exclusion before a new writer. |
-| [13.23 · Caller](tickets/story-reconcile-the-two-caller-reports-offline-result.md) | In review. 31 tests, 54 gateway observations per simulated start, five controls incomplete on each. | 13.13 reuses the comparator. Repetitions remain separately authorized under 13.17. |
+| [13.18 · Eligibility](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md) | Blocked. The 919-case diagnostic is nonqualifying; [13.30](review/13-30-advisory-comparison.json) invalidated the `13.27` packet across 9 bindings. | **PARKED:** confirm with Works/Builds/CiCd owners whether 1B/2B/3B pre-parity is still wanted vs `Builds v6.24.3+` / `CiCd 63365fc1` before replanning a refreshed packet. |
+| [13.19–13.27 · Package eligibility prep](epic-qualify-the-works-registry-result.md) | `done` (2026-12-26). Historical offline evidence preserved untouched (`13.27` hashes pinned by `13.30`; `13.23` helper in `../platform-registry-13-23`; `13.25`/`13.26` hardening items in `deferred-work.md`). | No offline work open. |
+| [13.28–13.30 · CiCd 3B follow-ups](review/13-30-advisory-comparison.json) | `done` (2026-12-26). Proved controller fallback stop, held delivery on `5e4a1974 / v6.24.0`, and staleness refusal of `13.27` (plus separate assessment of `2e9c56c8 / v6.24.1`). | Complete; no further offline work authorized while Epic 13 is parked. |
 
 The two missing receipts were copied byte-for-byte from [Platform 13.21](../../../../../platform-registry-13-21/_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-verify-the-proposed-works-delivery-without-dispatch-result.md) and [Platform 13.23](../../../../../platform-registry-13-23/_bmad-output/initiative-platform/tickets/epic-qualify-the-works-registry/tickets/story-reconcile-the-two-caller-reports-offline-result.md). Use those originals for relative code links. Their implementation files remain in the isolated worktrees. Historical instructions about what comes next in any receipt are superseded by this board.
 
@@ -237,8 +236,4 @@ Apply the [verification conventions](#verification-conventions) to these inputs.
 
 ## Next development prompt
 
-Use only after a separate implementation start in a fresh Platform chat.
-
-```text
-$bmad-agent-dev 13.28 — Stop Works delivery and release even on controller fallback. Work from Platform on this story only, high review, offline. Read Epic 13’s CiCd offline follow-ups, the final 13.26 comparison and the unsigned 13.27 packet. Rehearse the controller and bootstrap stops in isolated CiCd copies with inert transports. Preserve every hold, the failed nightly aggregate for held Works and independent Builds eligibility. No remote access, active changes, commits, delivery, release, deployment, publication, dispatch, live tests, parity, race or recovery XML. Report exact inputs, refusal evidence and remaining protected bindings. Stop after 13.28.
-```
+**None — Epic 13 is parked at `13.18` (2026-12-26).** Do not start further Epic 13 offline stories or sign the obsolete `13.27` worksheets until Works, Builds, and CiCd owners confirm whether the 1B/2B/3B pre-parity route is still required alongside the newer `Builds v6.24.3+` / `CiCd 63365fc1` baseline. Keep `13.1` open in review, `13.18` blocked, `13.13`–`13.17` / `13.2` / `13.3` held, and Step 5b **NO-GO**.

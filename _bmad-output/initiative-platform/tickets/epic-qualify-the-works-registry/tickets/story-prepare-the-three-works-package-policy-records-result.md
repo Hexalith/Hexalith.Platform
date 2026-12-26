@@ -1,7 +1,7 @@
 ---
 title: "Prepare the three Works package policy records"
 ticket: 27
-status: built
+status: done
 interactive: false
 review: high
 baseline_revision: "673c7d4d2ec6a5a3de28a47273b5c0a42676b716"

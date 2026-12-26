@@ -1,12 +1,14 @@
 ---
 title: "Restrict Keycloak HTTPS administration to the main LAN"
 ticket: 2
-status: built
+status: blocked
 interactive: true
 review: "medium"
 scope: "Offline preparation and verification only"
 operational_status: "HOLD"
 baseline_revision: "e942adf4814da7413e7f3168e1dd30b7247d5f66"
+blocked_at: "2026-12-26"
+blocked_reason: "Offline lab verified (204 tests); live shared installation on HOLD pending Network and Certificate owner private records and separate Administrator authorization."
 ---
 
 # Private HTTPS preparation · 25 December 2026

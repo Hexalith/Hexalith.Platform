@@ -1,6 +1,6 @@
 ---
 ticket: 8
-status: "in-review"
+status: in-progress
 type: "feature"
 v6_key: "3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-m"
 v6_source: "_bmad-output/implementation-artifacts/spec-3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-mcp.md"

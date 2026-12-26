@@ -3,7 +3,7 @@ title: "Verify the proposed Works delivery without dispatch"
 type: chore
 ticket: 21
 created: '2026-12-25'
-status: built
+status: done
 baseline_revision: '068262f9be09673440c01917004329a2f98aab35'
 route: full
 route_source: auto

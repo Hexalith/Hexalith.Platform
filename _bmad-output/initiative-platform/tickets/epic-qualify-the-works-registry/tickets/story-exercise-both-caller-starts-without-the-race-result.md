@@ -1,7 +1,7 @@
 ---
 title: "Exercise both caller starts without the race"
 ticket: 12
-status: built
+status: done
 interactive: false
 review: high
 review_model: "session model"

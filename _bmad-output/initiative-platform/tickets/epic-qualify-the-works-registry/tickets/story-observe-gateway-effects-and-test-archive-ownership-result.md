@@ -3,7 +3,7 @@ title: 'Observe gateway effects and test archive ownership'
 type: feature
 ticket: 9
 created: '2026-12-24'
-status: built
+status: done
 baseline_revision: '339addc25d9ca3e971a29498136d21979b21c9f3'
 route: full
 route_source: pinned

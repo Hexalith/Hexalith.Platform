@@ -6,7 +6,7 @@ covers: ["R2", "R3"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
 after: []
 risk: "medium"
-status: "in-progress"
+status: "done"
 ---
 
 # Develop a module against its minimum environment
@@ -68,4 +68,6 @@ The reference workspace runs the declared minimum with direct-source debugging. 
 
 ## Notes
 
-- Retrospective: [Epic 1 retrospective, rejected acceptance verdict](epic-develop-a-module-against-its-minimum-environment-retrospective.md).
+- Retrospective: [Epic 1 retrospective, accepted-with-open-items closure override (2026-12-26)](epic-develop-a-module-against-its-minimum-environment-retrospective.md).
+- Parked: R4, R6 — v6 AR-2 (fixed ports and scheduler volume) and AR-4 (AD-1 Helm chart rules) are owned and satisfied by Epic 2 Story 2.3 (done) and Epic 4 Story 4.5 (done).
+- Decision: 2026-12-26. Closed Epic 1 (`done`) with user approval after reconciling all retrospective items: all 13 stories are `done`; F1 (`WorkspaceRootResolver.StandaloneIdentity`) and F2 (enrollment handoff docs/tests) landed in `bbce2af3`/`82877edf`; open Platform items (Audit Item 7 failed-run key cleanup and F4 reference declaration matrix 6→7 server-count drift) are converted to [Backlog 3](../../../backlog/bug-clean-up-failed-run-keys-and-fix-declaration-matrix-count.md); F3 (Parties catalog fallback) and F6 (Tenants `parties GET /ready` deploy ACL) remain tracked external owner deferrals; F5 (SM-2 runtime-tuple verification) is carried on Story 3.11.

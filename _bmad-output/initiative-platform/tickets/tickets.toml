@@ -38,35 +38,35 @@ id = 6
 slug = "epic-deploy-to-production-with-verification-and-one-shot-recovery-g1"
 title = "Deploy to production with verification and one-shot recovery (G1)"
 covers = ["R7", "R8", "R10", "R13"]
-after = []
+after = [{ epic = 4, needs = "Use the accepted staging foundation and environment-layer definitions (4.14–4.18)." }, { epic = 5, needs = "Use exact-candidate fresh-install staging proof (5.7) before the G1 deployment." }]
 
 [[epic]]
 id = 7
 slug = "epic-control-production-access-explicitly"
 title = "Control production access explicitly"
 covers = ["R11", "R12", "R15"]
-after = [{ epic = 4, needs = "Combine the accepted staging-side isolation results with the production matrix." }]
+after = [{ epic = 4, needs = "Combine the accepted staging-side isolation results with the production matrix." }, { epic = 6, needs = "Use the G1 production deployment (6.23) for live SM-4 synthetic grant verification." }]
 
 [[epic]]
 id = 8
 slug = "epic-recover-production-from-disaster-and-open-it-to-users-g2"
 title = "Recover production from disaster and open it to users (G2)"
 covers = ["R8", "R9", "R10", "R13", "R14", "R15"]
-after = []
+after = [{ epic = 6, needs = "Require G1 production and pre-G2 fault rehearsals (6.24) before G2." }, { epic = 7, needs = "Require recorded SM-4 access and isolation evidence (7.8) before G2." }]
 
 [[epic]]
 id = 9
 slug = "epic-promote-releases-to-production-automatically-g3"
 title = "Promote releases to production automatically (G3)"
 covers = ["R6", "R8", "R10", "R13"]
-after = []
+after = [{ epic = 6, needs = "Use Story 6.14 admission integration and Story 6.23 working production for currency checks (9.2)." }, { epic = 8, needs = "Require G2 production opening (8.19) and drill integration (8.17) before enabling G3 automatic promotion." }]
 
 [[epic]]
 id = 10
 slug = "epic-complete-the-mvp-across-every-environment"
 title = "Complete the MVP across every environment"
 covers = ["R6", "R7", "R9", "R10", "R12"]
-after = []
+after = [{ epic = 6, needs = "Require G1 production (6.23) before promoting the full seven-module release." }, { epic = 9, needs = "Require G3 (9.8) before recording full MVP acceptance." }]
 
 [[epic]]
 id = 11

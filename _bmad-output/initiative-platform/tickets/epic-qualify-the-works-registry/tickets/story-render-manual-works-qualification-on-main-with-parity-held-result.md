@@ -1,7 +1,7 @@
 ---
 title: "Render manual Works qualification on main with parity held"
 ticket: 26
-status: built
+status: done
 interactive: false
 review: quick
 review_source: pinned

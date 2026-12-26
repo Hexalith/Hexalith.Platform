@@ -1,7 +1,7 @@
 ---
 title: "Rehearse the released Registry binding offline"
 ticket: 11
-status: built
+status: done
 interactive: false
 review: high
 review_model: "session model"

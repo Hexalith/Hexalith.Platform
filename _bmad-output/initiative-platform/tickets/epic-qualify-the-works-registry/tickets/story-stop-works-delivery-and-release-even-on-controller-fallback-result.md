@@ -1,7 +1,7 @@
 ---
 title: "Stop Works delivery and release even on controller fallback"
 ticket: 28
-status: built
+status: done
 interactive: true
 review: high
 baseline_revision: "2cef30ece9b05fb739ea6e170c9d11e3dc027352"

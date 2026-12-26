@@ -3,7 +3,7 @@ title: 'Verify protected Registry decisions in the operator service'
 type: feature
 ticket: 4
 created: '2026-12-20'
-status: built
+status: done
 baseline_revision: '1c9481ea230458343e00eda42349faf972236b0b'
 route: full
 route_source: pinned

@@ -1,7 +1,7 @@
 ---
 title: "Works Registry offline package review"
 status: blocked
-blocked_reason: "Story 13.18 awaits three protected owner decisions. Release enforcement, accepted delivery, live proof and joint acceptance are missing."
+blocked_reason: "Epic 13 parked at Story 13.18 (2026-12-26). All 21 offline stories (13.4-13.12, 13.19-13.30) are done; 13.30 invalidated the 13.27 packet across 9 bindings; await owner policy confirmation on 1B/2B/3B vs Builds v6.24.3+ / CiCd 63365fc1 before any further Epic 13 work."
 interactive: false
 review: high
 review_model: "session model"
@@ -10,14 +10,17 @@ baseline_revision: "673c7d4d2ec6a5a3de28a47273b5c0a42676b716"
 
 # Epic 13 Works Registry qualification
 
-**Offline engineering complete for 13.24–13.27. Qualification blocked.** All three unsigned requests are incomplete, withheld and unsent. `qualifying=false`, `publication=withheld`, `allowedActions=[]`. The [13.18 decision](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md) remains in force. [Reassessment preparation](review/story-13-18-reassessment.md) lists the evidence the independent reviewer still needs. Leave 13.13 waiting, 13.1 open, 13.2 held and Step 5b **NO-GO**.
+**Offline engineering complete for all 21 offline stories (`13.4`–`13.12`, `13.19`–`13.30`, accepted `done` 2026-12-26). Epic 13 parked cleanly at `13.18`.** [Story 13.30's advisory comparison](review/13-30-advisory-comparison.json) proved the unsigned `13.27` requests are obsolete across 9 bindings against `Works 5e4a1974 / Builds v6.24.0` and that hosted enforcement bindings remain absent; active `main` branches (`Builds v6.24.3+`, `CiCd 63365fc1`) have moved past `v6.24.0`. `qualifying=false`, `publication=withheld`, `allowedActions=[]`. The [13.18 decision](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md) remains in force. [Reassessment preparation](review/story-13-18-reassessment.md) lists historical evidence requirements. Leave 13.13 waiting, 13.1 open in review, 13.2 held and Step 5b **NO-GO**.
 
 | Story and isolated branch | Verified offline outcome |
 | --- | --- |
 | [13.24 Builds](tickets/story-enforce-create-only-works-releases-with-artifact-reuse-result.md#final-integration-selection) · `fix/registry-13-24-sealed` | 16 paths. All four NU1900 cases passed with the inert base. 296 historical methods, 299 after adding three regressions. Zero skips. No audit bypass, listener or remote service. |
 | [13.25 Works](tickets/story-align-the-five-works-packages-with-verified-dependencies-result.md) · `feat/registry-13-25-final` | [Final graph and archive evidence](review/13-25-final.md#final-integrated-inputs). 159 producer cases, 35 G5 verifier tests, 41 policy, golden and refusal cases, 60 staging controls and 919 product cases. The joined recording passed 25 executions of 15 distinct cases. Count every cohort separately. |
 | [13.26 CiCd](tickets/story-render-manual-works-qualification-on-main-with-parity-held-result.md) · `fix/registry-13-26-bound` | [Final comparison](review/13-26-final.md). 156 distinct methods, zero skips. PR and main push CI remain blocking. Two manual main package choices out of 25 trigger cases. No parity selection. All 128 pin combinations and eight file subsets withheld. |
-| [13.27 Platform](tickets/story-prepare-the-three-works-package-policy-records-result.md) · integration branch `feat/registry-13-27` | [Works](review/requests/works-release-request.json), [Builds](review/requests/builds-release-request.json) and [CiCd](review/requests/cicd-release-request.json) share [one offline proposal](review/requests/proposal.json). [Known gaps](review/requests/gaps.json) remain explicit. Nine Platform tests and 17 inert controls passed. Seven additional Builds repeats already count in 13.24. |
+| [13.27 Platform](tickets/story-prepare-the-three-works-package-policy-records-result.md) · integration branch `feat/registry-13-27` | [Works](review/requests/works-release-request.json), [Builds](review/requests/builds-release-request.json) and [CiCd](review/requests/cicd-release-request.json) share [one offline proposal](review/requests/proposal.json). [Known gaps](review/requests/gaps.json) remain explicit. Nine Platform tests and 17 inert controls passed. Seven additional Builds repeats already count in 13.24. Preserved as completed historical artifact (invalidated across 9 bindings by `13.30`). |
+| [13.28 CiCd](tickets/story-stop-works-delivery-and-release-even-on-controller-fallback-result.md) · `fix/registry-13-28-offline` | Stopped Works delivery and release even on controller fallback; 240 methods / 12 suites passed, zero skips. |
+| [13.29 CiCd](tickets/story-verify-the-complete-held-works-delivery-on-the-new-baseline-result.md) · `fix/registry-13-29-offline` | Bound 13.28 controller to held render on `5e4a1974 / 70f79dd2 / v6.24.0` and separately assessed `2e9c56c8 / v6.24.1`; 448 distinct methods / 13 suites passed, zero skips. |
+| [13.30 CiCd](tickets/story-reject-stale-works-package-evidence-before-owner-review-result.md) · `fix/registry-13-30-offline` | Committed [advisory comparison](review/13-30-advisory-comparison.json) proving `13.27` is stale across 9 bindings and hosted owner enforcement remains absent; 115 distinct methods / 6 suites passed, zero skips. |
 
 ## Ruling
 

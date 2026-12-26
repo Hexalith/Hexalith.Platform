@@ -3,7 +3,7 @@ title: 'Recover abandoned Registry resources independently'
 type: feature
 ticket: '7'
 created: '2026-12-21'
-status: built
+status: done
 baseline_revision: '7b00a38119076c1c9fc40454dbebe56c726816d9'
 route: full
 route_source: auto
