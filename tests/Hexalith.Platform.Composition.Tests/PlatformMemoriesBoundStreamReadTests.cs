@@ -77,6 +77,7 @@ public sealed class PlatformMemoriesBoundStreamReadTests
         gateway["Authentication__BoundStreamRead__PublicKeys__memories"].ShouldNotBe(gateway["Authentication__BoundStreamRead__PublicKeys__projects"]);
 
         gateway["Authentication__BoundStreamRead__AllowedDomains__memories"].ShouldBe("memories-cases,memories-memory-units,memories-tenants");
+        gateway["Authentication__BoundStreamRead__RequireProof__memories"].ShouldBe("true");
         gateway.ContainsKey("Authentication__BoundStreamRead__MetadataOnlyCallers__memories").ShouldBeFalse();
         gateway["Authentication__BoundCommand__AllowedDomains__memories"].ShouldBe("memories-cases,memories-memory-units,memories-tenants");
         gateway["Authentication__BoundStreamRead__AllowedDomains__tenants"].ShouldBe("tenants");
@@ -107,9 +108,17 @@ public sealed class PlatformMemoriesBoundStreamReadTests
     public void BindDeduplicatesExistingMemoriesStreamReadInvocationGrant()
     {
         var (options, _, servers, dapr) = LoadTopology(active: "memories");
-        dapr.AllowInvocation("eventstore", "memories", "/API/V1/STREAMS/READ/WORKLOAD", "POST", "POST");
+        dapr.DeclaredInvocations("eventstore")
+            .Where(rule => rule.CallerAppId == "memories" && rule.Method == StreamReadPath).ShouldBeEmpty();
         var participants = PlatformRoutingCatalogBootstrap.ResolveParticipants(options, servers, dapr);
         PlatformRoutingCatalog catalog = CreateCatalog(BuildEnvelope(DefaultRows()));
+        var substituted = participants.Select(server => server.AppId == "memories"
+            ? server with { ResourceId = "memories-telemetry" } : server).ToArray();
+        Should.Throw<InvalidDataException>(() => PlatformRoutingCatalogBootstrap.Bind(
+            options, substituted, servers, catalog, dapr, "/tmp/platform-memories-dedup"));
+        dapr.DeclaredInvocations("eventstore")
+            .Where(rule => rule.CallerAppId == "memories" && rule.Method == StreamReadPath).ShouldBeEmpty();
+        dapr.AllowInvocation("eventstore", "memories", "/API/V1/STREAMS/READ/WORKLOAD", "POST", "POST");
 
         _ = PlatformRoutingCatalogBootstrap.Bind(options, participants, servers, catalog, dapr, "/tmp/platform-memories-dedup");
 
@@ -142,6 +151,8 @@ public sealed class PlatformMemoriesBoundStreamReadTests
         Dictionary<string, string> gateway = environments["eventstore"];
 
         gateway["Authentication__BoundStreamRead__AllowedDomains__memories"].ShouldBe("memories-cases,memories-memory-units,memories-tenants");
+        gateway["Authentication__BoundStreamRead__RequireProof__memories"].ShouldBe("true");
+        gateway.ContainsKey("Authentication__BoundStreamRead__MetadataOnlyCallers__memories").ShouldBeFalse();
         gateway["Authentication__BoundCommand__AllowedDomains__memories"].ShouldBe("memories-cases,memories-extra,memories-memory-units,memories-tenants");
     }
 
@@ -264,6 +275,16 @@ public sealed class PlatformMemoriesBoundStreamReadTests
             environments[auxiliary].ContainsKey("EventStore__CommandGateway__BoundCommand__PrivateKeyPkcs8Base64").ShouldBeFalse(auxiliary);
         }
 
+        foreach (var (resource, environment) in environments)
+        {
+            if (resource != "eventstore")
+            {
+                environment.Keys.Where(key => key.EndsWith("__memories", StringComparison.OrdinalIgnoreCase)
+                    && key.StartsWith("Authentication__Bound", StringComparison.OrdinalIgnoreCase)).ShouldBeEmpty();
+            }
+        }
+        environments["eventstore"]["Authentication__BoundStreamRead__RequireProof__memories"].ShouldBe("true");
+
         Dictionary<string, string> tenants = environments["tenants"];
         tenants.ContainsKey("Authentication__BoundStreamRead__PrivateKey").ShouldBeTrue();
         tenants.ContainsKey("EventStore__CommandGateway__BoundCommand__PrivateKeyPkcs8Base64").ShouldBeFalse();
@@ -295,6 +316,7 @@ public sealed class PlatformMemoriesBoundStreamReadTests
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         DateTimeOffset now = DateTimeOffset.UtcNow;
         var (gatewayConfig, memoriesReadKey, memoriesCommandKey, _) = await BindControllerFixtureAsync(includeExtraDomain: false);
+        gatewayConfig["Authentication__BoundStreamRead__RequireProof__memories"].ShouldBe("true");
         IConfiguration configuration = BuildConfiguration(gatewayConfig);
 
         var identity = new AggregateIdentity("tenant-a", domain, "agg-1");
@@ -495,6 +517,7 @@ public sealed class PlatformMemoriesBoundStreamReadTests
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         DateTimeOffset now = DateTimeOffset.UtcNow;
         var (gatewayConfig, memoriesReadKey, _, _) = await BindControllerFixtureAsync(includeExtraDomain: false);
+        gatewayConfig["Authentication__BoundStreamRead__RequireProof__memories"].ShouldBe("true");
         IConfiguration configuration = BuildConfiguration(gatewayConfig);
 
         var command = new SubmitCommandRequest(

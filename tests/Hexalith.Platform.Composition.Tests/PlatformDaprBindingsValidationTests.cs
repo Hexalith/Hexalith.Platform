@@ -123,9 +123,14 @@ public sealed class PlatformDaprBindingsValidationTests
             sub.GetProperty("scopes")[0].GetString() == "conversation"
             && sub.GetProperty("spec").GetProperty("topic").GetString() == "tenants.events"
             && sub.GetProperty("spec").GetProperty("deadLetterTopic").GetString() == "tenants-dead-letter");
-        subscriptions.ShouldContain(sub =>
-            sub.GetProperty("scopes")[0].GetString() == "eventstore"
-            && sub.GetProperty("spec").GetProperty("topic").GetString() == "*.*.projection-changed");
+        // EventStore still publishes domain events. Projection notifications use direct delivery.
+        var gateway = cohortBindings.Environment("eventstore", "gateway");
+        gateway["EventStore__Publisher__PubSubName"].ShouldBe(PlatformDaprBindings.Name("pubsub", "events"));
+        gateway.ShouldNotContainKey("EventStore__ProjectionChanges__PubSubName");
+        subscriptions.ShouldNotContain(sub => sub.GetProperty("spec").GetProperty("topic").GetString() == "*.*.projection-changed");
+        subscriptions.ShouldNotContain(sub =>
+            sub.GetProperty("scopes").EnumerateArray().Any(scope => scope.GetString() == "eventstore")
+            && sub.GetProperty("spec").GetProperty("routes").GetProperty("default").GetString() == "/projections/changed");
     }
 
     [Fact]

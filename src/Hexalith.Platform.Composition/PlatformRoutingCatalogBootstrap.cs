@@ -12,6 +12,8 @@ using Hexalith.Platform.CatalogArtifacts;
 /// <summary>Binds independently observing hosts to the already generated catalog and existing EventStore activation authority.</summary>
 internal sealed class PlatformRoutingCatalogBootstrap
 {
+    /// <summary>Local grant activated only for the enrolled Memories server.</summary>
+    internal const string MemoriesReadPath = "/api/v1/streams/read/workload";
     private static readonly string[] _memoriesBoundStreamReadDomains = ["memories-cases", "memories-memory-units", "memories-tenants"];
     private readonly Dictionary<string, Dictionary<string, string>> _environment = new(StringComparer.Ordinal);
     private PlatformTenantBootstrapAccess? _tenantBootstrap;
@@ -126,6 +128,7 @@ internal sealed class PlatformRoutingCatalogBootstrap
                 _environment[participant.ResourceId]["EventStore__CommandGateway__BoundCommand__PrivateKeyPkcs8Base64"] = privateKey;
                 gateway["Authentication__BoundCommand__AllowedDomains__memories"] = string.Join(',', domains);
                 gateway["Authentication__BoundStreamRead__AllowedDomains__memories"] = string.Join(',', memoriesReadDomains);
+                gateway["Authentication__BoundStreamRead__RequireProof__memories"] = "true";
             }
             else
             {
@@ -242,11 +245,15 @@ internal sealed class PlatformRoutingCatalogBootstrap
         ArgumentNullException.ThrowIfNull(dapr);
         ArgumentException.ThrowIfNullOrWhiteSpace(rendered);
         string gatewayAppId = participants.Single(server => server.ResourceId == "eventstore").AppId;
-        bool hasMemories = participants.Any(server => server.AppId == "memories");
+        var memories = participants.SingleOrDefault(server => server.AppId == "memories");
+        if (memories is not null && (memories.ResourceId != "memories" || memories.ServerId != "server"
+            || PlatformDeclarationSet.Id(memories.Module.Declaration) != "memories"))
+            throw new InvalidDataException("Only the Memories server can receive the bound stream-read key.");
+        bool hasMemories = memories is not null;
         string[] memoriesReadDomains = hasMemories ? ResolveMemoriesBoundStreamReadDomains(catalog.Envelope) : [];
         if (hasMemories)
         {
-            dapr.AllowInvocation(gatewayAppId, "memories", "/api/v1/streams/read/workload", "POST");
+            dapr.AllowInvocation(gatewayAppId, "memories", MemoriesReadPath, "POST");
         }
         dapr.BindRoutingCatalog(AuthorityName(catalog.InstanceId), participants.Select(server => server.AppId).ToArray());
         return new(options, participants, catalog, rendered, dapr, servers, memoriesReadDomains);
