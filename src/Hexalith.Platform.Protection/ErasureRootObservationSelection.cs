@@ -22,10 +22,12 @@ internal static class ErasureRootObservationSelection
         }
         var calls = selected.SelectMany(entry => entry.Value.Calls.Values).ToArray();
         head.QualificationOperations.Clear(); foreach (var entry in selected) { head.QualificationOperations.Add(entry.Key, entry.Value); }
+        bool requiresGuard = ProtectionQualificationNativeProjection.RequiresDirectGuardOriginals(caseId);
         foreach (var call in calls.Where(call => call.Call.Kind is ProtectionQualificationNativeCallKind.Guard or ProtectionQualificationNativeCallKind.ContinueHoldAfterDispatch))
         {
             var transition = call.Call.Payload["transition"]!.Deserialize<GovernanceGuardTransition>()!;
             var mutations = call.Call.Payload["targets"]!.Deserialize<GuardedStateMutation[]>()!;
+            if (!requiresGuard) { continue; }
             string intent = ErasureRootCustody.Hash(new { Transition = transition, TargetMutationDigest = ErasureRootCustody.Hash(mutations) });
             _ = await custody.ReadGuardAttemptAsync(head.TenantId, head, intent, token).ConfigureAwait(false);
             _ = await custody.ReadGuardAdmissionAsync(head.TenantId, head, intent, token).ConfigureAwait(false);

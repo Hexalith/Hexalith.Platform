@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Hexalith.EventStore.Contracts.Security;
@@ -8,13 +9,30 @@ namespace Hexalith.Platform.Protection;
 /// <summary>Source-owned owner evidence from freshly read native cells, current ERC originals and exact matching executed native calls. Configuration supplies locations only.</summary>
 internal static class ProtectionQualificationNativeProjection
 {
-    internal static JsonObject Project(string caseId, ErasureRootHead head, IReadOnlyDictionary<string, JsonNode> sources,
-        IReadOnlyDictionary<string, ProtectionQualificationNativeCell> cells, IReadOnlyList<ProtectionTarget> targets)
+    private static readonly FrozenDictionary<string, FrozenSet<string>> Checks = LoadChecks();
+
+    private static FrozenDictionary<string, FrozenSet<string>> LoadChecks()
     {
         using var planStream = typeof(ProtectionQualificationSourceCatalog).Assembly.GetManifestResourceStream("ExtProtectionOwnerPlan")!;
         using var plan = JsonDocument.Parse(planStream);
-        var ownerCase = plan.RootElement.GetProperty("cases").EnumerateArray().Single(value => value.GetProperty("id").GetString() == caseId);
-        var checks = ownerCase.GetProperty("checks").EnumerateArray().Select(value => value.GetString()!).ToHashSet(StringComparer.Ordinal);
+        return plan.RootElement.GetProperty("cases").EnumerateArray().ToFrozenDictionary(
+            item => item.GetProperty("id").GetString()!,
+            item => item.GetProperty("checks").EnumerateArray().Select(value => value.GetString()!).ToFrozenSet(StringComparer.Ordinal),
+            StringComparer.Ordinal);
+    }
+
+    private static FrozenSet<string> ChecksFor(string caseId) => Checks.TryGetValue(caseId, out var checks)
+        ? checks : throw new InvalidOperationException("Unknown owner observation case.");
+
+    // Generic recipes can project arbitrary ERC fields. Only hold and signing projections
+    // use retained guard attempts in addition to the fresh guard cell and native calls.
+    internal static bool RequiresDirectGuardOriginals(string? caseId)
+        => caseId is null || ChecksFor(caseId).Overlaps(["hold-order", "signing-attempts"]);
+
+    internal static JsonObject Project(string caseId, ErasureRootHead head, IReadOnlyDictionary<string, JsonNode> sources,
+        IReadOnlyDictionary<string, ProtectionQualificationNativeCell> cells, IReadOnlyList<ProtectionTarget> targets)
+    {
+        var checks = ChecksFor(caseId);
         var targetIds = targets.Select(ErasureRootCustody.TargetId).ToHashSet(StringComparer.Ordinal);
         var records = new JsonArray(); var replays = new JsonArray();
         foreach (var cell in cells.Where(entry => entry.Value.CopyKind is not null))
