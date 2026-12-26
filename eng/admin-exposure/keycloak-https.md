@@ -39,8 +39,9 @@ For a protected shared-address review, use the owner records described below.
 `network.listener` is the existing LAN address. Add a top-level `edge` object
 with `peer` (the internal source IPv4 address seen by the private listener)
 and `privateListener` (the internal IPv4 address the private proxy can bind).
-The Network owner must confirm these separately. Both browser origins use
-443. Preserve the hostname and public issuer throughout.
+The Network owner must confirm these separately. Neither internal address
+may overlap a client network or a listed forwarder. Both browser origins
+use 443. Preserve the hostname and public issuer throughout.
 
 ```bash
 python3 -B eng/admin-exposure/keycloak_https.py --shared-edge "$PRIVATE/records.json" "$PRIVATE/shared-review.json"
@@ -62,21 +63,25 @@ npm, `run-with-temp` and local Docker with multi-network support. Cache
 `playwright-core@1.64.1` and the images pinned in
 [the launcher](keycloak_https_lab.py) and [the existing lab](../staging-realm-rehearsal/lab.py)
 before running. The example uses Keycloak 26.7.4, PostgreSQL 15.15, Traefik 3.7.13
-and the Playwright 1.60.0 image. Reserve the two **synthetic** Docker subnets
-`10.218.76.0/24` and `10.218.77.0/24` on the test host. Stop on any overlap with
-existing networks. Use a private scratch parent outside any Git tree.
+and the Playwright 1.60.0 image. The shared example reserves three **synthetic**
+Docker subnets on the test host, `10.218.76.0/24`, `10.218.77.0/24` and
+`10.218.78.0/24`. The launcher checks IPv4 routes using `ip` and checks
+Docker networks before creating the bridges. Use a private scratch parent
+outside any Git tree.
 
 ```bash
 TMPDIR="$HOME" run-with-temp python3 -B -m unittest discover -s eng/admin-exposure
 TMPDIR="$HOME" run-with-temp bash -eu -c '
   umask 077
   npm install --prefix "$TMPDIR" --offline --ignore-scripts --no-audit --no-fund --no-save playwright-core@1.64.1
-  python3 -B eng/admin-exposure/keycloak_https_lab.py "$TMPDIR/node_modules/playwright-core"
+  python3 -B eng/admin-exposure/keycloak_https_lab.py --shared-edge "$TMPDIR/node_modules/playwright-core"
 '
 ```
 
-The launcher accepts only the pinned example. Two internal bridges separate
-clients from the server. Only Traefik joins both. No port is published. The
+The launcher accepts only the pinned example. In shared mode a second
+Traefik instance relays the selected TLS connection over the third internal
+bridge. Removing `--shared-edge` runs the two-bridge standalone example.
+No port is published. The
 database starts empty on tmpfs. With Keycloak stopped, the fixture seeds the
 master frontend URL in that disposable database. **Never use fixture SQL on a
 shared database.** No account, admin credential or application realm is needed.
@@ -84,7 +89,16 @@ Each pilot uses the bridge resolver and a fresh Chromium trust store containing
 the disposable CA. The host trust store stays untouched.
 
 Expect two visible login forms and four excluded clients denied before the
-backend. [The browser](keycloak-lab/pilot.cjs) checks the origin, callback,
+backend. [The shared checks](keycloak-lab/shared.py) compare both served
+leaves, public path closures and a synthetic public ping. The launcher
+rotates the private key and leaf, restores the original pair and tests an
+incorrect backend CA. For containment, withdraw the private TCP route
+first. Confirm private SNI refusal and the public certificate and ping
+while the proxy still listens, then remove the proxy and verify again.
+This tests file-provider behavior only. The ping cannot prove application
+sign-in or live Kubernetes routing.
+
+[The browser](keycloak-lab/pilot.cjs) checks the origin, callback,
 form and page errors without submitting credentials. [The HTTP checks](keycloak-lab/check.py)
 exercise the master issuer, untrusted chain, anonymous API refusal, host and
 path restrictions. The lab correlates denials with a backend request counter
@@ -152,6 +166,47 @@ Require the private A answer, empty AAAA and HTTPS answers and no public
 fallback. Do not edit the [46-name inventory](../lan-dns/README.md), publish
 the name, change DHCP, disable IPv6 or change workstation overrides. Hold if
 ordinary resolvers, IPv6 or service hints could select another destination.
+
+## Compare a saved route decision
+
+[The offline comparison](keycloak_release.py) covers one proposed activation
+of the private TCP route. Authenticate the owner records independently.
+Use a private directory outside Git with owner-only files, each at most
+64 KiB. Supply the following inputs.
+
+- `records.json` contains the shared-edge owner inputs above.
+- `browser.pem` and `backend.pem` each contain one public server certificate.
+  Supply the corresponding single approved roots in `browser-root.pem` and
+  `backend-root.pem`. Optional `browser-intermediates.pem` and
+  `backend-intermediates.pem` contain only untrusted intermediates.
+  Never supply keys. OpenSSL checks the exact single DNS SAN, server-only
+  extended usage, hostname and chain now and at the workflow limit. This
+  comparison expects distinct keys, leaves and trust anchors. Verify
+  revocation, actual served certificates, custody and renewal separately.
+- `decision.json` and `observed.json` contain separate projections of
+  the reviewed action and the latest verified observations. See the
+  [synthetic schema and refusal cases](test_keycloak_release.py). Use
+  UTC times ending in `Z`. Intersect the decision interval with the
+  maintenance window. Use the earliest exclusive expiry of any evidence
+  for `validUntilExclusiveUtc`. Include the recovery point's freshness limit.
+  The maximum workflow must fit inside both intervals.
+- Use lowercase SHA-256 hex of the exact reviewed workflow, artifact
+  manifest and evidence records. Hash certificates in DER form. Use the
+  exact output bytes from `--shared-edge` for `routeSha256`. For each
+  environment compare the verified holder's signed envelope digest,
+  executor, head revision, epoch, outcome and stop state with the
+  [attempt store](../../docs/contracts/attempt-store-v1.md). Bind the
+  corresponding fence receipt and epoch separately.
+
+```bash
+python3 -B eng/admin-exposure/keycloak_release.py "$PRIVATE" "$PRIVATE/comparison.json"
+```
+
+Inconsistent or missing data produces no comparison. A match still
+returns `HOLD`. The tool compares supplied projections and local public
+certificates. It cannot authenticate signatures, acquire or renew locks,
+fence writes, issue certificates or authorize a change. The executor must
+recheck authoritative state and enforce both fences at each effect.
 
 ## Shared change decision and stop rehearsal
 
