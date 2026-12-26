@@ -3,13 +3,13 @@
   "packages": [
     {
       "id": "Hexalith.Conversations.Contracts",
-      "version": "2.6.0",
-      "contentHash": "JXrLAGKa0mCd2xDZgi/y0CtewkPrNYlRdXllTjCZ69Am0neFA3uEPhvs/83j3IYuN38AXhLEHQE+rLrIAX5+cA=="
+      "version": "2.6.1",
+      "contentHash": "W+hrUx5UQh+vu/QayTCLuHtEwUvzDPVp6LhCWGDEeB3InSKZGVpVOXC/yzGaqp8ipPVYkG7B5kCfdAjPbFStgg=="
     },
     {
       "id": "Hexalith.Conversations.EventStoreExtensions",
-      "version": "2.6.0",
-      "contentHash": "e8euHLHK/sA7UgD71H0Ub1rnn/FdIM7R6kKOskMtp8qdbTZIOBOfIQUIQccxuMjJlerwyb+O50I8E9Qf4mZ6+w=="
+      "version": "2.6.1",
+      "contentHash": "MF2e+E3w6q3EEe70bpqk09UWdbMaJ6Xx7YoQ7LRGO1gh286+0nr7tT56ugNqypBlzTPrGrp/PbVn1O9HjXDdHA=="
     },
     {
       "id": "Hexalith.EventStore.Admin.Abstractions",
@@ -88,13 +88,13 @@
     },
     {
       "id": "Hexalith.Parties.Contracts",
-      "version": "4.0.3",
-      "contentHash": "UP0ix5iGP9BDdcHTW4Fkk9h38P9qTnWidWto5c9Adn0shIEqmzhTqt4QuKIBaU+RjqfLXz87xXMMhbbhr/Sumg=="
+      "version": "4.1.0",
+      "contentHash": "hypjf0huHTKSm2eiIsbjSjYRNc7QiJV4Tb/RfSel5tJjO5E1bGfJ27/LzSvRWf+xf8vFaVHqTV6Xrnlb9SI9dA=="
     },
     {
       "id": "Hexalith.Parties.EventStoreExtensions",
-      "version": "4.0.3",
-      "contentHash": "hcpsYnlOhTnLcNI/39w0u36fmAi2Burmx4CrpRMEPvao0pyaufVcIjepTGfWaEBArCRaUlU+4WftMOXu7KzqUg=="
+      "version": "4.1.0",
+      "contentHash": "V93QHth/lG8DbwBBDSdpl2W6d0fCQedrWpTUn/KS+OG3nPqQk83LPgDoGxINWj0MtBRnsVbJ82qdJAJrZw+MJg=="
     },
     {
       "id": "Hexalith.Projects.Contracts",

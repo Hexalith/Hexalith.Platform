@@ -6,17 +6,17 @@
       "declarationSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53"
     },
     "parties": {
-      "sourceRevision": "ad643f2fc5cba8a2d2f2ac075cbed8854f0c24fa",
+      "sourceRevision": "205316559c1527b1e679c745b4379cdee0a0856a",
       "declarationSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625"
     },
     "tenants": {
-      "sourceRevision": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6",
-      "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
+      "sourceRevision": "a3b850cfaf24da5d15ac0619563b6ada1f58cb65",
+      "declarationSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3"
     },
     "memories": {
-      "sourceRevision": "9a7ce6e7331649b7e482a2bdb2138e147e344936",
+      "sourceRevision": "a198050c4f156db13a00b48a42026e6cb59ccb2f",
       "declarationSha256": "56f6dc8134d3f7cea06910e923a4736a450e00241e8e4a565ac9226897881840"
     }
   },
-  "packageProvenanceSha256": "262fc9ad4c69f7aac904694d8264060045b88608fbb77424a6f80decd96eaddb"
+  "packageProvenanceSha256": "8eaba8d419936798def655473c825302b47bea2e967eb280d93c51f55c567cc5"
 }

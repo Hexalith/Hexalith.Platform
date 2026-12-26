@@ -22,8 +22,8 @@
   },
   "parties": {
     "repository": "Hexalith.Parties",
-    "version": "4.0.3",
-    "commit": "11f8a6cba608ef79a5c8fe96c789c3fe6ab66b05",
+    "version": "4.1.0",
+    "commit": "205316559c1527b1e679c745b4379cdee0a0856a",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625"
   },
@@ -50,8 +50,8 @@
   },
   "conversations": {
     "repository": "Hexalith.Conversations",
-    "version": "2.6.0",
-    "commit": "3d97340ea65cdd326f5926f369e37fd81108a224",
+    "version": "2.6.1",
+    "commit": "8978540cfc6d8c561e17ec516a88b0f296bedbfd",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496"
   }
