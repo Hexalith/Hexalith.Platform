@@ -8,8 +8,8 @@ import time
 import unittest
 
 HOST = 'admin.lan.test'
-PORT = 9443
-ORIGIN = 'https://admin.lan.test:9443'
+PORT = 443 if '--shared-edge' in sys.argv else 9443
+ORIGIN = 'https://admin.lan.test' + ('' if PORT == 443 else ':9443')
 
 
 def request(path, headers=None, *, trust=True):
@@ -35,7 +35,11 @@ class Boundary(unittest.TestCase):
                 time.sleep(0.5)
         else:
             self.fail('listener not ready')
-        if not pilot:
+        if mode == 'wrong-ca':
+            self.assertIn(status, (301, 302, 307, 308))
+            self.assertIn(request('/realms/master')[0], (500, 502))
+            return
+        if mode == 'excluded':
             self.assertEqual(status, 403)
             for path in ('/admin/master/console/', '/admin/realms', '/realms/master',
                          '/realms/master/.well-known/openid-configuration', '/resources/'):
@@ -56,7 +60,9 @@ class Boundary(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    if sys.argv[0] != '/checks/check.py' or sys.argv[1:] not in (['pilot'], ['excluded']):
+    if PORT == 443:
+        sys.argv.remove("--shared-edge")
+    if sys.argv[0] != '/checks/check.py' or sys.argv[1:] not in (['pilot'], ['excluded'], ['wrong-ca']):
         sys.exit('Run through keycloak_https_lab.py')
-    pilot = sys.argv.pop() == 'pilot'
+    mode = sys.argv.pop()
     unittest.main()

@@ -14,6 +14,8 @@ ADMIN = "administrator"
 DEPUTY = "authorized-deputy"
 DECLARATION = rp.CutDeclaration(POINT, rp.PERIODIC, CUT, None, "cut-evidence")
 SCOPE = ri.Scope(PROD, RELEASE)
+SOLO = rp.SingleOperatorCustody("realm", ADMIN, "realm-writer", "write-credential", "read-credential")
+CHECKS = rp.RestoreChecks("read-only-policy", "retained-versions", "isolated-restore")
 
 
 def descriptor(position):
@@ -126,6 +128,10 @@ class Authority:
                 for role, holder in (("administrator", ADMIN), ("deputy", self.plan.deputy)):
                     store("custody-" + role, (binding.authority_id,), ri.Custody(asset, binding, role, holder), holder)
         for backup in combined.backups:
+            for binding in self.plan.single_operator_custody:
+                if binding.unit_id == backup.unit.unit_id:
+                    store("single-operator-custody", (binding.unit_id,), (self.cut, backup, binding),
+                          backup.unit.custodian)
             for member in backup.incidental_ids:
                 store("discard", (backup.unit.unit_id, member), (backup, assets[member]), assets[member].owner)
         links = [ri.EvidenceLink("deployment", (POINT.cut_id,), "deployment-proof")]
@@ -495,6 +501,94 @@ class InventoryTests(Case):
         source.evidence_records[deputy_selector] = replace(
             source.evidence_records[deputy_selector], evidence_ref=source.evidence_records[admin_selector].evidence_ref)
         self.reject("management-evidence-conflict", authority=source)
+
+    def enroll_solo(self):
+        self.authority.plan = replace(self.authority.plan, single_operator_custody=(SOLO,))
+        self.authority.enroll()
+
+    def test_single_operator_requires_distinct_enrolled_access(self):
+        self.enroll_solo()
+        self.assertEqual(self.verify().single_operator_custody, (SOLO,))
+        for bindings, code in (
+            ((SOLO, SOLO), "invalid-single-operator-custody"),
+            ((replace(SOLO, unit_id="unknown"),), "invalid-single-operator-custody"),
+            ((replace(SOLO, operator="other"),), "single-operator-not-enrolled"),
+            ((replace(SOLO, writer=ADMIN),), "custody-not-independent"),
+            ((replace(SOLO, writer="custody"),), "custody-not-independent"),
+            ((replace(SOLO, reader_credential_ref=SOLO.writer_credential_ref),), "custody-not-independent"),
+            ((SOLO, replace(SOLO, unit_id="streams", writer_credential_ref=SOLO.reader_credential_ref)),
+             "custody-not-independent"),
+        ):
+            with self.subTest(bindings=bindings):
+                self.authority.plan = replace(self.authority.plan, single_operator_custody=bindings)
+                self.reject(code)
+
+    def test_single_operator_authority_and_cut_are_bound_into_projection(self):
+        previous = self.authority.projection_proof
+        self.enroll_solo()
+        selector = "single-operator-custody", ("realm",)
+        records = self.authority.evidence_records
+        original = records.pop(selector)
+        self.reject("single-operator-custody-unproven")
+        records[selector] = replace(original, authority=ADMIN)
+        self.reject("single-operator-custody-unproven")
+        scope, (cut, backup, binding) = original.subject
+        records[selector] = replace(original, subject=(scope, (replace(cut, evidence_ref="older"), backup, binding)))
+        self.reject("single-operator-custody-unproven")
+        records[selector] = original
+        self.authority.projection_proof = previous
+        self.reject("inventory-projection-unproven")
+
+    def test_single_operator_does_not_replace_management_deputy(self):
+        source = Authority(management=True)
+        source.plan = replace(source.plan, single_operator_custody=(SOLO,))
+        source.enroll()
+        self.assertEqual(self.verify(authority=source).single_operator_custody, (SOLO,))
+        source.plan = replace(source.plan, deputy=ADMIN)
+        self.reject("management-deputy-unproven", authority=source)
+
+    def test_single_operator_verifies_exact_isolated_restore_before_publication(self):
+        self.enroll_solo()
+        artifacts, custody, store = Artifacts(), Custody(), Store()
+        recorder = rp.Recorder(VerifiedCuts(self.authority), artifacts, custody, store)
+        proposal = rp.Proposal(POINT, POSITIONS, artifacts.chains)
+        positions = tuple(sorted(POSITIONS, key=lambda p: p.positionId))
+        view = rp.UnitView(rp.CutView(DECLARATION, RELEASE, positions), UNITS[1], artifacts.chains[1])
+        subject = (view, SOLO, "independent-decrypt-realm")
+        receipt = observed(subject, CHECKS, "custody", "restore-receipt")
+        artifact = view.chain.artifacts[0]
+        old = replace(artifact, version=replace(artifact.version, version_id="older"))
+        old_view = replace(view, chain=replace(view.chain, artifacts=(old,)))
+        self.assert_refusal("single-operator-restore-unproven", recorder.record, proposal)
+        for result in (
+            None,
+            observed(subject, CHECKS, SOLO.writer, "restore-receipt"),
+            observed(subject, CHECKS, "custody", subject[2]),
+            observed((view, SOLO, "old-decrypt"), CHECKS, "custody", "restore-receipt"),
+            observed((old_view, SOLO, subject[2]), CHECKS, "custody", "restore-receipt"),
+            observed((view, replace(SOLO, writer="other"), subject[2]), CHECKS, "custody", "restore-receipt"),
+            observed((replace(view, chain=artifacts.chains[0]), SOLO, subject[2]), CHECKS, "custody", "restore-receipt"),
+            observed(subject, replace(CHECKS, isolated_restore_ref=CHECKS.read_only_access_ref),
+                     "custody", "restore-receipt"),
+        ):
+            with self.subTest(result=result):
+                custody.verified_restore = lambda *args: result
+                self.assert_refusal("single-operator-restore-unproven", recorder.record, proposal)
+                self.assertFalse(store.entries)
+        for field in ("read_only_access_ref", "immutable_retention_ref", "isolated_restore_ref"):
+            with self.subTest(field=field):
+                checks = replace(CHECKS, **{field: ""})
+                custody.verified_restore = lambda *args: observed(subject, checks, "custody", "restore-receipt")
+                self.assert_refusal("invalid-reference", recorder.record, proposal)
+                self.assertFalse(store.entries)
+        custody.verified_restore = lambda *args: receipt if args == subject else None
+        ref = recorder.record(proposal)
+        raw = store.read_exact(ref).payload
+        refs = {item["unit"]["unit_id"]: item["decrypt_ref"] for item in json.loads(raw)["units"]}
+        self.assertEqual(refs["realm"], "restore-receipt")
+        self.assertEqual(refs["streams"], "independent-decrypt-streams")
+        self.assertNotIn(SOLO.reader_credential_ref.encode(), raw)
+        self.assertNotIn(SOLO.writer_credential_ref.encode(), raw)
 
     def test_recorder_receives_only_verified_projection_and_refuses_matching_omission(self):
         source = Authority(management=True)

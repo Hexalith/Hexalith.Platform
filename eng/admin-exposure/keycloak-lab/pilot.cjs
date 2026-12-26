@@ -2,7 +2,7 @@
 const { chromium } = require('/playwright-core')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
-const origin = 'https://admin.lan.test:9443'
+const origin = process.argv[2] === '--shared-edge' ? 'https://admin.lan.test' : 'https://admin.lan.test:9443'
 
 async function pilot() {
   const db = process.env.HOME + '/.local/share/pki/nssdb'

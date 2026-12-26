@@ -4,7 +4,56 @@
 covers the main wired and Wi-Fi LAN. These tools prepare a review packet and test a
 disposable example. They cannot authorize or activate a route. Keep the
 [existing private access and public closures](README.md#live-state-after-the-2026-10-0607-execution-and-kubesphere-retirement)
-in place. The previous inspection window expired.
+in place. Previous inspection decisions cannot be reused.
+
+## Reuse the HTTPS address
+
+The current review uses the existing IPv4 address and TCP 443 for both names.
+Keep a dedicated private origin, TLS terminator and backend identity. The
+standalone listener example below remains available for isolated tests.
+The shared design requires no second LAN address or host port.
+
+1. Keep the existing public HTTPS entry point and application routers. Use
+   an [IngressRouteTCP](https://doc.traefik.io/traefik/reference/routing-configuration/kubernetes/crd/tcp/ingressroutetcp/)
+   on `websecure` matching only the private name via `HostSNI`. Pass TLS through.
+   Never add an HTTP administration route, wildcard match, default certificate
+   or private key to the public controller. Review existing TCP router precedence
+   and confirm the controller watches the intended namespace.
+2. Before forwarding, use a [TCP IP allowlist](https://doc.traefik.io/traefik/reference/routing-configuration/tcp/middlewares/ipallowlist/)
+   on the original connection peer. Verify that every upstream path preserves
+   the peer and that no excluded client appears as an allowed LAN source.
+   Keep independent filtering at guest, VPN and forwarding boundaries. Private
+   DNS alone cannot prevent a client from selecting the private TLS name.
+3. Use a private, cluster-only service on 9443 for the dedicated proxy. Limit
+   its ingress to the verified edge workload. Send PROXY protocol v2 over
+   that link only. Trust precisely the verified edge peer on the private
+   listener and recheck the client allowlist there. Never enable insecure
+   PROXY protocol or trust an entire pod subnet. Withhold the route if the
+   peer can be reassigned without fencing or cannot be pinned. Invalidate
+   the plan on address, policy or controller drift.
+4. Terminate TLS for the exact private name on the private proxy. Keep the
+   existing HTTPS transport verification to Keycloak on 8443. Keep the private
+   certificate, public certificate and backend certificate separate.
+
+For a protected shared-address review, use the owner records described below.
+`network.listener` is the existing LAN address. Add a top-level `edge` object
+with `peer` (the internal source IPv4 address seen by the private listener)
+and `privateListener` (the internal IPv4 address the private proxy can bind).
+The Network owner must confirm these separately. Both browser origins use
+443. Preserve the hostname and public issuer throughout.
+
+```bash
+python3 -B eng/admin-exposure/keycloak_https.py --shared-edge "$PRIVATE/records.json" "$PRIVATE/shared-review.json"
+```
+
+`sharedEdgeReview` records the TCP routing requirements for owner review.
+The two file-provider objects belong only to the private proxy. Check the
+effective service endpoints, exact middleware, PROXY protocol sender and
+receiver, source identity, network policies and independent public closure
+before activation. Test both names on the same address, including mismatched
+SNI and HTTP Host, client exclusions, public sign-ins and removal of the
+private route. Containment must isolate only the private TCP route and proxy,
+leaving the shared port, public certificate and application routes intact.
 
 ## Run the offline example
 
@@ -67,13 +116,13 @@ currency, completeness and absence of drift separately.
   service and backend certificate to the existing public issuer's installation.
   A second reviewer must reconcile the dated records. Supply the original
   public origin separately. Never infer the listener from the DNS server.
-- **Network owner** supplies one dedicated private IPv4 listener, the complete
+- **Network owner** supplies the selected IPv4 listener, the complete
   wired and Wi-Fi CIDRs (they may coincide), guest and VPN CIDRs and all private
   router, proxy and NAT exit addresses. Use `direct-preserved` only with evidence
   of the original TCP peer at the listener. The [IP allow list](https://doc.traefik.io/traefik/reference/routing-configuration/http/middlewares/ipallowlist/)
   uses the peer and subtracts forwarders. Reject ambiguous forwarding, alternate
   paths or overlapping excluded sources. Require a separate default-deny network
-  boundary, original-source preservation, no public mapping or listener and
+  boundary, original-source preservation, no public admin mapping or access and
   backend access limited to reviewed proxies and independent management.
 - **Certificate owner** supplies the exact SAN hostname, SHA-256 of the approved
   trust anchor's DER bytes and renewal owner reference. Review the saved chains,
@@ -87,7 +136,7 @@ master and resources, and redirects the bare origin to the console. The reviewed
 mounts are `/private/chain.pem`, `/private/key.pem` and `/private/backend-ca.pem`.
 The [backend transport](https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/serverstransport/)
 verifies TLS to the backend name. Hold if only an HTTP backend exists. Keep the
-public controller separate. Never add an admin route to its default entry point.
+public controller separate. Never add an HTTP admin router to its entry points.
 
 The Keycloak section pairs [KC_HOSTNAME_ADMIN](https://www.keycloak.org/server/hostname)
 with the master realm's `attributes.frontendUrl`. The current loopback values
@@ -114,6 +163,42 @@ artifact digests, isolated rehearsal, complete current recovery point, verified
 restore, both environment locks, fencing, audit, authorized window and approved
 containment and rollback. Check target and configuration drift immediately
 before each action. Preserve native management and independent recovery throughout.
+
+For the Keycloak database, the sole Administrator may operate both backup and
+verification under the [single-operator custody contract](../../docs/contracts/recovery-inventory-v1.md#single-operator-backup-custody).
+Enroll separate writer and read-only verification access. Bind the
+[isolated restore receipt](../../docs/contracts/recovery-point-v1.md#single-operator-restore-evidence)
+to the selected backup versions, complete WAL chain and recovery boundary.
+Keep the change on hold until the current evidence verifies.
+
+For an isolated restore, verify these dependencies before retrieving the backup.
+
+- Match the deployment's Keycloak image and external configuration to the
+  recovery point. A realm can reference a password denylist stored outside
+  PostgreSQL. Verify the approved configuration source, key, file name and
+  mount path. Reproduce the file in the isolated target and compare its digest
+  before startup. Stop if unavailable. Never remove the realm policy or supply
+  an empty substitute.
+- Identify the source system, timeline and required WAL range. For an isolated
+  test ending at the base backup's first consistent state, PostgreSQL's
+  [`current` timeline](https://www.postgresql.org/docs/15/runtime-config-wal.html#GUC-RECOVERY-TARGET-TIMELINE)
+  follows the timeline of the base backup. Verify the control file against the
+  source, then verify the replay position and the child timeline's parent and
+  fork position. A later recovery point requires its own WAL and history coverage.
+- For a later cut, check every required segment for continuity, version,
+  retention and source identity. Allow enough space for decompressed WAL.
+  Wait for recovery to finish before checking the final replay position.
+  Confirm that PostgreSQL consumed the required segments and reached the
+  selected boundary. Record the measurement time and the source transaction
+  timestamp from [`pg_last_xact_replay_timestamp()`](https://www.postgresql.org/docs/15/functions-admin.html#FUNCTIONS-RECOVERY-INFO-TABLE).
+  This measures the age of the last replayed commit or abort. An idle source
+  can have an older timestamp. Missing, future or stale timestamps require
+  independent source evidence before claiming the recovery objective. Never
+  infer the cutoff from an archive upload time or a successful server start.
+- Record database recovery, Keycloak readiness, discovery, sign-in and cleanup
+  separately. Keep the recovered copy isolated from production. Remove it on
+  completion, refusal or timeout and verify its absence. A successful database
+  replay alone leaves application recovery unproven.
 
 | Isolated tabletop input | Decision to record | Responsible owner |
 | --- | --- | --- |

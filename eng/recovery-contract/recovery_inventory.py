@@ -7,8 +7,8 @@ from typing import Protocol
 
 from recovery_point import (
     PERIODIC, RETAINED_DATA, STAGING_PREWRITE, Compatibility, CutDeclaration, CutKey,
-    Inventory, Observation, PositionDescriptor, Proof, Target, Unit, _attempt_key,
-    _attested, _call, _compatibility, _proof, _ref, _time, _unique,
+    Inventory, Observation, PositionDescriptor, Proof, SingleOperatorCustody, Target, Unit, _attempt_key,
+    _attested, _call, _compatibility, _proof, _ref, _single_operator_bindings, _time, _unique,
 )
 from validate import Refusal, positions, require, schema_validator
 
@@ -98,6 +98,7 @@ class Deployment:
     management_ids: tuple[str, ...]
     deputy: str | None
     keys: KeyBindings
+    single_operator_custody: tuple[SingleOperatorCustody, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -404,6 +405,8 @@ def _verify(submission, key, authority, administrator):
     ), schema)
     assets, covered = _members(expected, deployed.keys)
     require(_coverage(submission.coverage, schema) == expected, "inventory-membership-mismatch")
+    units = {backup.unit.unit_id: backup.unit for backup in expected.backups}
+    bindings = _single_operator_bindings(deployed.single_operator_custody, units)
 
     for module_id, signer, declaration in declarations:
         evidence("integrity", (module_id,), declaration, signer, "owner-integrity-unproven")
@@ -431,6 +434,12 @@ def _verify(submission, key, authority, administrator):
                                holder, "management-custody-unproven")
                 management_evidence(asset, ref)
     for backup in expected.backups:
+        unit = backup.unit
+        if unit.unit_id in bindings:
+            binding = bindings[unit.unit_id]
+            require(binding.operator == administrator, "single-operator-not-enrolled")
+            evidence("single-operator-custody", (unit.unit_id,), (cut, backup, binding),
+                     unit.custodian, "single-operator-custody-unproven")
         for member in backup.incidental_ids:
             asset = assets[member]
             # The captured state's owner prescribes discard for the exact restore protocol.
@@ -444,7 +453,7 @@ def _verify(submission, key, authority, administrator):
     return Inventory(cut, deployed.scope.compatibility, expected.positions,
                      tuple(backup.unit for backup in expected.backups),
                      deployed.keys.unit_id, deployed.keys.key_reference_authority,
-                     deployed.keys.tombstone_authority, ref)
+                     deployed.keys.tombstone_authority, ref, deployed.single_operator_custody)
 
 
 def verify_inventory(submission: Submission, key: CutKey, authority: InventoryAuthority,

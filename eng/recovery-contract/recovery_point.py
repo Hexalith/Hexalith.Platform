@@ -86,6 +86,23 @@ class Unit:
 
 
 @dataclass(frozen=True)
+class SingleOperatorCustody:
+    """Enrolled operator and opaque access references. Unit.custodian is the reader."""
+    unit_id: str
+    operator: str
+    writer: str
+    writer_credential_ref: str
+    reader_credential_ref: str
+
+
+@dataclass(frozen=True)
+class RestoreChecks:
+    read_only_access_ref: str
+    immutable_retention_ref: str
+    isolated_restore_ref: str
+
+
+@dataclass(frozen=True)
 class Inventory:
     declaration: CutDeclaration
     compatibility: Compatibility
@@ -95,6 +112,7 @@ class Inventory:
     key_reference_authority: str
     tombstone_authority: str
     evidence_ref: str
+    single_operator_custody: tuple[SingleOperatorCustody, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -266,6 +284,9 @@ class ArtifactAuthority(Protocol):
 class IndependentCustody(Protocol):
     def test_decrypt(self, unit: UnitView) -> Proof[UnitView] | None: ...
     def backup_coverage(self, unit: UnitView) -> Observation[UnitView, tuple[Generation, ...]] | None: ...
+    def verified_restore(self, unit: UnitView, binding: SingleOperatorCustody, decrypt_ref: str
+                         ) -> Observation[tuple[UnitView, SingleOperatorCustody, str], RestoreChecks] | None:
+        """Resolve the retained access, retention and restore checks for this exact chain."""
 
 
 class PointStore(Protocol):
@@ -400,6 +421,28 @@ def _unique(items, key, code):
         require(identity not in result, code)
         result[identity] = item
     return result
+
+
+def _single_operator_bindings(bindings, units):
+    code = "invalid-single-operator-custody"
+    require(type(bindings) is tuple, code)
+    operators, writers, readers = set(), set(), set()
+    writer_credentials, reader_credentials = set(), set()
+    for binding in bindings:
+        require(type(binding) is SingleOperatorCustody, code)
+        for value in (binding.unit_id, binding.operator, binding.writer,
+                      binding.writer_credential_ref, binding.reader_credential_ref):
+            _ref(value)
+        require(binding.unit_id in units, code)
+        operators.add(binding.operator)
+        writers.add(binding.writer)
+        readers.add(units[binding.unit_id].custodian)
+        writer_credentials.add(binding.writer_credential_ref)
+        reader_credentials.add(binding.reader_credential_ref)
+    require(len(operators) <= 1 and operators.isdisjoint(writers | readers)
+            and writers.isdisjoint(readers) and writer_credentials.isdisjoint(reader_credentials),
+            "custody-not-independent")
+    return _unique(bindings, lambda b: b.unit_id, code)
 
 
 def _generation(generation):
@@ -623,6 +666,7 @@ class Recorder:
         require(all(p.positionId in assigned for p in cut.positions if p.recoveryClass == "authoritative-restore")
                 and units[inventory.key_unit_id].recovery_class == "authoritative-restore",
                 "unit-position-mismatch")
+        bindings = _single_operator_bindings(inventory.single_operator_custody, units)
         evidence = []
         verified = {}
         for unit_id, unit in sorted(units.items()):
@@ -640,8 +684,24 @@ class Recorder:
                 require(verified[version] == artifact.sha256, "artifact-checksum-mismatch")
             decrypt = _proof(_call("decrypt-unproven", self._custody.test_decrypt, view), view,
                              "decrypt-unproven", unit.custodian)
+            if unit_id in bindings:
+                decrypt = self._verified_restore(view, bindings[unit_id], lineage, decrypt)
             evidence.append(UnitEvidence(unit, chain, lineage, decrypt))
         return tuple(evidence), UnitView(cut, units[inventory.key_unit_id], chains[inventory.key_unit_id])
+
+    def _verified_restore(self, view, binding, lineage, decrypt):
+        code = "single-operator-restore-unproven"
+        subject = (view, binding, decrypt)
+        receipt, checks = _attested(
+            _call(code, getattr(self._custody, "verified_restore", None), *subject),
+            subject, code, view.unit.custodian)
+        require(type(checks) is RestoreChecks, code)
+        refs = (checks.read_only_access_ref, checks.immutable_retention_ref, checks.isolated_restore_ref)
+        for ref in refs:
+            _ref(ref)
+        _unique((lineage, decrypt, receipt, *refs), lambda ref: ref, code)
+        # The aggregate receipt retains the inner decrypt proof in the v1 evidence graph.
+        return receipt
 
     def _checksum(self, version):
         try:

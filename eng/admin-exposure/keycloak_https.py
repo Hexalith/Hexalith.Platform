@@ -133,8 +133,50 @@ def candidate(record):
     }
 
 
+def shared_candidate(record):
+    """Review TLS passthrough on the existing HTTPS address. Never emit a public HTTP admin router."""
+    fields(record, 'administrator', 'network', 'certificate', 'edge')
+    edge = record['edge']
+    fields(edge, 'peer', 'privateListener')
+    plan = candidate({key: record[key] for key in ('administrator', 'network', 'certificate')})
+    route = record['network']
+    host, port = origin(route['origin'])
+    require(port == 443 and origin(record['administrator']['publicOrigin'])[1] == 443,
+            'shared HTTPS requires port 443')
+    require(origin(route['backend'])[1] == 8443, 'expected a TLS backend on 8443')
+    peer, private, shared = (address(value) for value in (edge['peer'], edge['privateListener'], route['listener']))
+    require(len({peer, private, shared}) == 3, 'expected distinct listener and peer addresses')
+    # A reassigned client or gateway address must never become a trusted PROXY sender.
+    client_ranges = set().union(*(networks(route[key]) for key in ('wired', 'wifi', 'guest', 'vpn')))
+    for endpoint in (peer, private):
+        require(str(endpoint) not in route['forwarders'] and all(endpoint not in net for net in client_ranges),
+                'ambiguous internal endpoint')
+    require(all(shared not in net for key in ('guest', 'vpn') for net in networks(route[key])),
+            'listener in excluded network')
+    # Neither the relay nor a connection originating on the shared host may assert LAN membership.
+    allowed = sources({**route, 'forwarders': [*route['forwarders'], str(shared), str(peer), str(private)]})
+    plan['routes.yml']['http']['middlewares']['main-lan']['ipAllowList']['sourceRange'] = allowed
+    plan['traefik.yml']['entryPoints']['admin'] = {
+        'address': f'{private}:9443',
+        'proxyProtocol': {'trustedIPs': [f'{peer}/32']},
+    }
+    plan['inputSha256'] = digest(canonical(record))
+    plan['sharedEdgeReview'] = {
+        'address': f'{shared}:443',
+        'entryPoint': 'websecure',
+        'rule': f'HostSNI(`{host}`)',
+        'tls': {'passthrough': True},
+        'middlewareTCP': {'ipAllowList': {'sourceRange': allowed}},
+        'privateEndpoint': f'{private}:9443',
+        'proxyProtocol': {'version': 2},
+    }
+    return plan
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--shared-edge', action='store_true',
+                        help='Review an exact-SNI TCP route through the existing HTTPS entry point')
     parser.add_argument('records', type=Path)
     parser.add_argument('output', type=Path)
     args = parser.parse_args()
@@ -146,7 +188,8 @@ def main():
         require(source.stat().st_nlink == 1 and source.stat().st_size <= 65536, 'invalid input file')
         record = json.loads(source.read_bytes(), object_pairs_hook=unique_json_object,
                             parse_constant=reject_json_constant)
-        write_new(target, canonical(candidate(record)))
+        render = shared_candidate if args.shared_edge else candidate
+        write_new(target, canonical(render(record)))
     except (OSError, ValueError, RecursionError):
         sys.exit('HOLD: private route preparation refused')
     print('HOLD: offline candidate written for review only')

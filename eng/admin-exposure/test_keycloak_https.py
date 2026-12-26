@@ -112,3 +112,64 @@ class PrivateRouteTests(unittest.TestCase):
         plan = https.candidate(data)
         self.assertEqual(plan['traefik.yml']['entryPoints']['admin']['address'], '10.218.76.10:443')
         self.assertEqual(plan['keycloak']['KC_HOSTNAME_ADMIN'], 'https://admin.lan.test')
+
+    def test_shared_edge_preserves_public_origin_and_filters_both_hops(self):
+        data = json.loads(EXAMPLE.replace(b':9443', b''))
+        data['network']['listener'] = '10.218.76.42'
+        data['edge'] = {'peer': '10.218.78.10', 'privateListener': '10.218.78.11'}
+        self.source.write_text(json.dumps(data))
+        self.source.chmod(0o600)
+        subprocess.run([sys.executable, '-B', ROOT / 'keycloak_https.py', '--shared-edge',
+                        self.source, self.output], check=True, capture_output=True, timeout=10)
+        plan = json.loads(self.output.read_bytes())
+        edge = plan['sharedEdgeReview']
+        self.assertEqual(plan['disposition'], 'HOLD')
+        self.assertEqual(plan['dnsReview']['A'], ['10.218.76.42'])
+        self.assertEqual(plan['keycloak']['preservePublicOrigin'], 'https://login.example.test')
+        self.assertEqual(edge['address'], '10.218.76.42:443')
+        self.assertEqual(edge['entryPoint'], 'websecure')
+        self.assertEqual(edge['rule'], 'HostSNI(`admin.lan.test`)')
+        self.assertEqual(edge['tls'], {'passthrough': True})
+        self.assertEqual(edge['proxyProtocol'], {'version': 2})
+        self.assertEqual(edge['privateEndpoint'], '10.218.78.11:9443')
+        self.assertEqual(plan['traefik.yml']['entryPoints'], {'admin': {
+            'address': edge['privateEndpoint'], 'proxyProtocol': {'trustedIPs': ['10.218.78.10/32']}}})
+        allowed = edge['middlewareTCP']['ipAllowList']['sourceRange']
+        private = plan['routes.yml']['http']
+        self.assertEqual(private['middlewares']['main-lan']['ipAllowList']['sourceRange'], allowed)
+        self.assertEqual(private['routers']['admin']['entryPoints'], ['admin'])
+        for last in [33, 40, 42, 80, 100, 140, 180]:
+            ip = https.address(f'10.218.76.{last}')
+            self.assertEqual(any(ip in IPv4Network(net) for net in allowed), last in (40, 80))
+
+    def test_shared_edge_refuses_missing_or_ambiguous_network_records(self):
+        data = json.loads(EXAMPLE.replace(b':9443', b''))
+        with self.assertRaises(ValueError):
+            https.shared_candidate(data)
+        for peer, bind in [('10.218.76.10', '10.218.78.11'), ('10.218.78.10', '10.218.78.10'),
+                           ('0.0.0.0', '10.218.78.11'), ('10.0.0.0/8', '10.218.78.11')]:
+            with self.subTest(peer=peer), self.assertRaises(ValueError):
+                https.shared_candidate({**data, 'edge': {'peer': peer, 'privateListener': bind}})
+        edge = {'peer': '10.218.78.10', 'privateListener': '10.218.78.11'}
+        with self.assertRaises(ValueError):
+            https.shared_candidate({**json.loads(EXAMPLE), 'edge': edge})
+        for field in ('guest', 'vpn', 'forwarders'):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                https.shared_candidate({**data, 'edge': edge, 'network': {**data['network'], field: []}})
+        with self.assertRaises(ValueError):
+            https.candidate({**data, 'edge': edge})
+
+    def test_internal_peers_are_outside_client_and_forwarding_ranges(self):
+        data = json.loads(EXAMPLE.replace(b':9443', b''))
+        for field in ('peer', 'privateListener'):
+            for last in (40, 80, 100, 140, 180):
+                with self.subTest(field=field, last=last), self.assertRaises(ValueError):
+                    data['network']['forwarders'] = ['10.218.76.180']
+                    data['edge'] = {'peer': '10.218.78.10', 'privateListener': '10.218.78.11'}
+                    data['edge'][field] = f'10.218.76.{last}'
+                    https.shared_candidate(data)
+        data['edge'] = {'peer': '10.218.78.10', 'privateListener': '10.218.78.11'}
+        for last in (100, 140):
+            with self.subTest(listener=last), self.assertRaises(ValueError):
+                data['network']['listener'] = f'10.218.76.{last}'
+                https.shared_candidate(data)

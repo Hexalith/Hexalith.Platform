@@ -77,8 +77,9 @@ evidence, including owner-verified non-applicability where appropriate.
   owner's recovery evidence. Incidental members provide no coverage or positions.
   Captured live state is never acceptable. The unit identifies an owner-approved
   native or allowlisted file-and-metadata protocol and an independently enrolled
-  custodian, distinct from the unit owner. This is not qualification of a
-  specific artifact chain or proof by custodian name alone.
+  custodian. The owner identifies the responsible module. The custodian
+  identifies a distinct verification authority. One person may operate both
+  roles under the [single-operator rules](#single-operator-backup-custody).
 - `Fence(authority_id, asset_id, owner, procedure_ref)` assigns each live-only
   asset exactly one surviving authority, named fence-and-reissue owner and
   procedure. Authority IDs are unique. The named owner is the party that can
@@ -93,6 +94,36 @@ evidence, including owner-verified non-applicability where appropriate.
   an enrolled surviving mirror whose owner is the named tombstone authority.
   These identities do not replace the recorder's current lineage, exact backup
   coverage and strong tombstone reads.
+
+## Single-operator backup custody
+
+When one person runs both backup and recovery verification, the enrolled
+Administrator must include each affected unit in the authenticated
+`Deployment.single_operator_custody` tuple. Only the deployment authority
+selects these units. The submission and backup proposal cannot select or
+remove them. The default empty tuple preserves the existing independent
+custody requirements.
+
+Each `SingleOperatorCustody(unit_id, operator, writer, writer_credential_ref,
+reader_credential_ref)` binds one known unit once. The operator is the
+enrolled Administrator. The writer and the unit's `custodian` are separate
+technical identities, both distinct from that operator. Use opaque non-secret
+references to different credentials. Across these bindings no writer identity
+or writer credential may double as a reader identity or reader credential.
+
+For example, one person can run the Keycloak database backup with a dedicated
+writer and verify it with a separate read-only recovery account. The provider
+must establish the actual effective grants and credential separation, including
+aliases, delegated roles and fallback access. The reader can fetch the exact
+off-site versions and use the independent decrypt path. It cannot assume the
+writer, modify or delete backups, or change retention. The writer cannot act
+as the verifier. Neither account can bypass immutable retention. Keep the
+restore destination's write access separate from backup storage and production.
+
+Require the custody enrollment proof below and the recorder's
+[exact restore evidence](recovery-point-v1.md#single-operator-restore-evidence).
+A person's signature alone cannot establish these controls. This arrangement
+does not change management deputy, release review or fencing requirements.
 
 ## Shared baseline and per-instance expansion
 
@@ -159,6 +190,7 @@ proof by Scope, kind and tuple of subject IDs, independently of the submission.
 | --- | --- | --- |
 | `integrity`, `erasure` | Module ID, exact owner declaration. Check owner integrity invariants, erasure lineage and how revoked or erased state stays excluded on recovery. | Enrolled declaring owner |
 | `restore`, `rebuild`, `survival` | Asset ID, `AssetRecovery` carrying the exact asset and all primary backup units (if any). | Asset's named recovery owner |
+| `single-operator-custody` | Unit ID, exact `(CutDeclaration, Backup, SingleOperatorCustody)` and verified separation of effective access for this scope. | Unit's enrolled custodian |
 | `fence-reissue` | Authority ID, exact asset and `Fence`, including procedure identity and scoped stale-authority denial and replacement proof. | Named fence-and-reissue owner |
 | `custody-administrator`, `custody-deputy` | Management authority ID, `Custody(asset, fence, role, holder)`. Resolve separately for each scope and custodian. | Enrolled Administrator or the independently authorized deputy |
 | `discard` | Unit ID and incidental asset ID, exact `Backup` and asset. Reject any restore that could re-admit the captured rebuild state. | Captured rebuild state's owner |
@@ -172,8 +204,9 @@ backup's position, primary and incidental IDs, and order evidence links by
 `(kind, subject_ids)`. Retrieve the projection proof by the same cut key.
 Its immutable reference becomes `Inventory.evidence_ref`. The only data
 passed to `CutAuthority.inventory` are that reference, the trusted declaration
-and compatibility, typed descriptors, homogeneous units and the separate key
-and tombstone bindings. No census, custody material, or extra fields enter the
+and compatibility, typed descriptors, homogeneous units, verified single-operator
+bindings and the separate key and tombstone bindings. No census, custody
+material, or extra fields enter the
 [point wire format](recovery-point-v1.md). Resolve positions, artifacts and
 current key/tombstone authority in their existing point-recorder gates. See the
 [conformance commands](../../eng/recovery-contract/README.md#recovery-inventory-intake).

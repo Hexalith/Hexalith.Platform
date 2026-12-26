@@ -80,6 +80,33 @@ failure domains, credentials or decryption access. Those are provider deployment
 and qualification requirements. Keep tokens, backup contents, key material and
 authority secrets out of metadata and exception details.
 
+## Single-operator restore evidence
+
+For each [single-operator unit](recovery-inventory-v1.md#single-operator-backup-custody),
+retain the usual lineage, exact readback, digest and independent test-decryption
+checks. Before publication the enrolled custodian must also return an
+authenticated `verified_restore` observation. Its subject binds the exact
+`UnitView` (cut, positions, unit and ordered artifact versions and digests),
+the verified operator binding and the inner decryption proof reference.
+The custodian must resolve the following `RestoreChecks` from retained evidence.
+
+- `read_only_access_ref` proves that verification used the authorized read-only
+  path without writer credentials or fallback.
+- `immutable_retention_ref` proves that enforced off-site retention protects
+  every required version against replacement and deletion.
+- `isolated_restore_ref` proves a completed restore of this chain to an
+  approved isolated destination, including isolation from production, the
+  recovered boundary and passing owner integrity checks. For Keycloak, verify
+  database recovery through the required log boundary. A scheduled backup,
+  a successful decrypt or an earlier restore of another chain cannot suffice.
+
+Require six distinct immutable references for lineage, decryption, these three
+checks and the custodian's aggregate receipt. Store that receipt in the unit's
+v1 `decrypt_ref` so the inner proof and checks remain resolvable together.
+Keep operator and credential references out of point metadata. Missing or
+mismatched evidence blocks publication. Other units retain the direct
+test-decryption reference.
+
 ## Immutable metadata and confirmation
 
 Encode the following closed record as ASCII JSON, with escaped non-ASCII,

@@ -92,6 +92,14 @@ recorder's `CutAuthority.inventory`. An inventory scope is not a cut position,
 and surviving authorities are fenced outside backup units. No hosted adapter
 is connected and there is no inventory CLI or new hook or point wire format.
 
+For [single-operator backup custody](../../docs/contracts/recovery-inventory-v1.md#single-operator-backup-custody),
+the Administrator enrolls separate backup and verification access per unit in
+`Deployment.single_operator_custody`. The custodian adapter must supply both
+`test_decrypt` and [verified restore evidence](../../docs/contracts/recovery-point-v1.md#single-operator-restore-evidence)
+for the exact chain. See the synthetic Keycloak example in
+`test_recovery_inventory.py`. The recorder only verifies evidence and never
+initiates a restore.
+
 The [production evidence handoff](../../docs/contracts/recovery-inventory-v1.md#current-production-handoff--unqualified)
 lists the missing owner and Administrator evidence. Do not derive deployed
 membership from composition snapshots, historical restores, synthetic examples
