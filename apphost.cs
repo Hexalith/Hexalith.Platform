@@ -13,6 +13,8 @@
 #:package System.Text.Json@11.0.1
 #:package Microsoft.Bcl.Cryptography@11.0.1
 #:package System.Security.Cryptography.Pkcs@11.0.1
+#:package Microsoft.IdentityModel.Tokens@8.26.0
+#:package Microsoft.IdentityModel.JsonWebTokens@8.26.0
 #:project src/Hexalith.Platform.Composition/Hexalith.Platform.Composition.csproj
 using Aspire.Hosting;
 using Hexalith.Platform.Composition;
