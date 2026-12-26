@@ -8,7 +8,7 @@ scope: "Offline preparation and verification only"
 operational_status: "HOLD"
 baseline_revision: "e942adf4814da7413e7f3168e1dd30b7247d5f66"
 blocked_at: "2026-12-26"
-blocked_reason: "Offline lab verified (204 tests); live shared installation on HOLD pending Network and Certificate owner private records and separate Administrator authorization."
+blocked_reason: "Final closeout confirmed private HTTPS on 26 Dec at 20:33:32 UTC. The activation hold below is historical. Use the Story 4.34 request for route history and independent issuer review. LAN, access, application and recovery checks remain open. No redeployment."
 ---
 
 # Private HTTPS preparation · 25 December 2026

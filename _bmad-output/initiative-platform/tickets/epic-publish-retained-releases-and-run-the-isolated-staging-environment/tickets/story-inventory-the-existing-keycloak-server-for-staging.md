@@ -25,7 +25,7 @@ The Administrator supplies a current read-only assessment of the shared Keycloak
 
 ### Records review
 
-**25 December 2026 · HOLD at check 1 of 4.** The Administrator confirmed using only the local HTTP console. The [access records](../staging-sequence.md#story-434-keycloak-inventory) leave any other private HTTPS route to this installation unverified. Start with the [request for the Administrator and Network owner](#request-for-the-administrator).
+**26 December 2026 · HOLD at check 1 of 4.** The [Backlog 2 closeout](../staging-sequence.md#story-434-keycloak-inventory) confirms the private HTTPS route to the shared installation on port 443 at 20:33:32 UTC. Reuse that match. Only the [history since closeout and independent issuer review](#request-for-the-administrator) remain for check 1. No redeployment is needed.
 
 The Administrator attested on 25 December that `hexalith-staging` was absent with disabled realms visible. Retain the 24 December console observation. Authenticated verification remains pending. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. No shared creation is authorized.
 
@@ -74,24 +74,25 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 
 ## Notes
 
+- Decision: 2026-12-26. Continue the 24 December hold with the narrower [check 1 request](#request-for-the-administrator). Reuse [Backlog 2](../../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md) evidence for checks 1–3. This inventory alone owns the exact-name check. No inspection or change is authorized.
 - High risk because a stale origin could direct staging management to the wrong realm.
 - Additional check — have another reviewer compare the private TLS origin with the issuer origin and explain any difference.
 
 ## Request for the Administrator
 
-- [ ] **Check 1 · Private HTTPS.** Only this check is open for review now. HTTP loopback and the proposed public issuer cannot establish the private administration route.
+- [ ] **Check 1 · Private HTTPS.** Confirm the observation period. Use the [saved origin, route and target match](../staging-sequence.md#story-434-keycloak-inventory) once for both tickets.
 
-> Platform Administrator and Network owner, please compare existing protected records offline. Does the saved private HTTPS administration origin (scheme, host and port) match the Network owner’s private route to the same shared Keycloak installation?
+> **Administrator, as Network owner** — Please supply one authenticated, redacted reference for the history of the same private origin, route and installation from 26 December 2026 at 20:33:32 UTC. Identify any changes or attest no change through the last UTC time you can substantiate. State any gap. Include decision, target and reader references, observation times and validity. Keep the underlying records private.
 >
-> In one authenticated private reply, cite dated, redacted references for the origin and route over the same observation period. One record can establish both. Include decision, target, reader and reviewer references, observation time in UTC, validity and any changes since capture. If the evidence is missing, stale or inconsistent, return **HOLD** with the gap and responsible owner.
+> **Independent reviewer** — Reconcile the master issuer reported as HTTP loopback at 19:40:07 UTC and private HTTPS at 20:33:32 UTC. Record your authenticated conclusion and the period the evidence supports in the same reply. A reviewer field on the release cannot establish this sign-off.
 >
-> Confirm zero new target reads and zero changes. Keep addresses, internal IDs and raw records private. Do not sign in, refresh the realm list, issue requests or change infrastructure.
+> If the records cannot establish a consistent period for the inventory, or the discrepancy or review remains unresolved, return **HOLD** with the gap and owner. Confirm zero new reads and changes for this review. Do not sign in, refresh the realm list, probe the route or change infrastructure.
 
 ### After a route match
 
-Reconcile checks 2–4 from existing records for that installation and observation period in [one private reply](#private-reply). One record can cover several checks. Reuse the 25 December visibility and absence attestation.
+Once check 1 clears, reconcile checks 2–4 from existing records for that installation and period in the [same private reply](#private-reply). One record can cover several checks. Retain the 25 December visibility and absence attestation.
 
-- [ ] **TLS trust.** In the saved validation record, match the admin hostname to the certificate’s subject alternative names. Check that the certificate was valid at observation time and the chain verified to the approved trust anchor. Cite the result and anchor. Reject warnings or bypasses.
+- [ ] **TLS trust.** Reuse the passing LAN TLS check, matching leaf, browser certificate and workstation trust records. Match the private hostname to the certificate’s subject alternative names, verify validity at observation time and cite the chain to the approved trust anchor. Reject warnings or bypasses.
 - [ ] **Phishing-resistant MFA.** Match the existing sign-in audit to the named human’s Keycloak admin session and observation time. Cite the successful method and its policy classification, for example a verified WebAuthn security key. Enrollment, OTP alone or a Rancher login is insufficient.
 - [ ] **Exact name.** Find the authorized, authenticated Admin REST receipt for `GET /admin/realms/hexalith-staging` on that origin. Compare the reader, effective visibility, UTC time, target and [outcome](../staging-sequence.md#how-to-classify-the-private-reply) with the attestation. A console search, public 404 or discovery result cannot substitute.
 

@@ -5,8 +5,8 @@ status: blocked
 interactive: true
 review: "medium"
 baseline_revision: "ac6c4963ec58719bc881c17103aab8e525a6a247"
-blocked_at: "2026-12-24"
-blocked_reason: "Administrator attests absence. Dated exact-name, private access, ownership, loaded provider and event evidence remain outstanding."
+blocked_at: "2026-12-26"
+blocked_reason: "Check 1 of 4. HTTPS matched at closeout on 26 Dec at 20:33:32 UTC. Use the current story request for authenticated route history and independent master issuer review. TLS trust, MFA, exact-name lookup and owner evidence remain open. No live authorization."
 ---
 
 # Story 4.34 · Shared Keycloak inventory
