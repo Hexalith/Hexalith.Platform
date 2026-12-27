@@ -152,6 +152,8 @@ Record approval or hold for each action separately. Keep exact private details w
 
 **Scope.** The change in discovery output alone does not establish a routing change. Keep the private administration origin distinct from the [proposed staging issuer](#proposed-registrations-for-owner-review). Deployment authority ended at 20:05:15. Closeout used separate authority. The release reviewer field supplies no approval of this later finding.
 
+**Change ledger.** The [two environment records](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#change-closeout-and-acceptance) agree on the closed state at 20:33:32 UTC. The receipt’s completion status covers the change. It supplies no Administrator acceptance of the outstanding access checks.
+
 **Source.** Private `Story-4.34-private-route-review-2026-12-26-v3.md` (SHA-256 prefix `038fde5067532e44`, companion JSON `360bd2dcb8b9cc79`). The unsigned review reports 30 matching manifest digests, 76 entries verified across nine selected manifests and a recomputed release comparison. Protected inventory receipt manifest `c224031cedfc7d67`, final closeout manifest `75f0bd1c4082181b`. These checks identify copies. They establish neither signatures nor uninterrupted history. The review made zero new target reads, sign-ins or changes.
 
 **25 December baseline.** The Administrator reported local HTTP console use. The Tenants Backlog 8 follow-ups v6 (`08668234712ba0a0`) and v8 (`98e2e30df91ae785`) and unsigned handoff (`7cdd12903eb72e60`) predate the closeout. The separate [LAN DNS story](../../../backlog/story-serve-private-lan-dns-on-node1.md) excludes this name from its 46 mappings.

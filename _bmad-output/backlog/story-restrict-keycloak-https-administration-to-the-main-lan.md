@@ -93,6 +93,14 @@ Verify: Once separately authorized, compare the two pilots' sign-in destinations
 - **Acceptance review from saved records only.** Use the route match and TLS evidence as inputs to checks 1 and 2. Compare existing records for ordinary wired and Wi-Fi access, excluded sources, browser trust and redirects, human MFA and denials, application sign-in and independent recovery against the [verification cases](#verification). The anonymous 401, public 404 and consistent public issuer alone cannot establish those outcomes. Cite each result or remaining gap and owner in the authenticated handoff for checks 1–3.
 - Risk: High. A routing mistake could expose shared identity administration or lock out the sole Administrator.
 
+### Change closeout and acceptance
+
+**27 December · REQ-01, REQ-02, REQ-14 and REQ-15.** The protected receipt marks the 26 December operation complete. Preserve that result. The authenticated acceptance handoff remains open.
+
+- At 19:37:54 UTC the staging and production holders, revisions, epochs and fence references matched the release observation. The acquisition summary (`92bc9b546c9534f6`) binds the original holder file. The release comparison binds the same data in [canonical JSON](../../eng/admin-exposure/prepare.py#L63).
+- The deployment window ended at 20:05:15 UTC. The separate 20:33:32 closeout (`d07c21e6742befdd`) found both attempts already closed with no holders. For each environment the receipt agrees on the epoch, revision, working pointer, terminal attempt and release. This comparison does not date the release of either lock or verify enforcement at every change.
+- The [rehearsal](story-restrict-keycloak-https-administration-to-the-main-lan-result.md#verification--ac-proof) covered containment on a simulated failure. Record actual containment separately if applicable. Return checks 1–3 and their remaining gaps through the [single Administrator reply](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). This review used saved records only.
+
 ### Wired and Wi-Fi pilots
 
 **27 December · REQ-05, REQ-06, REQ-08 and REQ-09 remain open.** The two supplementary client records match the installation in the release observation. Both predate private activation and sit outside the final receipt. All times below are UTC on 26 December.

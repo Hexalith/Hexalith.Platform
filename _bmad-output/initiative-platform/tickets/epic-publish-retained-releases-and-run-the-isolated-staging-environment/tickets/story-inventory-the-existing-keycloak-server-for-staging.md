@@ -85,7 +85,9 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 
 > **Administrator** — Please cite only the existing records for checks 3 and 4 in [one authenticated, redacted reply](#private-reply). Match the installation and observation period. Where evidence is missing or inconsistent, name the gap and owner. No new sign-in, request, lookup or change is authorized.
 
-The optional private worksheet `Story-4.34-fiche-administrateur-2026-12-27.pdf` (blank copy SHA-256 prefix `c8af26723c2831eb`) carries forward checks 1 and 2. Page 1 collects references or gaps for checks 3 and 4. Page 2 summarizes remaining decisions, including the [separate pilot evidence](../../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#wired-and-wi-fi-pilots). Keep completed copies outside Git. The form grants no approval.
+The private draft `Story-4.34-retour-prerempli-2026-12-27.pdf` (SHA-256 prefix `220e4fc10f7b5900`) carries forward checks 1 and 2, records missing evidence for checks 3 and 4 and separates the [completed change](../../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#change-closeout-and-acceptance) from acceptance. It proposes HOLD for Administrator review. Correct only discrepancies or cite additional existing evidence. The Administrator’s authenticated decision remains outstanding.
+
+The blank worksheet `Story-4.34-fiche-administrateur-2026-12-27.pdf` (SHA-256 prefix `c8af26723c2831eb`) remains optional. Keep both versions outside Git. Neither grants authority.
 
 ### After a route match
 
