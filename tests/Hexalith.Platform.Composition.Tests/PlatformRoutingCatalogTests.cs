@@ -100,6 +100,52 @@ public class PlatformRoutingCatalogTests
     }
 
     [Fact]
+    public void StandaloneSourceReaderUsesSelectedBuildsThenSiblingThenReferences()
+    {
+        string workspace = Directory.CreateTempSubdirectory("platform-catalog-standalone-").FullName;
+        try
+        {
+            string platform = Path.Combine(workspace, "Platform");
+            string reference = Path.Combine(platform, "references", "Hexalith.Builds");
+            string sibling = Path.Combine(workspace, "Hexalith.Builds");
+            var mapping = new SourceMapping(WorkspaceMode.Source, platform, "Hexalith.Platform", [], false);
+            var options = new PlatformCompositionOptions { PlatformRoot = platform, Mapping = mapping };
+
+            CreateCatalog(reference);
+            PlatformRoutingCatalog.SourceBuildsRoot(options).ShouldBe(reference);
+            CreateCatalog(sibling);
+            PlatformRoutingCatalog.SourceBuildsRoot(options).ShouldBe(sibling);
+            var selected = new SourceMappingEntry("Hexalith.Builds", "source", reference);
+            PlatformRoutingCatalog.SourceBuildsRoot(options with { Mapping = mapping with { Entries = [selected] } }).ShouldBe(reference);
+            Directory.Delete(reference, true);
+            PlatformRoutingCatalog.SourceBuildsRoot(options).ShouldBe(sibling);
+        }
+        finally { Directory.Delete(workspace, true); }
+
+        static void CreateCatalog(string root)
+        {
+            Directory.CreateDirectory(Path.Combine(root, "Props"));
+            File.WriteAllText(Path.Combine(root, "Props", "Directory.Packages.props"), "<Project />");
+        }
+    }
+
+    [Fact]
+    public void MissingActiveBuildsCatalogCannotFallBackToPlatformsCheckout()
+    {
+        string workspace = Directory.CreateTempSubdirectory("platform-catalog-owner-").FullName;
+        try
+        {
+            var mapping = new SourceMapping(WorkspaceMode.Source, workspace, "Hexalith.Extensionprobe", [], true);
+            var options = new PlatformCompositionOptions { PlatformRoot = Root, Mapping = mapping };
+            string reader = Path.Combine(workspace, "reader");
+            Should.Throw<InvalidDataException>(() => PlatformRoutingCatalog.CompileReader(options, [], workspace, reader, audited: false))
+                .Message.ShouldContain(Path.Combine(workspace, "references", "Hexalith.Builds", "Props", "Directory.Packages.props"));
+            File.Exists(Path.Combine(reader, "build.log")).ShouldBeFalse();
+        }
+        finally { Directory.Delete(workspace, true); }
+    }
+
+    [Fact]
     public void ReaderStagesUseOnlyTheirRemainingStartupBudget()
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;

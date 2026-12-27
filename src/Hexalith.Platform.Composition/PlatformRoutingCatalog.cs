@@ -116,6 +116,19 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         }
     }
 
+    internal static string SourceBuildsRoot(PlatformCompositionOptions options)
+    {
+        SourceMapping mapping = options.Mapping;
+        if (mapping.HasGit || mapping.ManagedAuthority is not null) return mapping.EffectiveBuildsRoot;
+
+        // Standalone workspaces follow Directory.Build.props when no explicit source root was selected.
+        string? selected = mapping.Entries.SingleOrDefault(entry => entry.Identity == "Hexalith.Builds" && entry.Origin == "source")?.Path;
+        if (selected is not null) return Path.GetFullPath(selected, options.PlatformRoot);
+        string sibling = Path.GetFullPath(Path.Combine(options.PlatformRoot, "..", "Hexalith.Builds"));
+        return File.Exists(Path.Combine(sibling, "Props", "Directory.Packages.props"))
+            ? sibling : Path.Combine(options.PlatformRoot, "references", "Hexalith.Builds");
+    }
+
     /// <summary>Compiles the owner-selected reader once, without producing runtime catalog identities or credentials.</summary>
     internal static string CompileReader(PlatformCompositionOptions options, IReadOnlyList<PlatformCatalogContractBinding> owners, string workspace, string build, bool audited)
     {
@@ -128,15 +141,22 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         var xml = XDocument.Load(templateProject);
         string mappingWorkspace = options.RunPlan?.Workspace ?? workspace;
         DateTimeOffset? packageReaderDeadline = null;
-        IReadOnlyList<string> packageArguments = [];
+        IReadOnlyList<string> catalogArguments;
         if (options.Mapping.Mode == WorkspaceMode.Package)
         {
             DateTimeOffset now = DateTimeOffset.UtcNow;
             packageReaderDeadline = now + ReaderTimeout(TimeSpan.FromMinutes(5), options.RunPlan?.StartupDeadlineUtc, now);
-            packageArguments = PlatformPackageCatalogReader.Prepare(xml, options, mappingWorkspace, build, packageReaderDeadline.Value);
+            catalogArguments = PlatformPackageCatalogReader.Prepare(xml, options, mappingWorkspace, build, packageReaderDeadline.Value);
         }
         else
+        {
+            // Pass the caller's catalog to every referenced owner before its standalone defaults are evaluated.
+            string builds = SourceBuildsRoot(options);
+            string catalog = Path.Combine(builds, "Props", "Directory.Packages.props");
+            if (!File.Exists(catalog)) throw new InvalidDataException($"The mapped source reader requires the Builds catalog at '{catalog}'.");
+            catalogArguments = ["-p:CentralPackageTransitivePinningEnabled=true", "-p:HexalithBuildsRoot=" + builds, "-p:Hexalith1BuildPackageProps=" + catalog];
             xml.Root!.AddFirst(new XElement("Import", new XAttribute("Project", Path.Combine(options.PlatformRoot, "Directory.Packages.props"))));
+        }
         xml.Root!.AddFirst(new XElement("Import", new XAttribute("Project", Path.Combine(options.PlatformRoot, "Directory.Build.props"))));
         xml.Save(project);
         File.Copy(Path.Combine(template, "Program.cs"), Path.Combine(build, "Program.cs"), true);
@@ -154,7 +174,7 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         new XDocument(new XElement("Project", references)).Save(props);
         string output = Path.Combine(build, "output");
         var start = CompositionProcess.CreateStartInfo("dotnet", ["build", project, "-c", options.Mapping.Mode == WorkspaceMode.Source ? "Debug" : "Release",
-            "--output", output, "-m:1", "-nodeReuse:false", "--disable-build-servers", "-p:GeneratePackageOnBuild=false", "-p:CentralPackageVersionsFileImported=true", "-p:PlatformCatalogBindings=" + props, "--nologo", .. (options.Mapping.Mode == WorkspaceMode.Source ? new[] { "-p:CentralPackageTransitivePinningEnabled=true" } : []), .. (audited ? new[] { "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true" } : []), .. packageArguments], options.PlatformRoot,
+            "--output", output, "-m:1", "-nodeReuse:false", "--disable-build-servers", "-p:GeneratePackageOnBuild=false", "-p:CentralPackageVersionsFileImported=true", "-p:PlatformCatalogBindings=" + props, "--nologo", .. (audited ? new[] { "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true" } : []), .. catalogArguments], options.PlatformRoot,
             options.Mapping.Mode == WorkspaceMode.Source ? SourceMappingMaterializer.Environment(options.Mapping, mappingWorkspace) : CandidateEnvironment(options));
         var compiled = CompositionProcess.RunAsync(start, ReaderTimeout(TimeSpan.FromMinutes(5), packageReaderDeadline ?? options.RunPlan?.StartupDeadlineUtc, DateTimeOffset.UtcNow), CancellationToken.None).GetAwaiter().GetResult();
         string buildLog = Path.Combine(build, "build.log");
