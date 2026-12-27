@@ -78,8 +78,9 @@ after = [{ epic = 3, needs = "Establish the supported local composition and conn
 [[epic]]
 id = 12
 slug = "epic-enroll-the-agents-host-composition-ext-host-1"
-title = "Enroll the Agents host composition (EXT-HOST-1) *(post-MVP)*"
-covers = []
+title = "Deliver the Agents operational control plane (post-MVP)"
+description = "Agents can verify separate operational Secrets and Host receipts against one installation outside MVP acceptance."
+covers = ["R4", "R5"]
 after = [{ epic = 1, needs = "Use the enrolled declaration contract." }, { epic = 2, needs = "Qualify through the approved real-service mechanism." }, { epic = 3, needs = "Use the existing Platform composition and module binding." }]
 
 [[epic]]

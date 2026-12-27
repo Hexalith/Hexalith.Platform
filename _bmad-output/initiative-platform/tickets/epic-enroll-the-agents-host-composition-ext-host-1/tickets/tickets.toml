@@ -1,15 +1,133 @@
+# Table order is delivery order. The original dropped entry is retained verbatim.
+# Each verifier produces its own submission. Only registered owners may later exercise installed dependencies.
+[[entry]]
+id = 3
+type = "story"
+title = "Verify SoloOperatorV1 manifests with a dedicated system key"
+description = "Platform can verify an audited release manifest against its exact reserved-system key in isolation. The operational binding can use this contract without enabling any Agents route."
+verify = "Run the Release manifest tests with synthetic keys and a fixed clock. Check canonical equivalence, tampering, scope substitution, revocation, expired authority and zero private output."
+covers = ["R2", "R4"]
+invariants = ["C1", "C2", "INV-1", "INV-2", "INV-3"]
+context = ["_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md", "docs/implementation/story-5-4-coupled-delivery-2026-10-25/owner-decisions.json"]
+references = ["contract — _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#secrets-cases"]
+after = []
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Resolve operational keys and opaque Provider references through Dapr"
+description = "The operational OpenBao adapter binds the manifest contract, tenant keys and observation key to current authority for Host admission and Secrets verification. The Agents observer receives only a scoped outcome and UTC time."
+verify = "Run the Secrets cases offline against the adapter using synthetic Dapr responses for two tenants, profile boundaries, rotation, revocation, stale grants and outage. Check all five observer outcomes and zero leaks or inference."
+covers = ["R3", "R4", "R5"]
+invariants = ["C1", "C2", "INV-1", "INV-2", "INV-3"]
+context = ["_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md", "docs/implementation/story-5-4-coupled-delivery-2026-10-25/owner-decisions.json"]
+references = ["contract — _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#secrets-cases"]
+after = [3]
+hitl = false
+risk = "high"
+refine = true
+notes = ["High risk of secret disclosure. Check cancellation during a synthetic read for safe disposal and no late positive observation."]
+
+[[entry]]
+id = 5
+type = "story"
+title = "Verify the operational Secrets component independently"
+description = "The Platform maintainer has a versioned EXT-SECRETS-BASE-1 verifier covering the Dapr adapter and a separate nine-field submission for exact-target review. Offline preparation leaves availability closed."
+verify = "From the documented directory, check the executable against the complete Secrets case inventory and reject missing, stale, bundled and self-certified input packets without live effects. Require a real transport path independent of Host, protection and the old cohort."
+covers = ["R6", "R13", "R14"]
+invariants = ["C1", "C2", "INV-1", "INV-2", "INV-3"]
+context = ["_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md", "docs/implementation/story-5-4-coupled-delivery-2026-10-25/owner-decisions.json"]
+references = ["contract — _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#commitment-and-execution"]
+after = [4]
+hitl = false
+risk = "high"
+refine = true
+notes = ["High risk of false availability. Verify that a receipt from a different harness digest cannot be reused."]
+
 [[entry]]
 id = 1
 type = "story"
 title = "Declare Agents and its dependencies through the Platform schema"
-description = "The Agents DomainService and UI, and their dependencies, declared through the Platform declaration schema.\n\nAs an Agents developer,\nI want the Agents DomainService and UI, and their dependencies, declared through the Platform declaration schema,\nSo that Platform composes Agents like any other module.\n\n**Repo:** Hexalith.Agents (owner review), Hexalith.Platform · **Covers:** AR-51 · **Prerequisites:** Agents owner-reviewed declaration and dependency contracts\n\n**Acceptance Criteria:**\n\n**Given** the Agents declaration\n**When** validated\n**Then** it declares the Agents DomainService and UI together with EventStore, Conversations, Parties and Tenants, the provider and safety adapters, Dapr Workflow with scoped WorkflowAccessPolicies, and its secrets, health, identity and telemetry needs\n\n**Given** Agents' AppHost, Aspire and ServiceDefaults projects\n**When** this story lands\n**Then** they are frozen, and inventoried for retirement"
-verify = "Verify that it declares the Agents DomainService and UI together with EventStore, Conversations, Parties and Tenants, the provider and safety adapters, Dapr Workflow with scoped WorkflowAccessPolicies, and its secrets, health, identity and telemetry needs."
+description = "The Agents maintainer reviews the DomainService, UI and dependency declaration that Platform will use for opt-in composition. Keep legacy Agents hosting frozen and inventoried for separate retirement."
+verify = "Validate the owner manifest for EventStore, Conversations, Parties, Tenants, Provider and safety adapters, Dapr Workflow with scoped WorkflowAccessPolicies, secrets, health, identity and telemetry. Check the AppHost, Aspire and ServiceDefaults inventory and confirm validation starts no service or content path."
 covers = ["R1"]
-after = []
-hitl = false
+invariants = ["C1", "C2", "INV-1", "INV-2", "INV-3"]
+context = ["docs/ext-host-1-agents-composition.md", "_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md"]
+references = ["contract — _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#owner-prerequisites"]
+after = ["epic-run-the-complete-hexalith-system-locally-with-agent-access"]
+hitl = true
 risk = "low"
+refine = true
 v6_key = "12-1-declare-agents-and-its-dependencies-through-the-platform-sch"
 notes = ["2026-12-08 owner-approved advanced custody withdrawal. Only independently scoped declaration and schema work may continue. No hosting or acceptance is implied."]
+
+[[entry]]
+id = 6
+type = "story"
+title = "Admit authenticated Agents requests through private replay registration"
+description = "The opt-in Platform hosts use the reviewed declaration and operational Secrets binding to admit only authorized first uses or exact retries. Uncertain replay and missing denial durability stop command construction."
+verify = "Run the Host authority and replay cases offline with two synthetic tenants and simulated persistence. Inspect one conditional first use across concurrency, restart and lost acknowledgement, zero dispatch on scope changes or uncertainty, and continued refusal without audit capability."
+covers = ["R7", "R8"]
+invariants = ["C1", "C2", "INV-1", "INV-2", "INV-3"]
+context = ["docs/ext-host-1-agents-composition.md", "_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md"]
+references = ["contract — _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#host-cases"]
+after = [1, 4]
+hitl = false
+risk = "high"
+refine = true
+notes = ["High risk of authority substitution. Check revocation between ingress and the final admission decision."]
+
+[[entry]]
+id = 7
+type = "story"
+title = "Recover replicated denial observations without duplicate audit events"
+description = "Host admission confirms durable content-free denials before responding and a restricted worker recovers them into the correct daily stream. Tenant-access and audit readiness stay blocked through backlog recovery."
+verify = "Simulate conditional collisions, foreign tenant claims, replica loss, outage, load, restart and lost acknowledgements offline. Inspect one event per accepted ID before acknowledgement and SecurityAuditUnavailable with no construction on refusal."
+covers = ["R9", "R10", "R11"]
+invariants = ["C1", "C2", "INV-1", "INV-2", "INV-3"]
+context = ["_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md", "docs/implementation/story-5-4-coupled-delivery-2026-10-25/owner-decisions.json"]
+references = ["contract — _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#host-cases"]
+after = [6]
+hitl = false
+risk = "high"
+refine = true
+notes = ["High risk of audit loss. Repeat recovery at a UTC day boundary and check the original partition."]
+
+[[entry]]
+id = 8
+type = "story"
+title = "Verify the authenticated Host component independently"
+description = "The Platform maintainer has a versioned EXT-HOST-BASE-1 verifier for authenticated admission, replicated denial and recovery, with its own nine-field submission for exact-target review."
+verify = "Check that the executable inventories every Host case and requires out-of-process persisted observations. Offline preflight must refuse missing ACLs, unqualified exercised dependencies, a single local replica, drift and old cohort packets without authorizing live work."
+covers = ["R12", "R13", "R14"]
+invariants = ["C1", "C2", "INV-1", "INV-2", "INV-3"]
+context = ["docs/ext-host-1-agents-composition.md", "_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md"]
+references = ["contract — _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#commitment-and-execution"]
+after = [7]
+hitl = false
+risk = "high"
+refine = true
+notes = ["High risk of accepting local evidence. Reject a replayed component-only Full receipt labeled as an installed Host result."]
+
+[[entry]]
+id = 9
+type = "story"
+title = "Qualify one exact control-plane installation across owners"
+description = "Platform reconciles the two verifier submissions with Agents, EventStore, Tenants and Parties on one installation. Named owners accept their records independently and supply live Level 4 receipts for the integrated handoff."
+verify = "Compare approved inputs, Release graphs, loaded artifacts and persisted outcomes from the registered commands. Require separate passing receipts, reject a substituted package or stale result, and confirm the Agents consumer and Level 5 gates remain separate."
+covers = ["R13", "R14", "R15"]
+invariants = ["C1", "C2", "INV-1", "INV-2", "INV-3"]
+context = ["_bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md", "docs/contracts/candidate-and-attachment-policy-v1.md"]
+references = ["contract — _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/operational-control-plane.md#one-installation"]
+after = [5, 8]
+hitl = true
+risk = "high"
+refine = true
+notes = ["High risk of combining unrelated installations. Have the owners independently reconstruct the same installed identities from the retained evidence."]
+unknown = "Which exact compatible installation, owner decisions, registered commands and input pins authorize each component run, and which other exercised seams are Available or covered by an approved registered joint procedure?"
 
 [[entry]]
 id = 2
