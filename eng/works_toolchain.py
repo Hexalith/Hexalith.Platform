@@ -152,8 +152,12 @@ def registry_pins(root, runtime, *, versions, timeout=DEFAULT_TIMEOUT):
     if not banner:
         raise ValueError("Registry toolchain refused")
     versions = versions | {"aspire": banner[1]}
-    if catalog.resolve(strict=True) != catalog or versions != {
-        "dotnet": "11.0.100", "aspire": "17.0.0", "dapr": pins["daprCli"], "daprd": pins["daprRuntime"]
+    aspire_pin = catalog_version(catalog, "HexalithAspireAppHostSdkVersion")
+    dotnet_version = versions.get("dotnet", "")
+    if catalog.resolve(strict=True) != catalog or not re.fullmatch(r"11\.0\.1\d\d", dotnet_version) or {
+        k: v for k, v in versions.items() if k != "dotnet"
+    } != {
+        "aspire": aspire_pin, "dapr": pins["daprCli"], "daprd": pins["daprRuntime"]
     } or not os.access(runtime, os.X_OK) or _hash_regular_file(runtime, timeout) != pins["linuxAmd64DaprdSha256"]:
         raise ValueError("Registry toolchain refused")
     return {name: pins[name] for name in ("catalogSha256", "linuxAmd64DaprdSha256", "pinSha256")}

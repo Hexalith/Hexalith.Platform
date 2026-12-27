@@ -10,8 +10,10 @@ public sealed class WorksPreviewManagedRuntimeTests(ITestOutputHelper output)
 {
     private const string Inventory = "Microsoft.NETCore.App 10.0.15 [/runtime/shared/Microsoft.NETCore.App]\n"
         + "Microsoft.NETCore.App 11.0.0 [/runtime/shared/Microsoft.NETCore.App]\n"
+        + "Microsoft.NETCore.App 11.0.1 [/runtime/shared/Microsoft.NETCore.App]\n"
         + "Microsoft.AspNetCore.App 10.0.15 [/runtime/shared/Microsoft.AspNetCore.App]\n"
-        + "Microsoft.AspNetCore.App 11.0.0 [/runtime/shared/Microsoft.AspNetCore.App]\n";
+        + "Microsoft.AspNetCore.App 11.0.0 [/runtime/shared/Microsoft.AspNetCore.App]\n"
+        + "Microsoft.AspNetCore.App 11.0.1 [/runtime/shared/Microsoft.AspNetCore.App]\n";
 
     /// <summary>The test host must actually use the qualified shared Core and JSON identities.</summary>
     [Fact]
@@ -39,16 +41,16 @@ public sealed class WorksPreviewManagedRuntimeTests(ITestOutputHelper output)
     [InlineData("core-family")]
     public void UnqualifiedHostOrPackageJsonRefuses(string fault)
     {
-        string core = Path.Combine(Path.GetTempPath(), "works-runtime-control", "shared", "Microsoft.NETCore.App", "11.0.0", "System.Private.CoreLib.dll");
+        string core = Path.Combine(Path.GetTempPath(), "works-runtime-control", "shared", "Microsoft.NETCore.App", "11.0.1", "System.Private.CoreLib.dll");
         string json = Path.Combine(Path.GetDirectoryName(core)!, "System.Text.Json.dll");
-        Version runtime = new(11, 0, 0);
+        Version runtime = new(11, 0, 1);
         Version jsonVersion = new(11, 0, 0, 0);
         WorksPreviewManagedRuntime.ValidateHost(runtime, core, jsonVersion, json);
         if (fault == "core-version") runtime = new(10, 0, 15);
         if (fault == "json-version") jsonVersion = new(10, 0, 0, 0);
         if (fault == "json-path") json = Path.Combine(Path.GetTempPath(), "package-local", "System.Text.Json.dll");
         if (fault == "core-path") core = Path.Combine(Path.GetDirectoryName(core)!, "Other.dll");
-        if (fault == "core-directory") core = core.Replace("11.0.0", "12.0.0", StringComparison.Ordinal);
+        if (fault == "core-directory") core = core.Replace("11.0.1", "12.0.0", StringComparison.Ordinal);
         if (fault == "core-family") core = core.Replace("Microsoft.NETCore.App", "PrivateFramework", StringComparison.Ordinal);
         Should.Throw<InvalidOperationException>(() => WorksPreviewManagedRuntime.ValidateHost(runtime, core, jsonVersion, json));
     }
@@ -71,9 +73,9 @@ public sealed class WorksPreviewManagedRuntimeTests(ITestOutputHelper output)
             "missing-asp" => string.Join('\n', Inventory.Split('\n').Where(line => !line.StartsWith("Microsoft.AspNetCore.App", StringComparison.Ordinal))),
             "future-core" => Inventory + "Microsoft.NETCore.App 12.0.0 [/runtime/shared/Microsoft.NETCore.App]\n",
             "future-asp" => Inventory + "Microsoft.AspNetCore.App 12.0.0 [/runtime/shared/Microsoft.AspNetCore.App]\n",
-            "old-core" => Inventory.Replace("Microsoft.NETCore.App 11.0.0", "Microsoft.NETCore.App 10.0.14", StringComparison.Ordinal),
-            "preview-core" => Inventory.Replace("Microsoft.NETCore.App 11.0.0", "Microsoft.NETCore.App 12.0.0-preview.1", StringComparison.Ordinal),
-            "malformed-core" => Inventory.Replace("Microsoft.NETCore.App 11.0.0 [", "Microsoft.NETCore.App 11.0.0 ", StringComparison.Ordinal),
+            "old-core" => Inventory.Replace("Microsoft.NETCore.App 11.0.1", "Microsoft.NETCore.App 10.0.14", StringComparison.Ordinal),
+            "preview-core" => Inventory.Replace("Microsoft.NETCore.App 11.0.1", "Microsoft.NETCore.App 12.0.0-preview.1", StringComparison.Ordinal),
+            "malformed-core" => Inventory.Replace("Microsoft.NETCore.App 11.0.1 [", "Microsoft.NETCore.App 11.0.1 ", StringComparison.Ordinal),
             _ => throw new ArgumentOutOfRangeException(nameof(fault)),
         };
         Should.Throw<InvalidOperationException>(() => WorksPreviewManagedRuntime.ValidateInventory(inventory));

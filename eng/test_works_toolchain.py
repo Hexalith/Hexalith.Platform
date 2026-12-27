@@ -15,9 +15,10 @@ import works_toolchain
 QUALIFIED = hashlib.sha256(b"qualified runtime").hexdigest()
 
 
-def catalog(runtime="1.18.7", cli="1.18.2", extra=""):
+def catalog(runtime="1.18.7", cli="1.18.2", aspire="17.0.2", extra=""):
     return ("<Project><PropertyGroup><HexalithDaprRuntimeVersion>" + runtime + "</HexalithDaprRuntimeVersion>"
-            "<HexalithDaprCliVersion>" + cli + "</HexalithDaprCliVersion>" + extra + "</PropertyGroup></Project>")
+            "<HexalithDaprCliVersion>" + cli + "</HexalithDaprCliVersion>"
+            "<HexalithAspireAppHostSdkVersion>" + aspire + "</HexalithAspireAppHostSdkVersion>" + extra + "</PropertyGroup></Project>")
 
 
 class WorksToolchainTests(unittest.TestCase):
@@ -111,16 +112,16 @@ class WorksToolchainTests(unittest.TestCase):
         runtime = root / "daprd"
         runtime.write_bytes(b"qualified runtime")
         runtime.chmod(0o700)
-        selected = dict(dotnet="11.0.100", aspire="17.0.0", dapr="1.18.2", daprd="1.18.7")
+        selected = dict(dotnet="11.0.100", aspire="17.0.2", dapr="1.18.2", daprd="1.18.7")
         with patch.dict(os.environ, {"HexalithBuildsRoot": "/untrusted"}):
             result = works_toolchain.registry_pins(root, runtime, versions=selected)
             self.assertEqual(result["linuxAmd64DaprdSha256"], QUALIFIED)
-            for banner in ("Aspire CLI version: 17.0.0+build.9-a", "Aspire 17.0.0", "aspire: 17.0.0.0+123"):
+            for banner in ("Aspire CLI version: 17.0.2+build.9-a", "Aspire 17.0.2", "aspire: 17.0.2.0+123"):
                 with self.subTest(banner=banner):
                     self.assertEqual(works_toolchain.registry_pins(
                         root, runtime, versions=selected | {"aspire": banner}), result)
-            for banner in ("17.0.0-rc.1+build", "17.0.0.1", "17.0.0+", "17.0.0+v..1",
-                           "Aspire CLI 17.0.1+meta", "version 17.0.0", "17.0.0\n17.0.0"):
+            for banner in ("17.0.2-rc.1+build", "17.0.2.1", "17.0.2+", "17.0.2+v..1",
+                           "Aspire CLI 17.0.1+meta", "version 17.0.2", "17.0.2\n17.0.2"):
                 with self.subTest(banner=banner), self.assertRaises(ValueError):
                     works_toolchain.registry_pins(root, runtime, versions=selected | {"aspire": banner})
             for key in selected:

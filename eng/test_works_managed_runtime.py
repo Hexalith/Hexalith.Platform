@@ -36,8 +36,8 @@ class ManagedRuntimeTests(unittest.TestCase):
         self.assertEqual(self.record["managedRuntime"]["host"]["pid"], 100)
 
     def test_missing_duplicate_future_and_malformed_inventory_refuse(self):
-        for value in (self.lines[0], self.output + "\n" + self.lines[0], self.output + "\n" + self.lines[0].replace("11.0.0", "12.0.0"),
-                      self.output + "\n" + self.lines[0].replace("11.0.0", "11.0.1"), self.output + "\nunreadable"):
+        for value in (self.lines[0], self.output + "\n" + self.lines[0], self.output + "\n" + self.lines[0].replace(runtime.VERSION, "12.0.0"),
+                      self.output + "\n" + self.lines[0].replace(runtime.VERSION, "11.0.2"), self.output + "\nunreadable"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 runtime.inventory(value)
 

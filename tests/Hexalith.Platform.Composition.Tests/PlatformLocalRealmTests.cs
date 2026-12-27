@@ -203,6 +203,33 @@ public sealed class PlatformLocalRealmTests
         builder.Resources.ShouldBeEmpty();
     }
 
+    [Fact]
+    public void RegistrySyntheticEnrollmentActivatesOnlyForIsolatedDevelopmentRegistry()
+    {
+        var builder = CreateFoldersProbeBuilder();
+        builder.Configuration["Platform:Works:RegistryAdmission"] = "true";
+        builder.Configuration["Platform:Works:RegistrySyntheticCaller"] = "true";
+        WorksPreviewModel.RegistrySyntheticCaller(builder, true, null).ShouldBeTrue();
+        Should.Throw<InvalidOperationException>(() => WorksPreviewModel.RegistrySyntheticCaller(builder, false, null));
+        Should.Throw<InvalidOperationException>(() => WorksPreviewModel.RegistrySyntheticCaller(builder, true, Callback));
+
+        string path = PreviewDeclarations()[0].Source;
+        var enrollment = new PlatformLocalRealm.RegistrySyntheticEnrollment("synthetic-secret-password-value");
+        var prepared = PlatformLocalRealm.PrepareWorksPreview(path, RealmUrl.Port, RegistryTenant, registrySynthetic: enrollment);
+        prepared.ReadOnlyAttributes.ShouldBe("hexalith-works-registry-*");
+        prepared.Import.ShouldNotContain(enrollment.Password);
+        var realm = JsonNode.Parse(prepared.Import)!;
+        var ui = realm["clients"]!.AsArray().Single(c => c!["clientId"]!.GetValue<string>() == PlatformRealmContract.RegistryUi)!;
+        ui["redirectUris"]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldBe(PlatformLocalRealm.RegistrySyntheticEnrollment.RedirectUri);
+        var user = realm["users"]!.AsArray().Single(u => u!["username"]!.GetValue<string>() == PlatformLocalRealm.RegistrySyntheticEnrollment.Username)!;
+        user["attributes"]!["hexalith-works-registry-tenant"]!.AsArray().ShouldHaveSingleItem()!.GetValue<string>().ShouldBe(RegistryTenant);
+        user["credentials"]!.AsArray().ShouldHaveSingleItem()!["value"]!.GetValue<string>()
+            .ShouldBe("${" + PlatformLocalRealm.RegistrySyntheticEnrollment.PasswordEnvironment + "}");
+        using var workspace = new TestRealmWorkspace();
+        var resource = prepared.AddResource(builder, workspace.Path);
+        resource.Authority.ShouldBe(RealmUrl.AbsoluteUri);
+    }
+
     [Theory]
     [InlineData("http://registry.example.test/callback")]
     [InlineData("https://127.1/callback")]

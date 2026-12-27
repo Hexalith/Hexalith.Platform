@@ -550,6 +550,7 @@ def require_platform_composition(record, literals):
 REGISTRY_CLASS = "Hexalith.Works.IntegrationTests.WorksSdkRecoveryPipelineSmokeTests"
 REGISTRY_METHOD = "TwoParentsRaceThroughRegistryAndPersistOneChildAndAttachedEdge"
 REGISTRY_INPUTS = ("WORKS_REGISTRY_TENANT", "WORKS_REGISTRY_BEARER_FILE")
+REGISTRY_OPTIONAL_INPUTS = ("WORKS_REGISTRY_SYNTHETIC_CALLER",)
 REGISTRY_BLOCKED = "Registry requires approved server custody and exact gateway enforcement"
 FIXTURE_SETTINGS = ("Platform__Works__ProofRuntimeManifest", "HexalithWorksProofAssembly",
                     "CustomAfterMicrosoftCommonTargets", "WORKS_PLATFORM_QUALIFIED_RUNTIME_MANIFEST")
@@ -559,7 +560,9 @@ def reject_registry_overrides(names):
     for name in names:
         key = name.replace("__", ":").casefold()
         if (key == "platform:works:registryui" or key.startswith("platform:works:registryui:")
-                or (name.upper().startswith("WORKS_REGISTRY_") and name not in REGISTRY_INPUTS)):
+                or key == "platform:works:registrysyntheticcaller"
+                or (name.upper().startswith("WORKS_REGISTRY_")
+                    and name not in REGISTRY_INPUTS and name not in REGISTRY_OPTIONAL_INPUTS)):
             raise ValueError("Unexpected Registry caller input")
 
 
@@ -576,6 +579,8 @@ def registry_environment(base, runtime, owner, artifacts, inputs):
            (name.upper().startswith("WORKS_SDK_PROOF_") and name != "WORKS_SDK_PROOF_EVIDENCE_PATH"))
            for source in (base, inputs) for name, value in source.items()):
         raise ValueError("Registry forbids inherited proof settings or injection")
+    if inputs.get("WORKS_REGISTRY_SYNTHETIC_CALLER") not in (None, "", "1"):
+        raise ValueError("Unexpected Registry caller input")
     tenant, path = (inputs.get(name) for name in REGISTRY_INPUTS)
     if (not re.fullmatch("sdk415-tree-[a-z0-9-]{0,51}[a-z0-9]", tenant or "")
             or not path or not Path(path).is_absolute()):
@@ -590,7 +595,7 @@ def registry_environment(base, runtime, owner, artifacts, inputs):
             raise ValueError
     except (OSError, ValueError, RuntimeError):
         raise ValueError("Registry credential must be outside source and evidence directories on a physical path") from None
-    return {k: v for k, v in base.items() if k.upper() != "WORKS_REGISTRY_BEARER_FILE"} | {
+    return {k: v for k, v in base.items() if k.upper() not in ("WORKS_REGISTRY_BEARER_FILE", "WORKS_REGISTRY_SYNTHETIC_CALLER")} | {
         "WORKS_REGISTRY_TENANT": tenant,
         "WORKS_PLATFORM_WORKS_ROOT": str(owner), "Platform__Works__SourceRoot": str(owner),
         "WORKS_PLATFORM_HOST_EVIDENCE": str(artifacts / "registry-starts.jsonl"),
@@ -600,7 +605,7 @@ def registry_environment(base, runtime, owner, artifacts, inputs):
     }
 
 
-def require_registry_access(environment):
+def require_registry_access(environment, *, allow_synthetic=False):
     """Metadata only. The verifier is outside the confidential server and must never read access bytes."""
     try:
         path = Path(environment["WORKS_REGISTRY_BEARER_FILE"])
@@ -614,13 +619,15 @@ def require_registry_access(environment):
             raise ValueError
     except (OSError, ValueError):
         raise ValueError("Registry requires a private bounded regular file") from None
+    if allow_synthetic and environment.get("WORKS_REGISTRY_SYNTHETIC_CALLER") == "1":
+        return
     raise ValueError(REGISTRY_BLOCKED)
 
 
-def registry_access_gate(platform, artifacts, base, inputs):
+def registry_access_gate(platform, artifacts, base, inputs, *, allow_synthetic=False):
     registry_environment(base, artifacts / "registry-runtime", platform / "references/Hexalith.Works",
                          artifacts, inputs)
-    require_registry_access(inputs)
+    require_registry_access(inputs, allow_synthetic=allow_synthetic)
 
 
 def check_registry_access(args):
@@ -693,7 +700,7 @@ def registry_callbacks(directory, starts, tenant):
 def run_registry(build, run, platform, artifacts, executable, runtime_sdk, version, adapter, environment,
                  assembly, host_runtime, summary, inputs=None):
     inputs = os.environ if inputs is None else inputs
-    registry_access_gate(platform, artifacts, environment, inputs)
+    registry_access_gate(platform, artifacts, environment, inputs, allow_synthetic=True)
     expected = works_host_snapshot.pinned_owner(platform)
     identity = works_host_snapshot.registry_owner_identity(platform, expected)
     owner = Path(identity["root"])
@@ -1656,7 +1663,7 @@ def run_verification(args):
     # Snapshot helpers also launch subprocesses without an explicit env. Keep the two
     # caller inputs private for the entire CLI invocation, including preparation.
     inputs = dict(os.environ)
-    private = {key: os.environ.pop(key) for key in REGISTRY_INPUTS if key in os.environ}
+    private = {key: os.environ.pop(key) for key in (*REGISTRY_INPUTS, *REGISTRY_OPTIONAL_INPUTS) if key in os.environ}
     try:
         return _run_verification(args, inputs)
     finally:

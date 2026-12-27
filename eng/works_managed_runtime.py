@@ -6,7 +6,7 @@ import re
 import subprocess
 
 
-VERSION = "11.0.0"
+VERSION = "11.0.1"
 SCHEMA = "hexalith.works.managed-runtime.v1"
 FRAMEWORKS = ("Microsoft.NETCore.App", "Microsoft.AspNetCore.App")
 RUNTIME = re.compile(r"^(\S+) (\d+)\.(\d+)\.(\d+)(\S*) \[(.+)\]$")
@@ -33,9 +33,9 @@ def inventory(output=None):
         version = (int(major), int(minor), int(patch))
         observed.append({"name": name, "version": ".".join((major, minor, patch)) + suffix,
                          "directory": str(Path(directory).resolve(strict=True))})
-        if version > (11, 0, 0):
+        if version > (11, 0, 1):
             raise ValueError("Works development qualification requires the highest installed Core and ASP runtime to be " + VERSION)
-        if version == (11, 0, 0) and not suffix:
+        if version == (11, 0, 1) and not suffix:
             if name in selected:
                 raise ValueError("Works development qualification requires one installation of each selected runtime")
             selected[name] = str((Path(directory) / VERSION).resolve(strict=True))

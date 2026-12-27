@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
 using Hexalith.EventStore.Contracts.Routing;
 using Microsoft.Extensions.Configuration;
 
@@ -51,6 +53,22 @@ public static class WorksPreviewModel
         return PlatformRealmContract.RequireRegistryRedirect(ui["RedirectUri"]);
     }
 
+    internal static bool RegistrySyntheticCaller(IDistributedApplicationBuilder builder, bool registry, string? registryRedirect)
+    {
+        string? raw = builder.Configuration["Platform:Works:RegistrySyntheticCaller"];
+        if (string.IsNullOrEmpty(raw)) return false;
+        if (!bool.TryParse(raw, out bool enabled))
+            throw new InvalidDataException("Invalid Registry synthetic caller setting.");
+        if (!enabled) return false;
+        if (!registry || registryRedirect is not null || !builder.Environment.IsDevelopment()
+            || !builder.ExecutionContext.IsRunMode || builder.Configuration["Platform:Works:ProductionProfile"] is not null
+            || builder.Configuration.GetValue<bool>("Platform:Identity:Enabled")
+            || builder.Configuration.GetValue<bool>("Platform:Works:SyntheticIdentity")
+            || builder.Configuration.GetValue<bool>(PlatformAppModel.FoldersProbeSetting))
+            throw new InvalidOperationException("Registry synthetic caller requires isolated Development Registry admission.");
+        return true;
+    }
+
     internal static void RequireRegistryUiPolicy(WorksWorkTreePolicy policy, string tenant, int replicas)
     {
         if (replicas != 1 || !WorksRegistryAccess.IsRegistryTenant(tenant) || policy.Tenants.Count != 1
@@ -95,6 +113,9 @@ public static class WorksPreviewModel
         // deployment contract exist. A missing source tree is a failed composition, never an empty green host.
         bool registry = builder.Configuration.GetValue<bool>("Platform:Works:RegistryAdmission");
         string? registryRedirect = RegistryUiRedirect(builder, registry);
+        bool registrySyntheticEnabled = RegistrySyntheticCaller(builder, registry, registryRedirect);
+        if (registrySyntheticEnabled && preparation is not null)
+            throw WorksRegistryPreparation.Denied();
         string worksRoot = Path.GetFullPath(builder.Configuration["Platform:Works:SourceRoot"]
             ?? (registry ? Path.Combine(builder.AppHostDirectory, "references", "Hexalith.Works")
                 : Path.Combine(builder.AppHostDirectory, "..", "works")));
@@ -208,11 +229,14 @@ public static class WorksPreviewModel
         if (registry && (configuredTenant is null || workTreePolicy.Tenants.Count != 1
             || !workTreePolicy.Tenants.ContainsKey(syntheticTenantId)))
             throw new InvalidOperationException("Registry admission requires one explicit synthetic tenant with positive topology quota.");
-        if (registryRedirect is not null)
+        if (registryRedirect is not null || registrySyntheticEnabled)
             RequireRegistryUiPolicy(workTreePolicy, syntheticTenantId, developmentProfile.Replicas);
+        PlatformLocalRealm.RegistrySyntheticEnrollment? registrySynthetic = registrySyntheticEnabled
+            ? new(Convert.ToHexString(RandomNumberGenerator.GetBytes(24)))
+            : null;
         var preparedRealm = PlatformLocalRealm.PrepareWorksPreview(
             Path.Combine(eventStoreRoot, "module", "hexalith.module-manifest.v2.json"),
-            allocated?.UiHttp ?? 19090, syntheticTenantId, registryRedirect);
+            allocated?.UiHttp ?? 19090, syntheticTenantId, registryRedirect, registrySynthetic);
         if (registryRedirect is not null && preparation is null)
             throw new InvalidOperationException(PlatformLocalRealm.RegistryBlocked);
         if (configuredTenant is null)
@@ -253,6 +277,25 @@ public static class WorksPreviewModel
         }
         var realm = preparation is null ? preparedRealm.AddResource(builder, workspace)
             : preparedRealm.AddStandalone(builder, workspace, preparation);
+        if (registrySynthetic is not null)
+        {
+            string callerPath = Path.Combine(workspace, "registry-synthetic-caller.json");
+            using (var stream = new FileStream(callerPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, new
+                {
+                    authority = realm.Authority,
+                    clientId = PlatformRealmContract.RegistryUi,
+                    clientSecret = preparedRealm.Secret(PlatformRealmContract.RegistryUi),
+                    redirectUri = PlatformLocalRealm.RegistrySyntheticEnrollment.RedirectUri,
+                    username = PlatformLocalRealm.RegistrySyntheticEnrollment.Username,
+                    password = registrySynthetic.Password,
+                    tenant = syntheticTenantId,
+                });
+            }
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(callerPath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
         preparation?.Require();
         var (sentry, certificateDirectory) = DaprSelfHostedMtls.AddSentry(builder, sentryPath, platformRoot, workspace, controlPorts.Sentry, checkoutRoots: checkouts);
         // Default credentials belong to the workspace and are purged on disposal or failure.
@@ -332,7 +375,14 @@ public static class WorksPreviewModel
                 .WithEnvironment("Platform__Works__RegistryOwnerRevision", registryRevision!)
                 .WithEnvironment("Platform__Works__RegistryAuditDirectory", delegationDirectory)
                 .WithEnvironment("Platform__Works__DelegationDirectory", delegationDirectory)
-                .WithEnvironment("Platform__Works__SyntheticTenantId", syntheticTenantId);
+                .WithEnvironment("Platform__Works__SyntheticTenantId", syntheticTenantId)
+                .WithEnvironment("EventStore__CommandPreAdmissionAuthorization__RequiredDomains__0", "work");
+            if (registrySyntheticEnabled && builder.Configuration["Platform:Works:DevelopmentCatalogProfile"] is { Length: > 0 } profilePath)
+            {
+                string ownerPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(profilePath))!, "quiescence-owner.json");
+                if (File.Exists(ownerPath))
+                    eventStore.WithEnvironment("Platform__Works__StoppedFleetOwner", ownerPath);
+            }
         }
 
         if (preparation is not null)
@@ -393,6 +443,20 @@ public static class WorksPreviewModel
                 worksHost.WithEnvironment("Platform__Works__RegistryAdmission", "true")
                     .WithEnvironment("Platform__Works__DelegationDirectory", delegationDirectory)
                     .WithEnvironment("Platform__Works__SyntheticTenantId", syntheticTenantId);
+                if (registrySyntheticEnabled)
+                {
+                    worksHost.WithEnvironment("EventStore__Reminders__ReconciliationInterval", "00:00:20")
+                        .WithEnvironment("EventStore__Reminders__CatalogOperationTimeout", "00:00:03")
+                        .WithEnvironment("EventStore__Reminders__CatalogServiceBudget", "00:00:30")
+                        .WithEnvironment("Works__Recovery__ContextReadTimeout", "00:00:03")
+                        .WithEnvironment("EventStore__Processes__ReconciliationInterval", "00:00:05")
+                        .WithEnvironment("EventStore__Processes__RetryLimit", "10")
+                        .WithEnvironment("EventStore__Processes__SupportedCandidateCount", "5")
+                        .WithEnvironment("EventStore__Processes__OperationTimeout", "00:00:04")
+                        .WithEnvironment("EventStore__Processes__LeaseDuration", "00:00:30")
+                        .WithEnvironment("EventStore__Processes__SourceServiceQuantum", "00:01:56")
+                        .WithEnvironment("EventStore__Processes__ReadinessMaxAge", "00:30:00");
+                }
                 if (builder.Configuration["Platform:Works:RegistryCallbacks"] is { Length: > 0 } callbacks)
                     worksHost.WithEnvironment("Platform__Works__RegistryCallbacks", callbacks);
             }
@@ -577,9 +641,23 @@ public static class WorksPreviewModel
             // one project would race the shared static-web-assets intermediates.
             foreach (var host in worksHosts) host.WithArgs("--no-build", "--no-restore");
             preparation?.Require();
+            DevelopmentRouteCatalogReceiver CaptureWorksReceiver(IResourceBuilder<ProjectResource> host)
+            {
+                DevelopmentRouteCatalogReceiver receiver = host.CaptureEventStoreDevelopmentReceiver(eventStore, operations, admin);
+                return registry
+                    ? receiver with
+                    {
+                        Invocations =
+                        [
+                            .. receiver.Invocations,
+                            new DevelopmentRouteCatalogInvocation(eventStore, "/process/authorize", ["POST"]),
+                        ],
+                    }
+                    : receiver;
+            }
             var catalog = builder.AddEventStoreDevelopmentRouteCatalog(eventStore, [preparedOwner.Owner],
                 [eventStore.CaptureEventStoreDevelopmentReceiver([.. worksHosts, admin]) with { TechnicalHttp = true },
-                    .. worksHosts.Select(host => host.CaptureEventStoreDevelopmentReceiver(eventStore, operations, admin)),
+                    .. worksHosts.Select(CaptureWorksReceiver),
                     admin.CaptureEventStoreDevelopmentReceiver() with { TechnicalHttp = true, ActorStateOwners = [eventStore] },
                     operations.CaptureEventStoreDevelopmentReceiver(admin, works)], eventStoreResources.StateStore, developmentProfile.Catalog);
             builder.Services.AddSingleton<IHostedService>(_ => new WorksRoutingCatalogLifetime(preparedOwner, catalog));
