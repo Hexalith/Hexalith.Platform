@@ -6,7 +6,7 @@ interactive: true
 review: "medium"
 baseline_revision: "ac6c4963ec58719bc881c17103aab8e525a6a247"
 blocked_at: "2026-12-27"
-blocked_reason: "Check 1 of 4. Route continuity confirmed and Codex offline review complete. Administrator to decide whether to accept the 26 Dec 20:33:32 UTC closeout despite the unexplained earlier issuer change. No live authorization."
+blocked_reason: "Check 1 accepted. TLS verified for recorded observations. Checks 3 and 4 await existing phishing-resistant Administrator MFA audit and authenticated exact-name receipt. Other owner evidence remains open. No live authorization."
 ---
 
 # Story 4.34 · Shared Keycloak inventory

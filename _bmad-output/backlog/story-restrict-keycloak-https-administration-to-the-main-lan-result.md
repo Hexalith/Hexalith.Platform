@@ -8,7 +8,7 @@ scope: "Offline preparation and verification only"
 operational_status: "HOLD"
 baseline_revision: "e942adf4814da7413e7f3168e1dd30b7247d5f66"
 blocked_at: "2026-12-27"
-blocked_reason: "Private HTTPS activation complete. Codex reviewed the master issuer offline. Administrator decision on the finding and residual risk pending. LAN, access, application and recovery checks remain open. No redeployment."
+blocked_reason: "Private route accepted for Story 4.34 check 1. TLS verified for saved observations. Both pilots, exclusions, signed-in MFA and denials, application continuity, recovery and handoff evidence remain open. No redeployment."
 ---
 
 # Private HTTPS preparation · 25 December 2026

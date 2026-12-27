@@ -2,13 +2,13 @@
 
 ## Next story
 
-**[Story 4.34 Keycloak inventory](#story-434-keycloak-inventory) remains blocked at check 1 of 4.** Codex completed the [offline issuer review](#sole-contributor-review). The Administrator can now [accept the closeout as the reference for check 1 or retain HOLD](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). No redeployment is needed. Live inspection requires separate authorization. Keep the [Tenants Backlog 8 publisher](#tenants-backlog-8-zot-identity) disabled and the foundation on hold.
+**[Story 4.34 Keycloak inventory](#story-434-keycloak-inventory) remains on HOLD.** The Administrator accepted check 1. Check 2 passed for the recorded TLS observations. [Checks 3 and 4](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) need existing evidence of phishing-resistant Administrator MFA and the authenticated realm lookup. No redeployment is needed. Live inspection requires separate authorization. Keep the [Tenants Backlog 8 publisher](#tenants-backlog-8-zot-identity) disabled and the foundation on hold.
 
 **4.28 Rancher is done on the board (`s428-closeout-20261208`). 4.14 staging foundation is in progress with Stage 1 held.** Private Rancher is deployed, the existing kubeadm cluster is registered, and all Story 4.28 acceptance criteria (`AC1–AC13`) are verified offline under Administrator-signed decisions (`2` predecessors + `19` Story 4.28 detached SSH signatures, `24` checksum ledgers). Administrator Story 4.28 acceptance, restored-manager reconnection, Story 4.14 execution, and G1 remain strictly separate decisions; Story 4.28 acceptance releases none of the downstream gates. [Signed AC9 closeout](../../../implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/summary.md) · [Closeout evidence review](../../../implementation-artifacts/evidence/epic-4/4-28/closeout-evidence-review.md) · [Rancher handoff](../../../../eng/cluster-management/RANCHER.md) · [Recovery runbook](../../../../eng/cluster-management/RANCHER-RECOVERY.md)
 
 ## Story 4.19 staging realm
 
-**27 December 2026 · Blocked for hosted acceptance.** Start with the [4.34 Administrator decision](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). The [4.36 EventStore admission evidence](tickets/story-obtain-the-eventstore-staging-admission-predicate.md) remains independent. This replan authorizes neither contact nor changes. The first possible staging realm write is a separately approved, closed realm on the existing server. A working staging application is a later milestone.
+**27 December 2026 · Blocked for hosted acceptance.** Start with the [4.34 request for the remaining access records](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). The [4.36 EventStore admission evidence](tickets/story-obtain-the-eventstore-staging-admission-predicate.md) remains independent. This replan authorizes neither contact nor changes. The first possible staging realm write is a separately approved, closed realm on the existing server. A working staging application is a later milestone.
 
 ### What the commit proves
 
@@ -114,7 +114,7 @@ Record approval or hold for each action separately. Keep exact private details w
 
 | When | Administrator decision required |
 | --- | --- |
-| **Now · 4.34** | Decide whether to [accept the check 1 finding](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) with the earlier issuer transition unexplained. Acceptance permits review of existing evidence for checks 2–4 only. |
+| **Now · 4.34** | Check 1 accepted on 27 December. Return [one private reply](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) with saved evidence or named gaps for checks 3 and 4. No new read or sign-in is authorized. |
 | **After readback · 4.35** | Confirm the server, exact realm name, issuer and ownership. Decide whether an empty closed reservation is independently permissible under the existing holds and lock rules, or defer it to the release-bound attempt. Approve the exact human bootstrap, manager enrollment, credential custody and expiry, isolation mechanism, recovery point, change scope, fences, window, audit and containment procedure. Return any conflict with the [architecture](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md) for owner resolution. |
 | **If the target lacks a prerequisite** | Hold that change or commission a separate shared-infrastructure procedure with a named owner, reviewed artifacts, recovery, both locks and verification. Realm approval does not authorize installing a provider, changing routes or restarting Keycloak. |
 | **Before publication and enrollment · 4.37–4.38** | With Tenants decide authorized positive administrator coverage and safe synthetic read scope. Approve the issuer and private HTTPS origins, exact callback and owner, synthetic tenant, registration and workload identities, narrow effective roles, custody, delivery, expiry, rotation and revocation. Authorize the exact release, definitions, manager operation set, lock-bound window, permitted verification and response to partial results. Withhold wider access. |
@@ -133,7 +133,7 @@ Record approval or hold for each action separately. Keep exact private details w
 
 **Codex finding · 27 December.** The activation and closeout checks used the same listener, port, TLS name, HTTP host and master discovery path. The activation check accepted any issuer ending in the master realm path. Each closeout required the complete private HTTPS issuer. That difference explains how activation passed with a loopback issuer. The records do not establish when or why Keycloak began returning the expected value.
 
-Use the **20:33:32 UTC final closeout** as the proposed point of reference. The earlier attempts below are supporting observations only. Neither continuous issuer correctness nor agreement across every replica is established. The [Administrator’s risk decision](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) remains pending. Private report `Story-4.34-revue-technique-Codex-2026-12-27.md`, SHA-256 prefix `adeb1a08dfdc9470`. Zero new target reads, sign-ins or changes.
+**Decision: 2026-12-27 · Check 1 accepted.** The Administrator accepted the **26 December closeout at 20:33:32 UTC** and the subsequent route attestation for the private route check only. The Administrator accepts the unknown timing and cause of the earlier master issuer change. This decision establishes neither continuous issuer correctness nor agreement across every replica. Private report `Story-4.34-revue-technique-Codex-2026-12-27.md`, SHA-256 prefix `adeb1a08dfdc9470`. No new target reads, sign-ins or changes.
 
 ### Saved route evidence
 
@@ -156,7 +156,7 @@ Use the **20:33:32 UTC final closeout** as the proposed point of reference. The 
 
 **25 December baseline.** The Administrator reported local HTTP console use. The Tenants Backlog 8 follow-ups v6 (`08668234712ba0a0`) and v8 (`98e2e30df91ae785`) and unsigned handoff (`7cdd12903eb72e60`) predate the closeout. The separate [LAN DNS story](../../../backlog/story-serve-private-lan-dns-on-node1.md) excludes this name from its 46 mappings.
 
-**Realm disposition.** Retain `hexalith-staging` as absent by Administrator attestation on 25 December, with disabled realms visible. This supersedes the earlier uncertainty in the [24 December review](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md). Do not repeat the list. Once check 1 clears, reconcile [TLS trust, phishing-resistant MFA and the authenticated exact-name result](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#after-a-route-match) from saved records for the same installation and period. No new lookup is authorized.
+**Realm disposition.** Retain `hexalith-staging` as absent by Administrator attestation on 25 December, with disabled realms visible. This supersedes the earlier uncertainty in the [24 December review](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md). Do not repeat the list. The [authenticated exact-name result](#access-checks-after-closeout) remains outstanding. No new lookup is authorized.
 
 **Decisions already recorded.** The Administrator accepted Keycloak’s automatic creation of `hexalith-staging-realm` in `master` and extension of the existing `admin` composite to the 20 management roles plus `impersonation`. Direct creator grants and manual changes in `master` remain excluded. The Administrator also confirmed backup, restore, locking and isolation readiness. No lock was acquired by this decision. It grants no read window, execution signature, automated authority or shared creation.
 
@@ -175,7 +175,17 @@ Use the **20:33:32 UTC final closeout** as the proposed point of reference. The 
 
 **Historical coverage.** The [October inventory](../../../implementation-artifacts/evidence/epic-4/4-2/20261006t102707z-change-proposals/summary.md#L10) counted enabled non-master realms. The [December recovery check](../../../implementation-artifacts/evidence/epic-4/4-2/20261201t113720z-g3d2-keycloak-recovery/keycloak-recovery-summary.json#L37) confirmed required realms in isolation. Neither establishes current disabled-realm coverage.
 
-**Access limits.** Reuse the saved certificate and workstation trust evidence for the TLS check. The anonymous 401 establishes neither a human [phishing-resistant MFA session](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#L140) nor an authenticated realm lookup. The public 404 covers one path only. Current public admin and master closure still require [owner evidence](#remaining-owner-evidence).
+### Access checks after closeout
+
+**27 December · Saved records only.** Codex compared the certificate, release, workstation and access records. Private report `Story-4.34-controles-acces-2026-12-27.md`, SHA-256 prefix `9f82793a07d8bc5e`. The Administrator’s acceptance applies to check 1 only.
+
+| Check | Finding and remaining action |
+| --- | --- |
+| 2 · TLS trust | **Verified for the recorded observations.** The single DNS SAN matched the private host. OpenSSL verified the same leaf (`39213501560c6f2c`) for server use against only the approved root (`bf897ea213a9f6e2`) at 19:40:07, 19:49:28 and 20:33:32 UTC on 26 December. The certificate and workstation manifests (`4186fca5dd15f891`, `70052c5010ed7975`) support the chain and the current-user trust store entry. Backlog 2 still requires both pilots’ browser and redirect evidence. |
+| 3 · Administrator MFA | **HOLD.** No saved audit in the reviewed records ties a successful [phishing-resistant factor](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#L140) to the human Administrator’s Keycloak session and observation time. The 401 was anonymous. |
+| 4 · Exact realm name | **HOLD.** The console and attestation remain useful. Neither they nor the public 404 supply an authenticated Admin REST lookup. The Administrator should cite an existing result or record the gap in the [same private reply](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). |
+
+Use the [classification rules](#how-to-classify-the-private-reply) below. Current public admin and master closure still require [owner evidence](#remaining-owner-evidence). This review involved zero new target reads, sign-ins or changes.
 
 ### How to classify the private reply
 

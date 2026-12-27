@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-27. The Administrator accepted the [private route closeout and residual risk](staging-sequence.md#sole-contributor-review) for check 1 of Story 4.34 only. Reuse it for Backlog 2. [Offline TLS verification](staging-sequence.md#access-checks-after-closeout) passed for the recorded observations. Keep both tickets open. Use saved evidence only for MFA and the exact realm name. No live authority or downstream release follows.
+
 - Decision: 2026-12-27. The Administrator approved [sole-contributor review](staging-sequence.md#sole-contributor-review) for the saved evidence in Backlog 2 and Story 4.34 only. Codex completed the offline technical review of the master issuer. The Administrator, also the Network owner, decides whether to accept the [check 1 finding and residual risk](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). Preserve all live action and downstream approval requirements.
 
 - Decision: 2026-12-27. Use the [Administrator’s route continuity confirmation](staging-sequence.md#story-434-keycloak-inventory) for Backlog 2 and Story 4.34. Keep check 1 open for [independent review of the master issuer and observation period](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). No live access or downstream work is released.

@@ -25,7 +25,7 @@ The Administrator supplies a current read-only assessment of the shared Keycloak
 
 ### Records review
 
-**27 December 2026 · HOLD at check 1 of 4.** The Administrator confirmed route continuity since the Backlog 2 closeout. Codex completed the [offline technical review](../staging-sequence.md#sole-contributor-review). The [Administrator’s decision on the residual risk](#request-for-the-administrator) remains open. No redeployment is needed.
+**27 December 2026 · HOLD at checks 3 and 4.** The Administrator accepted the private route finding. Codex verified the certificate against the approved root for the [saved observations](../staging-sequence.md#access-checks-after-closeout). Reuse both results. Only existing records are requested for [Administrator MFA and the exact realm lookup](#request-for-the-administrator). No redeployment is needed.
 
 The Administrator attested on 25 December that `hexalith-staging` was absent with disabled realms visible. Retain the 24 December console observation. Authenticated verification remains pending. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. No shared creation is authorized.
 
@@ -77,25 +77,19 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 - Decision: 2026-12-26. Continue the 24 December hold with the narrower [check 1 request](#request-for-the-administrator). Reuse [Backlog 2](../../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md) evidence for checks 1–3. This inventory alone owns the exact-name check. No inspection or change is authorized.
 - High risk because a stale origin could direct staging management to the wrong realm.
 - Decision: 2026-12-27. Apply the [sole-contributor review procedure](../staging-sequence.md#sole-contributor-review) to saved evidence. The Administrator retains final acceptance.
+- Decision: 2026-12-27. The Administrator accepted the [check 1 finding and residual risk](../staging-sequence.md#sole-contributor-review) for the private route only. Keep the 25 December absence attestation. No live authorization follows.
 - Additional check — Codex compares the private TLS origin with the proposed staging issuer using owner records and explains any difference. This mapping remains separate from the master issuer finding.
 
 ## Request for the Administrator
 
-- [ ] **Check 1 · Private HTTPS.** The [route confirmation and Codex review](../staging-sequence.md#sole-contributor-review) are recorded for both tickets. The Administrator approved the review method. The finding still needs a decision.
-
-> **Administrator** — Record one decision in the [private reply](#private-reply). Cite the review, closeout and existing route attestation.
->
-> **Accept for check 1 only** if the 26 December closeout at 20:33:32 UTC and subsequent route attestation are sufficient despite the unknown time and cause of the earlier master issuer change. Continue with saved records only. Do not extend the issuer finding beyond the observation.
->
-> **HOLD** if the uncertainty is unacceptable or the evidence does not cover the needed period. Identify the gap and owner. No sign-in, lookup, route probe, infrastructure change or deployment is authorized by either decision.
+> **Administrator** — Please cite only the existing records for checks 3 and 4 in [one authenticated, redacted reply](#private-reply). Match the installation and observation period. Where evidence is missing or inconsistent, name the gap and owner. No new sign-in, request, lookup or change is authorized.
 
 ### After a route match
 
-Once check 1 clears, reconcile checks 2–4 from existing records for that installation and period in the [same private reply](#private-reply). One record can cover several checks. Retain the 25 December visibility and absence attestation.
-
-- [ ] **TLS trust.** Reuse the passing LAN TLS check, matching leaf, browser certificate and workstation trust records. Match the private hostname to the certificate’s subject alternative names, verify validity at observation time and cite the chain to the approved trust anchor. Reject warnings or bypasses.
-- [ ] **Phishing-resistant MFA.** Match the existing sign-in audit to the named human’s Keycloak admin session and observation time. Cite the successful method and its policy classification, for example a verified WebAuthn security key. Enrollment, OTP alone or a Rancher login is insufficient.
-- [ ] **Exact name.** Find the authorized, authenticated Admin REST receipt for `GET /admin/realms/hexalith-staging` on that origin. Compare the reader, effective visibility, UTC time, target and [outcome](../staging-sequence.md#how-to-classify-the-private-reply) with the attestation. A console search, public 404 or discovery result cannot substitute.
+- [x] **Check 1 · Private HTTPS.** The Administrator accepted the [26 December closeout at 20:33:32 UTC](../staging-sequence.md#sole-contributor-review) and route continuity attestation despite the unknown timing and cause of the earlier master issuer change.
+- [x] **Check 2 · TLS trust.** [Offline verification passed](../staging-sequence.md#access-checks-after-closeout) for the observed leaf, exact hostname, validity and chain to the approved root. This finding is limited to the recorded observations. Reject warnings or bypasses.
+- [ ] **Check 3 · Phishing-resistant MFA.** Match the existing sign-in audit to the named human’s Keycloak admin session and observation time. Cite the successful method and its policy classification, for example a verified WebAuthn security key. Enrollment, OTP alone or a Rancher login is insufficient.
+- [ ] **Check 4 · Exact name.** Find the authorized, authenticated Admin REST receipt for `GET /admin/realms/hexalith-staging` on that origin. Compare the reader, effective visibility, UTC time, target and [outcome](../staging-sequence.md#how-to-classify-the-private-reply) with the attestation. A console search, public 404 or discovery result cannot substitute.
 
 If all four checks pass, [return the existing evidence](#private-reply) without a new request. If any access proof is missing or invalid, return **HOLD** even when the lookup exists.
 
