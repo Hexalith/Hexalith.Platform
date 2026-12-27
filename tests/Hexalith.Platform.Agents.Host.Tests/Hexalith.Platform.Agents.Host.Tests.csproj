@@ -60,5 +60,6 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="../Hexalith.Platform.Secrets.Runtime.Tests/OperationalFixture.cs" Link="OperationalFixture.cs" />
   </ItemGroup>
 </Project>

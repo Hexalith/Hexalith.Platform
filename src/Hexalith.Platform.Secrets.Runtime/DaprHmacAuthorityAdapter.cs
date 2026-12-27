@@ -63,7 +63,7 @@ public sealed class DaprHmacAuthorityAdapter : IDaprPlatformHmacAuthority
         return Inventory(proof, scope, version);
     }
 
-    private DaprPlatformHmacInventory? Inventory(JsonObject? proof, PlatformHmacScope scope, string? version)
+    internal DaprPlatformHmacInventory? Inventory(JsonObject? proof, PlatformHmacScope scope, string? version)
     {
         if (proof is null || !SecretsProof.SameText(proof, "tenantId", scope.TenantId) || !SecretsProof.SameText(proof, "purpose", scope.Purpose.ToString())
             || !SecretsProof.SameText(proof, "authorityReference", _configuration.CurrentInventoryAuthorityReference)

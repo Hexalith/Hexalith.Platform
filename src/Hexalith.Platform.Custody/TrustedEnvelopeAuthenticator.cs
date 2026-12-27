@@ -65,17 +65,18 @@ public sealed class TrustedEnvelopeAuthenticator(IPlatformHmacKeyProvider keys, 
     {
         ArgumentNullException.ThrowIfNull(expected);
         token.ThrowIfCancellationRequested();
-        PlatformSigningProfile? profile = profiles.GetCurrent();
-        DateTimeOffset profileDecisionAt=clock.GetUtcNow();
-        if (profile is null || !profile.IsValid(profileDecisionAt))
-        {
-            return new(CustodyStatus.StaleProfile, EvaluatedAt:profileDecisionAt);
-        }
+        PlatformSigningProfile? profile;
         TrustedEnvelopeIdentity identity;
         try
         {
             expected = TrustedEnvelopeCodec.Snapshot(expected);
-            identity = TrustedEnvelopeCodec.Snapshot(input?.Identity ?? expected);
+            identity = input is null ? expected : TrustedEnvelopeCodec.Snapshot(input.Identity);
+            profile = await PlatformKeyResolution.ProfileAsync(profiles, token).ConfigureAwait(false);
+            DateTimeOffset profileDecisionAt=clock.GetUtcNow();
+            if (profile is null || !profile.IsValid(profileDecisionAt))
+            {
+                return new(CustodyStatus.StaleProfile, EvaluatedAt:profileDecisionAt);
+            }
             if (!TrustedEnvelopeCodec.IsValid(expected, profile) || !TrustedEnvelopeCodec.IsValid(identity, profile))
             {
                 return new(CustodyStatus.Invalid, EvaluatedAt:clock.GetUtcNow());
@@ -153,7 +154,7 @@ public sealed class TrustedEnvelopeAuthenticator(IPlatformHmacKeyProvider keys, 
                 }
                 try
                 {
-                    if (!CryptographicOperations.FixedTimeEquals(tag, supplied))
+                    if (supplied.Length != tag.Length || !CryptographicOperations.FixedTimeEquals(tag, supplied))
                     {
                         return new(CustodyStatus.InvalidTag, EvaluatedAt:clock.GetUtcNow());
                     }
@@ -185,7 +186,7 @@ public sealed class TrustedEnvelopeAuthenticator(IPlatformHmacKeyProvider keys, 
             }
             token.ThrowIfCancellationRequested();
             bool replayCurrent=finalReplayPolicy?.Invoke()??true;
-            var selectedProfile=profiles.GetCurrent();
+            var selectedProfile = await PlatformKeyResolution.ProfileAsync(profiles, token).ConfigureAwait(false);
             DateTimeOffset decidedAt=clock.GetUtcNow();
             if (!replayCurrent || selectedProfile != profile || !profile.IsValid(decidedAt))
             {
@@ -196,6 +197,7 @@ public sealed class TrustedEnvelopeAuthenticator(IPlatformHmacKeyProvider keys, 
             {
                 return new(status, EvaluatedAt:decidedAt);
             }
+            if (!current.Confirms(key, decidedAt)) { return new(CustodyStatus.Unavailable, EvaluatedAt: decidedAt); }
             status = CheckTime(envelope, profile, decidedAt);
             token.ThrowIfCancellationRequested();
             return status == CustodyStatus.Succeeded ? new(status, envelope with { Tag = Convert.ToHexStringLower(tag) },decidedAt) : new(status, EvaluatedAt:decidedAt);

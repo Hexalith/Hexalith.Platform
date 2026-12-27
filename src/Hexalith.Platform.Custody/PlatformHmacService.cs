@@ -40,7 +40,8 @@ public sealed class PlatformHmacService(IPlatformHmacKeyProvider keys, IPlatform
         {
             return new(CustodyStatus.Invalid);
         }
-        PlatformSigningProfile? profile = profiles.GetCurrent();
+        string?[] snapshot = components.ToArray();
+        PlatformSigningProfile? profile = await PlatformKeyResolution.ProfileAsync(profiles, cancellationToken).ConfigureAwait(false);
         if (profile is null || !profile.IsValid(clock.GetUtcNow()))
         {
             return new(CustodyStatus.StaleProfile);
@@ -52,7 +53,7 @@ public sealed class PlatformHmacService(IPlatformHmacKeyProvider keys, IPlatform
             {
                 scope.Purpose.ToString(), scope.TenantId
             }
-            .Concat(components.ToArray()));
+            .Concat(snapshot));
         }
         catch (ArgumentException)
         {
@@ -88,7 +89,7 @@ public sealed class PlatformHmacService(IPlatformHmacKeyProvider keys, IPlatform
                         return new(CustodyStatus.Unavailable);
                     }
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (profiles.GetCurrent() != profile || !profile.IsValid(clock.GetUtcNow()))
+                    if (await PlatformKeyResolution.ProfileAsync(profiles, cancellationToken).ConfigureAwait(false) != profile || !profile.IsValid(clock.GetUtcNow()))
                     {
                         return new(CustodyStatus.StaleProfile);
                     }
@@ -98,6 +99,7 @@ public sealed class PlatformHmacService(IPlatformHmacKeyProvider keys, IPlatform
                         return new(status);
                     }
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (!current.Confirms(key, clock.GetUtcNow())) { return new(CustodyStatus.Unavailable); }
                     return new(CustodyStatus.Succeeded, key.Metadata.Version, Convert.ToHexStringLower(digest));
                 }
                 finally

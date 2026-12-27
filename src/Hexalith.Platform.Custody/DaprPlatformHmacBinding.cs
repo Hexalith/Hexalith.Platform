@@ -44,7 +44,13 @@ public sealed record DaprPlatformHmacOptions(string StoreName, string Credential
 /// <param name="ValidUntil">Exclusive proof validity.</param>
 public sealed record DaprPlatformHmacInventory(string AuthorityReference, string Revision, PlatformHmacScope Scope,
     PlatformHmacKeyMetadata Metadata, string StoreName, string CredentialReference, string SecretReference, string SecretVersion,
-    string SecretField, DateTimeOffset ObservedAt, DateTimeOffset ValidUntil);
+    string SecretField, DateTimeOffset ObservedAt, DateTimeOffset ValidUntil)
+{
+    internal DaprKeyAuthorization? Authorization { get; init; }
+}
+
+// The scoped binding carries only a commitment and a local freshness check into custody.
+internal sealed record DaprKeyAuthorization(string BindingSha256, string MaterialSha256, Func<bool> IsCurrent);
 
 /// <summary>Must query independent current public authority; configuration or a cached actor ledger is insufficient.</summary>
 public interface IDaprPlatformHmacAuthority
@@ -71,15 +77,19 @@ public sealed class DaprPlatformSigningProfileProvider(DaprPlatformHmacOptions o
     IDaprPlatformHmacAuthority authority, TimeProvider clock) : IPlatformSigningProfileProvider
 {
     /// <inheritdoc/>
-    public PlatformSigningProfile? GetCurrent()
+    public PlatformSigningProfile? GetCurrent() => ReadAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+    internal async Task<PlatformSigningProfile?> ReadAsync(CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         if (!options.IsValid(clock.GetUtcNow())) { return null; }
-        using var budget = new CancellationTokenSource(options.CallTimeout, clock);
+        using var timer = new CancellationTokenSource(options.CallTimeout, clock);
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(timer.Token, token);
         CancellationToken budgetToken = budget.Token;
         Task<PlatformSigningProfile?> pending = Task.Run(() => authority.GetCurrentProfileAsync(options.ProfileReference, budgetToken).AsTask(), CancellationToken.None);
         try
         {
-            PlatformSigningProfile? profile = pending.WaitAsync(budgetToken).GetAwaiter().GetResult();
+            PlatformSigningProfile? profile = await pending.WaitAsync(budgetToken).ConfigureAwait(false);
             return !budget.IsCancellationRequested && profile == options.ExpectedProfile && options.IsValid(clock.GetUtcNow()) ? profile : null;
         }
         catch (Exception)
@@ -87,6 +97,7 @@ public sealed class DaprPlatformSigningProfileProvider(DaprPlatformHmacOptions o
             try { budget.Cancel(); }
             catch (Exception) { }
             _ = ObserveAsync(pending);
+            token.ThrowIfCancellationRequested();
             return null;
         }
     }
@@ -152,7 +163,7 @@ public sealed class DaprPlatformHmacKeyProvider(DaprClient client, DaprPlatformH
             try
             {
                 token.ThrowIfCancellationRequested();
-                if (response.Count != 1 || !response.TryGetValue(first.SecretField, out encoded)
+                if (response.Count != 1 || response.First().Key != first.SecretField || !response.TryGetValue(first.SecretField, out encoded)
                     || encoded.Length != 44) { return new(CustodyStatus.Unavailable); }
             }
             finally
@@ -173,7 +184,16 @@ public sealed class DaprPlatformHmacKeyProvider(DaprClient client, DaprPlatformH
             token.ThrowIfCancellationRequested();
             material = Convert.FromBase64String(encoded);
             if (material.Length != 32 || Convert.ToBase64String(material) != encoded) { return new(CustodyStatus.Unavailable); }
-            var key = new PlatformHmacKeySnapshot(scope, first.Metadata, material);
+            if (first.Authorization is { } grant
+                && (Check(first, scope, version) != CustodyStatus.Succeeded
+                    || Check(fresh, scope, version) != CustodyStatus.Succeeded
+                    || Convert.ToHexStringLower(SHA256.HashData(material)) != grant.MaterialSha256))
+            { return new(CustodyStatus.Unavailable); }
+            var key = new PlatformHmacKeySnapshot(scope, first.Metadata, material)
+            {
+                Authorization = first.Authorization,
+                ValidUntil = first.ValidUntil < fresh.ValidUntil ? first.ValidUntil : fresh.ValidUntil,
+            };
             if (token.IsCancellationRequested)
             {
                 key.Dispose();
@@ -222,11 +242,16 @@ public sealed class DaprPlatformHmacKeyProvider(DaprClient client, DaprPlatformH
             || version is not null && proof.Metadata.Version != version) { return CustodyStatus.ScopeMismatch; }
         DateTimeOffset now = clock.GetUtcNow();
         if (proof.ObservedAt > now || now >= proof.ValidUntil || !options.IsValid(now)) { return CustodyStatus.Unavailable; }
+        if (proof.Authorization is { } grant && !grant.IsCurrent()) { return CustodyStatus.Denied; }
         if (proof.Metadata.State == PlatformHmacKeyState.Revoked) { return CustodyStatus.RevokedKey; }
         if (!proof.Metadata.IsValid || now < proof.Metadata.NotBefore || now >= proof.Metadata.VerifyUntil
             || version is null && proof.Metadata.State != PlatformHmacKeyState.Active
             || proof.Metadata.State == PlatformHmacKeyState.Retained && proof.Metadata.RetiredAt > now)
         { return CustodyStatus.OutsideKeyWindow; }
+        if (proof.Authorization is not null && scope.Purpose == PlatformHmacPurpose.TrustedEnvelope)
+        {
+            return PlatformKeyResolution.CheckLifecycle(proof.Metadata, now, version is null, options.ExpectedProfile.RotationOverlap);
+        }
         return CustodyStatus.Succeeded;
     }
 

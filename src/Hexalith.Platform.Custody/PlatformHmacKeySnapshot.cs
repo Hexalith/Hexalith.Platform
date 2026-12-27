@@ -34,6 +34,16 @@ public sealed class PlatformHmacKeySnapshot : IDisposable
     /// <summary>Gets whether this owned capability has been cleared.</summary>
     public bool IsDisposed => _disposed;
 
+    internal DaprKeyAuthorization? Authorization { get; init; }
+    internal DateTimeOffset ValidUntil { get; init; }
+
+    internal bool IsCurrent(DateTimeOffset now)
+        => Authorization is null || (now < ValidUntil && Authorization.IsCurrent());
+
+    internal bool Confirms(PlatformHmacKeySnapshot first, DateTimeOffset now)
+        => Authorization == first.Authorization && first.IsCurrent(now) && IsCurrent(now)
+            && (Authorization is null || Metadata == first.Metadata);
+
     // Equal HMACs alone cannot detect a change to an equivalent zero-padded key.
     internal bool HasSameMaterial(PlatformHmacKeySnapshot other)
         => !_disposed && !other._disposed && CryptographicOperations.FixedTimeEquals(_key, other._key);

@@ -19,7 +19,7 @@ public sealed class ReleaseManifestHmacVerifier(IPlatformHmacKeyProvider keys, I
                 return CustodyStatus.Invalid;
             }
 
-            PlatformSigningProfile? profile = profiles.GetCurrent();
+            PlatformSigningProfile? profile = await PlatformKeyResolution.ProfileAsync(profiles, cancellationToken).ConfigureAwait(false);
             if (profile is null || !profile.IsValid(clock.GetUtcNow()))
             {
                 return CustodyStatus.StaleProfile;
@@ -46,10 +46,11 @@ public sealed class ReleaseManifestHmacVerifier(IPlatformHmacKeyProvider keys, I
                 return CustodyStatus.Unavailable;
             }
 
-            PlatformSigningProfile? selected = profiles.GetCurrent();
+            PlatformSigningProfile? selected = await PlatformKeyResolution.ProfileAsync(profiles, cancellationToken).ConfigureAwait(false);
             DateTimeOffset decidedAt = clock.GetUtcNow();
             cancellationToken.ThrowIfCancellationRequested();
             if (selected != profile || !profile.IsValid(decidedAt)) { return CustodyStatus.StaleProfile; }
+            if (!current.Confirms(key, decidedAt)) { return CustodyStatus.Unavailable; }
             return PlatformKeyResolution.Check(fresh, Scope, version, decidedAt, issue: false);
         }
         catch (Exception)

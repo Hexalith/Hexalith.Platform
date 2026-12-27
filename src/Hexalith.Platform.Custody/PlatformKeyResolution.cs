@@ -3,6 +3,11 @@ namespace Hexalith.Platform.Custody;
 /// <summary>Bounds caller waiting and disposes an owned key that arrives after cancellation.</summary>
 internal static class PlatformKeyResolution
 {
+    internal static async ValueTask<PlatformSigningProfile?> ProfileAsync(IPlatformSigningProfileProvider profiles, CancellationToken token)
+        => profiles is DaprPlatformSigningProfileProvider dapr
+            ? await dapr.ReadAsync(token).ConfigureAwait(false)
+            : profiles.GetCurrent();
+
     /// <summary>Resolves a fresh exact scope without releasing late keys or provider diagnostics.</summary>
     internal static async Task<PlatformHmacKeyResolution> ReadAsync(IPlatformHmacKeyProvider provider,
         PlatformHmacScope scope, string? version, CancellationToken token)
@@ -68,6 +73,7 @@ internal static class PlatformKeyResolution
         {
             return CustodyStatus.ScopeMismatch;
         }
+        if (!key.IsCurrent(now)) { return CustodyStatus.Unavailable; }
         return CheckLifecycle(key.Metadata, now, issue, overlap);
     }
 
