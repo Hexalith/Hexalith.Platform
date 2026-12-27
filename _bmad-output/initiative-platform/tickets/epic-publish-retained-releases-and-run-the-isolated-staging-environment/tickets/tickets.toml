@@ -134,11 +134,11 @@ done_checkpoint = true
 id = 42
 type = "story"
 title = "Prepare the Administrator key and witness decisions offline"
-description = "The Administrator, Identity and the recovery custodian review existing records for independent recovery and compliant human preparation access first. Only then can they settle the WebAuthn and witness choices for the parallel recovery and baseline reviews."
-verify = "Remove ordinary access from the recovery scenario and future keys from preparation. Withhold the handoff on either gap, missing factor evidence or unresolved role conflicts."
+description = "The Administrator decides the scope of an offline custody review. Recovery, Identity and audit owners must establish independent recovery before Identity can assess human preparation access and the Administrator can settle key and witness choices."
+verify = "Distinguish key release from actual opening. Remove ordinary access from the recovery scenario and future keys from preparation. Withhold the handoff on either gap, missing factor evidence or unresolved role conflicts."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
-unknown = "Independent recovery and compliant preparation remain unproven. Key availability, operational choices, role safeguards and the evidence needed for changed behavior remain open."
+unknown = "The Administrator must set the offline scope for proving actual archive opening. Independent recovery, absence coverage, timely receipts and compliant human preparation remain unproven."
 context = [
   "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",

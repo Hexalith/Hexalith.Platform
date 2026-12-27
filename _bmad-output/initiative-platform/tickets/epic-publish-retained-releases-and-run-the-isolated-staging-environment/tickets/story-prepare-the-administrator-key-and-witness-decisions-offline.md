@@ -26,7 +26,7 @@ live_authority_granted: false
 
 ## Description
 
-The Administrator, Identity and the recovery custodian review existing records for independent recovery and compliant human preparation access first. Only then can they settle the WebAuthn and witness choices for the parallel recovery and baseline reviews.
+The Administrator decides the scope of an offline custody review. Recovery, Identity and audit owners must establish independent recovery before Identity can assess human preparation access and the Administrator can settle key and witness choices.
 
 **Offline only · HOLD.** The 27 December 2026 instruction restores the [standing AD-6 scope](../../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#ad-6--environment-specific-identity-realms-adopted-amended) for planning. No factor option, witness waiver or execution approval follows. The [two-method exercise](story-qualify-both-administrator-mfa-methods-offline.md) is dormant.
 
@@ -34,12 +34,38 @@ The Administrator, Identity and the recovery custodian review existing records f
 
 ### Private evidence review
 
-**First return needed.** The custodian and Identity should identify two protected references in order, or state the first gap and its owner. Neither path is established. Use existing authorized records only. For each answer give a private reference, scope, validity and stop condition. No secrets, new observations or proof by assumption.
+**Blocked at independent recovery.** The [sole-operator review](#sole-operator-review) reached answer 32. The same key release event can occur whether the archive stays sealed or opens. The first missing evidence is an independent record of actual opening before credential use, even if the device fails before sign-in.
+
+**Question 33 · Administrator · offline design scope only**
+
+> If independent recording and timely acknowledgment require changing how the archive opens, which scope may Winston assess?
+>
+> - **A** — Consider changes while prioritizing existing equipment and services.
+> - **B** — Include a replacement custody solution if necessary.
+> - **C** — Keep the current mechanism unchanged.
+
+No option is selected. After the decision, pass only the chosen scope to Winston with Recovery, Identity and Audit. Using existing authorized records, distinguish release without opening from opening without subsequent login across every usable copy and path. Identify what enforces the stop below, or return the first gap and owner. Keep the archive sealed. No change or exercise follows from a scope choice.
+
+**Evidence order.** Use protected references with scope, validity and stop condition. Keep all identifying details outside Git. Neither path is established. Defer the second until the first clears.
 
 | Order | Minimum owner answer | Stop if missing |
 | --- | --- | --- |
 | 1 · Independent recovery | Custodian and Administrator identify who can recover if the usual operator, workstation, vault, keys and sessions are unavailable. Identify sealed offline custody, a separately controlled native management path with verified TLS, limited service rights, independent audit and acknowledged alerts. | The [4.41 supplement](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#recovery-supplement) used synthetic rights, loopback and local notices. Identify the missing capability before considering preparation. Full evidence belongs to [4.43](story-qualify-independent-recovery-custody-and-alert-delivery.md). |
 | 2 · Compliant preparation | Identity identifies how the named human could obtain a bounded, already phishing-resistant session **before** enrolling a new key. Bind subject, approved private HTTPS origin, existing factor and policy, permitted actions, audit, expiry and termination. Explain how actual UV can be demonstrated before switching. | The [signed observation](../staging-sequence.md#signed-administrator-reply) found password and TOTP only and zero WebAuthn credentials. Neither an open browser, retained exceptional session, service impersonation nor the key awaiting enrollment supplies entry. If no path exists, return to Identity and Winston for a separately authorized compliant entry solution. Stop before enrollment. |
+
+### Sole-operator review
+
+**27 December 2026 · Planning only.** These answers belong to the recovery discussion, separate from the [dormant TOTP proposal](../staging-sequence.md#owner-review-record). The private planning note, custody addendum and architecture reviews are unsigned. Owner reports guide the evidence search. They supply no qualification.
+
+| Discussion | Settled for planning | Evidence or decision still required |
+| --- | --- | --- |
+| 1–7 · Coverage and interruption | Retain one human operator without an external custodian. Nobody can take over during absence. An indefinite wait for human recovery is tolerable only if safe interruption and independent safeguards are proven. Require fresh phishing-resistant confirmation for each privileged recovery action. | The one-attempt absence exception remains a draft. The Administrator must resolve role overlap, deputy duties and residual risk separately. D3 B covers witnessing only. The change owner, Identity and Recovery must show safe interruption from opening through reseal, including unattended authority, lost replies and pending effects on both replicas. |
+| 8–15 · Custody | Reuse the reported separate recovery device, encrypted offline archive and separately held native access as candidates. Removal of the ordinary copy was reported. | Recovery must bind the current credential version, exact encrypted archive checksum, holder, independent protection, separation and prior copy disposition to valid evidence. No matching checksum was found in the records reviewed. |
+| 16–18 · Access | Prior native cluster and direct service access and limited permissions were reported without retained proof. | Recovery and Identity must substantiate independent transport, cluster trust and backend TLS on both replicas, minimum effective rights by phase, service READ audit, safe repairs, withdrawal, rotation and reseal. |
+| 19–23 · Alerts | Automatic recovery alerts are unconfigured. A requested notice or local outbox entry cannot establish opening or delivery. Keep recovery blocked indefinitely if independent recording or timely independent acknowledgment cannot be assured. | Audit and Recovery need protected receipts for opening, successful use, refused use and administrative action. Verify the private destination and restricted writers under 4.4. Owners must agree the acknowledgment method and deadline and resolve deputy notification. A machine receipt supplies no human response. |
+| 24–32 · Unlocking | Offline storage still requires an external key service to open. Fresh authorization per opening, independence from shared Keycloak, mandatory phishing-resistant MFA without fallback, protected history and automatic forwarding capability were reported. Forwarding covers granted and refused release requests only. | Audit and Identity must verify independence, enforcement and protection against suppression, alteration or self-acknowledgment. Actual decryption remains unobserved by that feed. Custody authentication supplies no human preparation session. |
+
+**Stop conditions.** Leave the archive sealed unless independent recording and timely acknowledgment are assured. A missing or late receipt stops further action. Treat uncertain dispatch as a possible write. Require both fences through the final effect. Loss of coverage, authority or either fence prohibits further writes including rollback. No unattended continuation or automatic restart. Eligible repairs must still finish in strictly under 300 seconds including human confirmations and clock uncertainty. Absence never pauses that limit.
 
 ### Minimum remaining choices
 
@@ -77,7 +103,7 @@ The Administrator, Identity and the recovery custodian review existing records f
 | R15 · Proposed operations | Plan §§4–9 and the 4.41 permission review | For each phase identify the actor, resource, proposed change, evidence, safe target or containment stop. Include recovery service use and withdrawal, preparation, canary restoration, enforcement, test caller lifecycle, session and OTP cleanup, rotation and reseal. Flag any gap in §11. This list grants no permission. |
 | R34 · Return | Proposed scope against [4.41 evidence](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#records-and-verification-cases) | Identity, recovery and audit specialists review preparation, closed grants, evidence and safe repairs. Return design gaps to Winston. A second reader checks the limits of each approval. Record the owners’ agreed scope and any separately required proof before handing it to 4.43 and [4.44](story-verify-the-keycloak-baseline-and-live-audit-method.md). Defer final P1 permissions, classification and operation digests until P3. Keep §11 untouched and unsigned. |
 
-Verify: Remove ordinary access from the recovery scenario and future keys from preparation. Withhold the handoff on either gap, missing factor evidence or unresolved role conflicts.
+Verify: Distinguish key release from actual opening. Remove ordinary access from the recovery scenario and future keys from preparation. Withhold the handoff on either gap, missing factor evidence or unresolved role conflicts.
 
 ## References
 
@@ -87,6 +113,8 @@ Verify: Remove ordinary access from the recovery scenario and future keys from p
 - Evidence — [Accepted offline packet](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#decision-and-owners) and [Record D scope](../../../../../docs/decisions/decision-record-s434-administrator-mfa-record-d.md#consequences)
 
 ## Notes
+
+Decision: 2026-12-27 — Carry forward the [recovery discussion through answer 32](#sole-operator-review). Keep the absence requirement in force. No exception, risk acceptance, appointment or change to custody was approved. [Question 33](#private-evidence-review) is the next decision. Withhold both reviews.
 
 Decision: 2026-12-27 — The Administrator and Identity owner authorized this offline replan only. Preserve the [earlier decisions](../staging-sequence.md#owner-review-record) below as history. No resolution of the dormant exception is due.
 
@@ -102,6 +130,6 @@ Decision: 2026-12-27 — The same person confirmed both roles and accepted the s
 
 Decision: 2026-12-27 — Preserve the [owner decisions and technical review](../staging-sequence.md#owner-review-record). Withdrawal of existing privilege was the first condition for that proposal. Conditional D3 B and the proposed term grant no authority.
 
-Unknown: Independent recovery and compliant preparation remain unproven. Key availability, operational choices, role safeguards and the evidence needed for changed behavior remain open.
+Unknown: The Administrator must set the offline scope for proving actual archive opening. Independent recovery, absence coverage, timely receipts and compliant human preparation remain unproven.
 
 - High risk because access can be circular. Have a second reader remove the proposed new credentials from the preparation scenario and check whether entry still works on paper.
