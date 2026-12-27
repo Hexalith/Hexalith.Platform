@@ -57,6 +57,19 @@ public static class PlatformServerBindings
         _ => "Hexalith." + char.ToUpperInvariant(module[0]) + module[1..],
     };
 
+    internal static (string Project, string Entry) CandidateService(SourceMapping mapping, string workspace, string identity, string? services)
+    {
+        string relative = ReferenceProjects.GetValueOrDefault(identity)
+            ?? throw new InvalidDataException($"Candidate service '{identity}' has no owner project.");
+        string id = Path.GetFileNameWithoutExtension(relative);
+        string project = Path.Combine(mapping.Root, relative);
+        string entry = Path.Combine(workspace, "candidate", "release", "bin", id, "release", id + ".dll");
+        if (mapping.Mode != WorkspaceMode.Package || !mapping.HasGit || !mapping.ContainsProject(project)
+            || services?.Split(';').Contains(relative, StringComparer.Ordinal) != true || !File.Exists(entry))
+            throw new InvalidDataException($"Candidate service '{id}' requires its mapped Release entry.");
+        return (project, entry);
+    }
+
     /// <summary>Resolves all enabled servers, including their declared readiness and tasks.</summary>
     public static IReadOnlyList<PlatformServerBinding> Resolve(PlatformCompositionOptions options, IReadOnlyList<PlatformModuleDeclaration> declarations, PlatformDaprBindings? dapr = null)
     {
@@ -83,6 +96,7 @@ public static class PlatformServerBindings
             string? project = null;
             string? image = null;
             string? releasedDigest = null;
+            string? candidateEntry = null;
             SourceMappingEntry? source = options.Mapping.Entries.SingleOrDefault(e => e.Identity.Equals(Repository(id), StringComparison.OrdinalIgnoreCase));
             if (options.Mapping.Mode == WorkspaceMode.Source)
             {
@@ -112,6 +126,16 @@ public static class PlatformServerBindings
                 if (!privateRunnerGateway && !(options.Mapping with { Entries = [source], PlatformIdentity = null }).ContainsProject(project))
                     throw Failure(module, identity, project, "mapped project is missing or physically outside its owner root");
             }
+            else if (options.RunPlan is { CandidatePolicy: { } candidate } plan && plan.PlatformActiveModule == id
+                && (identity != "eventstore/gateway" || extensions.Count == 0))
+            {
+                if (options.CandidateProof?.Matches(options) != true || id is "parties" or "projects" || candidate.Candidate.GetProperty("moduleId").GetString() != id
+                    || options.Mapping.ActiveModule != Repository(id) || plan.SourceMapping?.ContentHash != options.Mapping.ContentHash
+                    || candidate.RunId != plan.RunId || candidate.AttemptId != plan.AttemptId)
+                    throw Failure(module, identity, "candidate", "candidate service selection is unavailable for this profile");
+                var mapped = SourceMappingMaterializer.Environment(options.Mapping, plan.Workspace);
+                (project, candidateEntry) = CandidateService(options.Mapping, plan.Workspace, identity, mapped.GetValueOrDefault("HEXALITH_CANDIDATE_SERVICES"));
+            }
             else if (identity == "parties/domain" && options.PartiesRunProof is not null && PlatformCurrentOwnerProof.SelectsIntegration(options))
             {
                 project = PlatformCurrentOwnerProof.OwnerProject(options);
@@ -133,7 +157,7 @@ public static class PlatformServerBindings
                     throw Failure(module, identity, "image", $"released image is unavailable for '{Repository(id)}'");
                 string version = Version(options, id, module.Source);
                 image = repository + ":" + version;
-                if (options.CompleteRunner || PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan))
+                if (options.CompleteRunner || options.CandidateProof?.Matches(options) == true || PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan))
                     releasedDigest = PlatformReleasedImages.RequireIntakeDigest(options, id, identity, repository, version);
             }
             PlatformEventStoreHostBinding? host = null;
@@ -157,7 +181,7 @@ public static class PlatformServerBindings
                 string ownerRoot = Hexalith.Builds.Tooling.Runtime.CompositionDeclarationClosure.TaskRepositoryRoot(options.Mapping, module);
                 if (!File.Exists(Path.Combine(ownerRoot, executable))) throw Failure(module, identity, "lifecycle.tasks.executable", $"task '{task.GetProperty("name").GetString()}' executable '{executable}' is unavailable");
             }
-            result.Add(new PlatformServerBinding(module, serverId, workload.ResourceId, workload.AppId, project, image, workload.ReadinessEndpoint, environment, tasks) { EventStoreHost = host, ReleasedImageIndexDigest = releasedDigest });
+            result.Add(new PlatformServerBinding(module, serverId, workload.ResourceId, workload.AppId, project, image, workload.ReadinessEndpoint, environment, tasks) { EventStoreHost = host, ReleasedImageIndexDigest = releasedDigest, CandidateEntry = candidateEntry });
         }
         if (result.Count(s => s.ResourceId == "eventstore") > 1) throw new InvalidDataException("eventstore: identity.servers: exactly one gateway is permitted.");
         if (extensions.Count > 0 && !result.Any(s => s.EventStoreHost is not null))

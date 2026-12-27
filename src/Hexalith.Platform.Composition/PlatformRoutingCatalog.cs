@@ -37,7 +37,7 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
                 "projects" => options.RunPlan?.PreparedNativeBuild is not null && PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan),
                 "parties" => PlatformCurrentOwnerProof.SelectsIntegration(options) ? options.CurrentOwnerProof?.Matches(options) == true : options.PartiesRunProof?.Matches(options) == true,
                 PlatformFixturePackageQualification.Module => options.FixturePackageProof?.Matches(options) == true,
-                _ => options.QualificationOwnerProof?.Matches(options) == true,
+                _ => options.CandidateProof?.Matches(options) == true || options.QualificationOwnerProof?.Matches(options) == true,
             };
             if (!authorized) throw new InvalidDataException("The private package reader requires the unchanged authenticated runner proof.");
             ownerPackages = PlatformPackageCatalogQualification.RequireLockedPackages(options);
@@ -80,7 +80,7 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         }));
         try
         {
-            var run = CompositionProcess.RunAsync(CompositionProcess.CreateStartInfo("dotnet", [readerEntry, request], build, null),
+            var run = CompositionProcess.RunAsync(CompositionProcess.CreateStartInfo("dotnet", [readerEntry, request], build, CandidateEnvironment(options)),
                 ReaderTimeout(TimeSpan.FromMinutes(1), options.RunPlan?.StartupDeadlineUtc, DateTimeOffset.UtcNow), CancellationToken.None).GetAwaiter().GetResult();
             File.WriteAllText(Path.Combine(build, "generation.log"), run.Output + run.ErrorOutput);
             if (run.ExitCode != 0 || run.TimedOut) throw new InvalidDataException($"Owner routing catalog generation refused; see {Path.Combine(build, "generation.log")}.");
@@ -155,7 +155,7 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         string output = Path.Combine(build, "output");
         var start = CompositionProcess.CreateStartInfo("dotnet", ["build", project, "-c", options.Mapping.Mode == WorkspaceMode.Source ? "Debug" : "Release",
             "--output", output, "-m:1", "-nodeReuse:false", "--disable-build-servers", "-p:GeneratePackageOnBuild=false", "-p:CentralPackageVersionsFileImported=true", "-p:PlatformCatalogBindings=" + props, "--nologo", .. (options.Mapping.Mode == WorkspaceMode.Source ? new[] { "-p:CentralPackageTransitivePinningEnabled=true" } : []), .. (audited ? new[] { "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true" } : []), .. packageArguments], options.PlatformRoot,
-            options.Mapping.Mode == WorkspaceMode.Source ? SourceMappingMaterializer.Environment(options.Mapping, mappingWorkspace) : null);
+            options.Mapping.Mode == WorkspaceMode.Source ? SourceMappingMaterializer.Environment(options.Mapping, mappingWorkspace) : CandidateEnvironment(options));
         var compiled = CompositionProcess.RunAsync(start, ReaderTimeout(TimeSpan.FromMinutes(5), packageReaderDeadline ?? options.RunPlan?.StartupDeadlineUtc, DateTimeOffset.UtcNow), CancellationToken.None).GetAwaiter().GetResult();
         string buildLog = Path.Combine(build, "build.log");
         File.WriteAllText(buildLog, compiled.Output + compiled.ErrorOutput);
@@ -171,6 +171,16 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
             throw new InvalidDataException($"{reader} build {failure}");
         }
         return Path.Combine(output, "Hexalith.Platform.CatalogBuilder.dll");
+    }
+
+    internal static IReadOnlyDictionary<string, string>? CandidateEnvironment(PlatformCompositionOptions options)
+    {
+        if (options.CandidateProof?.Matches(options) != true) return null;
+        // The private reader already imports the verified catalog. Keep those imports and the candidate feed.
+        return SourceMappingMaterializer.Environment(options.Mapping, options.RunPlan!.Workspace)
+            .Where(pair => pair.Key.StartsWith("HEXALITH_", StringComparison.Ordinal)
+                || pair.Key is "NUGET_PACKAGES" or "RestorePackagesPath" or "RestoreConfigFile" or "RestoreNoCache" or "DOTNET_STARTUP_HOOKS")
+            .ToDictionary(StringComparer.Ordinal);
     }
 
     /// <summary>Run-built Parties bodies keep their run-bound authority; every other owner body is lock-verified.</summary>

@@ -107,8 +107,8 @@ and authenticate references; the offline reader validates one document at a time
 | `candidate` | Reserved classification: `baseline-only` requires a diagnostic `reason`; `candidate` requires repository, `moduleId`, exact `committedRevision` and optional structured `pr`. PR merge evidence must populate `pr.id`, exact `headCommit`, `baseCommit`, `mergeResultCommit`, with the merge result equal to the candidate revision. Epic 3 supplies and verifies this proof; an unpopulated classification grants none. |
 | `decision` | Reserved trusted `requestId` and issuer `id`/`authenticationReference`, repository/module/policy, `kind` (`pr-merge` or `release`), exact `targetCommit`, `requestState` (`pending`, `completed`, `closed`), producing run/attempt and ordered attempt sequence. `pr-merge` requires structured PR/head/base/merge-result identity. The gate authenticates immutable bindings, selects only the latest pending attempt, and issues a fresh identity for reopened/new decisions. |
 | `reuseLineage` | Reserved producing run and decision identities; `producingDecisionId` references `decision.requestId`. Requires `reuseAllowed: false` and explicitly empty `sourceRunIds` and `sourceDecisionIds`. No cross-decision evidence reuse is representable in v1. Missing producer values remain unpopulated and cannot qualify. |
-| `artifacts.expected` | Reserved `items`, each identifying artifact/module/kind, version, repository, committed revision, `configuration` (`Debug` or `Release`) and content identity. Candidate artifacts must come from that revision's own Release build; other modules remain catalog-pinned. |
-| `artifacts.loaded` | Reserved observed `items`, each binding artifact/module/content identity to `consumerKind` (`composed-host`, `mcpcli`, `tests`) and `consumerId`. Epic 3 must supply all consumed identities and verify expected/loaded content matches; matching versions alone never suffice. |
+| `artifacts.expected` | Expected `items`, each identifying artifact/module/kind, version, repository, committed revision, `configuration` (`Debug` or `Release`) and content identity. Candidate artifacts must come from that revision's own Release build; other modules remain catalog-pinned. |
+| `artifacts.loaded` | Observed `items`, each binding artifact/module/content identity to `consumerKind` (`composed-host`, `mcpcli`, `tests`) and `consumerId`. The runner must supply all consumed identities and verify expected/loaded content matches; matching versions alone never suffice. |
 | `suite.declared` | Reserved `suiteId`, suite/configuration content identities, required-test-set content identity and unique `requiredTestIds`. The declaration producer records the exact intended suite/configuration. |
 | `suite.completion` | Reserved executed suite/configuration and required-test-set content identities, `counts` for `required`, `executed`, `completed`, `passed`, `failed`, `skipped`, plus unique individual test IDs/outcomes. The execution/evidence consumer must match declared identities, reconcile all counts with individual results and a nonempty required set, and refuse skipped or incomplete required coverage. |
 | `attachments` | Reserved `holds` list with unique `originalAttachmentRequestId` and unique `attachedRunId`, covering accepted attachments to this environment, including the current run when attached and any holds an owner must await. Every hold matches `run.environmentId` and `run.ownerRunId`, and its attached run differs from the owner. When populated for an attached run, the list includes its own `attachedRunId`. The runner accounts for every live hold, resolves reconnect lineage and verifies owner/environment/run/job compatibility before admission. |
@@ -515,12 +515,58 @@ an independent shape/timing validator and grants no acceptance.
 
 Signed local HTTP/workflow fixtures verify selection and refusal paths only.
 Authentic applicable tool adoption, Platform acceptance and integration qualification
-remain mandatory independent prerequisites, and Story 3.9 still supplies loaded
-artifact producers. Even complete JSON references cannot authenticate their own
-qualifications: the current final acceptance path refuses
+remain mandatory independent prerequisites. Even complete JSON references
+cannot authenticate their own qualifications. The final acceptance path refuses
 `tool-qualification-authentication-unavailable` until an independently accepted
 qualification authority is available. These checks do not claim live package-mode
 CI qualification or change schemas, tool/catalog pins, publication or staging gates.
+
+### Candidate artifact production (Story 3.9, local implementation)
+
+The Builds host must enroll the complete assembly inventory in
+`CandidateGateConfiguration.Artifacts` independently of the request and tested
+repository. Each entry supplies the assembly ID, kind, version and required
+consumer entry assemblies with their v1 roles. Candidate entries select tracked
+projects. List libraries in dependency order within each build stage. The
+runner packs Contracts first, then server and extension packages, then builds
+executables and test assemblies. Released dependencies supply a separate
+catalog pin, including the
+repository, commit and assembly hash. Their package archives must match the
+Platform owner lock. Missing enrollment blocks candidate startup.
+
+The runner checks the selected Git revision and working tree, including ignored
+inputs. It builds Release outputs in a private attempt directory. Contracts,
+server and extension packages go through a private NuGet feed and fresh cache.
+The package ID, version, repository, commit and managed assembly must match the
+build. The runner authenticates the archive hashes, selected mapping, revision
+and attempt with the AppHost handoff key. Platform verifies the handoff and
+uses a private copy of the package lock for the model and catalog reader.
+It preserves the other owners’ entries and checks their released image digests.
+Platform selects candidate services from the mapped service project list
+and starts their Release DLLs. A missing entry cannot select a released image.
+The composed host description also records its generated extension bindings and
+project digests. These identify composition inputs and grant no load proof.
+
+For enrolled Linux .NET processes the startup hook reports assembly loads to
+the runner. The runner checks the process mappings and hashes the mapped DLLs.
+Service processes use the `composed-host` role. McpCli uses `mcpcli` and the
+suite uses `tests`. Enroll each managed test entry and the candidate assemblies
+loaded by the private reader and gateway. The native runner launches the
+measured test DLL and checks complete coverage after the final profile.
+The descriptor preserves the expected inventory and loads
+observed by handoff. The terminal result must retain those observations and add
+all required consumers. A missing load, unknown assembly, changed hash or wrong
+consumer fails closed. The runner writes `candidate-producer.json` in the
+attempt diagnostics on success. A trusted workflow must independently retain
+the aggregate `ArtifactEvidenceIdentity` and per-assembly
+`ArtifactContentIdentities` and supply them to the gate at validation.
+Recomputing them from submitted JSON does not authenticate the producer.
+
+No production consumer is enrolled. The pinned runner still needs a Builds
+release and Platform adoption. The Parties and Projects reference profiles
+exclude candidates. Local SDK fixtures exercise the producer and checks only.
+Live CI, independent digest transport, suite proof and tool qualification remain
+unverified. Ordinary runs retain the `baseline-only` classification.
 
 ## Accepted Platform qualification plan — publication and adoption pending
 

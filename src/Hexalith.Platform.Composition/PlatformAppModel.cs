@@ -179,6 +179,8 @@ public static class PlatformAppModel
             TimesheetsEnabled = timesheets, RetentionProfile = PlatformRetentionProfile.Select(plan, root, isRetentionHostOperatingSystemSupported),
             RunnerSigningKey = useGeneratedRealm ? null : signingKey, CompleteRunner = complete, UseGeneratedRealm = useGeneratedRealm,
         };
+        if (plan.CandidatePolicy is not null)
+            options = options with { CandidateProof = PlatformCandidateProof.Authenticate(options, signingKey, developmentRun) };
         if (mapping.Mode == WorkspaceMode.Package && plan.PlatformActiveModule == "parties")
         {
             options = options with { PartiesRunProof = PlatformPartiesRunProof.Create(options, signingKey) };
@@ -329,9 +331,9 @@ public static class PlatformAppModel
     /// <summary>Retains the exact verified ordinary Parties runner snapshot, including dynamically evaluated reader versions.</summary>
     internal static void MaterializeSourceMapping(PlatformCompositionOptions options, string workspace)
     {
-        if (options.CompleteRunner && options.Mapping.Mode == WorkspaceMode.Package)
+        if ((options.CompleteRunner || options.CandidateProof?.Matches(options) == true) && options.Mapping.Mode == WorkspaceMode.Package)
         {
-            if (workspace != options.RunPlan!.Workspace) throw new InvalidDataException("The complete package snapshot does not belong to the selected run.");
+            if (workspace != options.RunPlan!.Workspace) throw new InvalidDataException("The package snapshot does not belong to the selected run.");
             _ = SourceMapping.LoadVerified(Path.Combine(workspace, "source-mapping", "mapping.json"), options.Mapping.ContentHash);
             return;
         }
@@ -428,7 +430,8 @@ public static class PlatformAppModel
             servers = PlatformPackageCatalogQualification.Bind(options, declarations, servers, builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode);
             catalogParticipants = PlatformRoutingCatalogBootstrap.ResolveParticipants(options, servers, dapr);
         }
-        Dictionary<string, string> preparedOwners = new(StringComparer.Ordinal);
+        Dictionary<string, string> preparedOwners = servers.Where(server => server.CandidateEntry is not null)
+            .ToDictionary(server => server.ResourceId, server => server.CandidateEntry!, StringComparer.Ordinal);
         if (options.RunPlan?.PreparedNativeBuild is not null)
         {
             foreach (PlatformServerBinding server in servers.Where(server => server.ProjectPath is not null))
@@ -441,7 +444,7 @@ public static class PlatformAppModel
                 });
         }
 
-        bool runBoundImages = options.CompleteRunner || projectsPackageTest || options.PartiesRunProof is not null || options.QualificationOwnerProof is not null || fixturePackageTest;
+        bool runBoundImages = options.CompleteRunner || options.CandidateProof?.Matches(options) == true || projectsPackageTest || options.PartiesRunProof is not null || options.QualificationOwnerProof is not null || fixturePackageTest;
         servers = servers.Select(server => server.Image is null ? server : PreflightImage(server)).ToArray();
 
         PlatformServerBinding PreflightImage(PlatformServerBinding server)
@@ -744,7 +747,16 @@ public static class PlatformAppModel
                     if (server.ResourceId == "eventstore") project.WithEnvironment("ASPNETCORE_CONTENTROOT", gatewayContentRoot!);
                     if (PlatformDeclarationSet.Id(server.Module.Declaration) == "memories" && vectors is not null && graph is not null)
                         project.WithEnvironment("ConnectionStrings__redis", ReferenceExpression.Create($"{vectors.GetEndpoint("tcp").Property(EndpointProperty.Host)}:{vectors.GetEndpoint("tcp").Property(EndpointProperty.Port)}")).WithEnvironment("ConnectionStrings__falkordb", ReferenceExpression.Create($"{graph.GetEndpoint("tcp").Property(EndpointProperty.Host)}:{graph.GetEndpoint("tcp").Property(EndpointProperty.Port)}")).WaitFor(vectors).WaitFor(graph);
-                    foreach (KeyValuePair<string, string> pair in SourceMappingMaterializer.Environment(options.Mapping, options.CurrentOwnerProof is { } currentMapping && server.ResourceId == "parties" && options.RunPlan?.PreparedNativeBuild is null ? currentMapping.MappingWorkspace : mappingWorkspace)) project.WithEnvironment(pair.Key, pair.Value);
+                    var imports = SourceMappingMaterializer.Environment(options.Mapping, options.CurrentOwnerProof is { } currentMapping && server.ResourceId == "parties" && options.RunPlan?.PreparedNativeBuild is null ? currentMapping.MappingWorkspace : mappingWorkspace);
+                    if (server.EventStoreHost is not null && PlatformRoutingCatalog.CandidateEnvironment(options) is { } candidateEnvironment)
+                    {
+                        // The composed host owns its internal Platform project edges. Import the run catalog and private feed.
+                        imports = candidateEnvironment;
+                        string catalogPath = Path.Combine(mappingWorkspace, "source-mapping", "pinned-tree", "Props", "Directory.Packages.props");
+                        project.WithArgs("-p:CustomBeforeDirectoryBuildProps=" + catalogPath, "-p:ImportDirectoryPackagesProps=false",
+                            "-p:CentralPackageVersionsFileImported=true", "-p:DirectoryPackagesPropsPath=" + catalogPath, "-p:UseHexalithProjectReferences=false");
+                    }
+                    foreach (KeyValuePair<string, string> pair in imports) project.WithEnvironment(pair.Key, pair.Value);
                     projects.Add(server.ResourceId, project);
                 }
                 else

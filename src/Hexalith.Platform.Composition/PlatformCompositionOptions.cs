@@ -25,6 +25,8 @@ public sealed record PlatformCompositionOptions
     public IReadOnlyList<string> QualificationOwners { get; init; } = [];
     /// <summary>Gets the nonserialized entry-point proof; ordinary Compose callers cannot supply one.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
+    internal PlatformCandidateProof? CandidateProof { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
     internal PlatformQualificationOwnerProof? QualificationOwnerProof { get; init; }
     /// <summary>Gets the separate nonserialized ordinary-Parties proof from the trusted key-bearing runner handoff.</summary>
     [System.Text.Json.Serialization.JsonIgnore]

@@ -19,7 +19,14 @@ internal static class PlatformPackageCatalogQualification
     internal static IReadOnlyList<PlatformServerBinding> Bind(PlatformCompositionOptions options, IReadOnlyList<PlatformModuleDeclaration> declarations, IReadOnlyList<PlatformServerBinding> servers, bool developmentRun)
     {
         OwnerPackageLock owners;
-        if (PlatformFixturePackageQualification.Selects(options))
+        if (options.CandidateProof is not null)
+        {
+            if (!developmentRun || !options.CandidateProof.Matches(options)
+                || !MatchesDeclaredGraph(options, declarations, servers))
+                throw new InvalidDataException("Candidate topology differs from the issued composition.");
+            owners = RequireLockedPackages(options);
+        }
+        else if (PlatformFixturePackageQualification.Selects(options))
         {
             PlatformFixturePackageQualification.ValidateTopology(options, declarations, servers, developmentRun);
             owners = RequireLockedPackages(options);
@@ -93,22 +100,28 @@ internal static class PlatformPackageCatalogQualification
     internal static bool MatchesTopology(PlatformCompositionOptions options, IReadOnlyList<PlatformModuleDeclaration> declarations,
         IReadOnlyList<PlatformServerBinding> servers, IReadOnlyList<string> modules, IReadOnlyList<string> workloads)
     {
+        return declarations.Select(module => PlatformDeclarationSet.Id(module.Declaration)).Order(StringComparer.Ordinal).SequenceEqual(modules, StringComparer.Ordinal)
+            && servers.Select(Identity).Order(StringComparer.Ordinal).SequenceEqual(workloads, StringComparer.Ordinal)
+            && MatchesDeclaredGraph(options, declarations, servers);
+    }
+
+    private static bool MatchesDeclaredGraph(PlatformCompositionOptions options, IReadOnlyList<PlatformModuleDeclaration> declarations, IReadOnlyList<PlatformServerBinding> servers)
+    {
         var authority = PlatformDeclarationSet.Load(options).OrderBy(module => PlatformDeclarationSet.Id(module.Declaration), StringComparer.Ordinal).ToArray();
         var supplied = declarations.OrderBy(module => PlatformDeclarationSet.Id(module.Declaration), StringComparer.Ordinal).ToArray();
-        if (!authority.Select(module => PlatformDeclarationSet.Id(module.Declaration)).SequenceEqual(modules, StringComparer.Ordinal)
-            || authority.Length != supplied.Length
+        if (authority.Length != supplied.Length
             || !authority.Zip(supplied).All(pair => pair.First.Source == pair.Second.Source
                 && JsonElement.DeepEquals(pair.First.Declaration, pair.Second.Declaration))
-            || !servers.Select(Identity).Order(StringComparer.Ordinal).SequenceEqual(workloads, StringComparer.Ordinal)
             || options.Mapping.HasGit && !MatchesComposition(options, authority))
             return false;
 
         var expected = PlatformServerBindings.Resolve(options, authority).ToDictionary(Identity, StringComparer.Ordinal);
-        return servers.All(server => expected.TryGetValue(Identity(server), out var declared)
+        return expected.Count == servers.Count && servers.Select(Identity).Distinct(StringComparer.Ordinal).Count() == servers.Count
+            && servers.All(server => expected.TryGetValue(Identity(server), out var declared)
             && server.Module.Source == declared.Module.Source
             && JsonElement.DeepEquals(server.Module.Declaration, declared.Module.Declaration)
             && server.Image == declared.Image && server.ImageDigest is null && server.ImageConfigDigest is null
-            && server.ProjectPath == declared.ProjectPath && server.EventStoreHost?.ServerProject == declared.EventStoreHost?.ServerProject
+            && server.CandidateEntry == declared.CandidateEntry && server.ProjectPath == declared.ProjectPath && server.EventStoreHost?.ServerProject == declared.EventStoreHost?.ServerProject
             && server.ResourceId == declared.ResourceId && server.AppId == declared.AppId && server.ReadinessEndpoint == declared.ReadinessEndpoint);
     }
 
@@ -137,6 +150,8 @@ internal static class PlatformPackageCatalogQualification
     /// <param name="options">The authenticated package-mode composition.</param>
     internal static OwnerPackageLock RequireLockedPackages(PlatformCompositionOptions options)
     {
+        if (options.CandidateProof is { } candidate)
+            return RequireLockedPackages(options, candidate.Packages(options));
         if (options.ActiveModule != "parties" && !PlatformPreparedNativeBuild.SelectsProjects(options.RunPlan)
             && !PlatformFixturePackageQualification.Selects(options) && !MatchesTestSource(options))
             throw new InvalidDataException(_refusal);
@@ -211,6 +226,8 @@ internal static class PlatformPackageCatalogQualification
         IReadOnlyList<string> folders = options.RunPlan?.PreparedNativeBuild is { } prepared
             ? [Path.Combine(Path.GetDirectoryName(prepared.VerifyEntry(options.RunPlan.Workspace, PreparedNativeBuild.ModelRole))!, "packages")]
             : OwnerPackageLock.PackageFolders(typeof(PlatformPackageCatalogQualification).Assembly);
+        if (options.CandidateProof?.Matches(options) == true)
+            folders = [Path.Combine(options.RunPlan!.Workspace, "candidate", "packages")];
         IReadOnlyList<OwnerPackageIdentity> selected = owners.VerifyLoaded(names, folders);
         Assembly[] loaded = AssemblyLoadContext.Default.Assemblies.Where(assembly => !assembly.IsDynamic
             && OwnerPackageLock.IsOwnerPackage(assembly.GetName().Name)

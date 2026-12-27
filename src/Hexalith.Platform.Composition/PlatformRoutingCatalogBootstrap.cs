@@ -187,12 +187,13 @@ internal sealed class PlatformRoutingCatalogBootstrap
         string? seed = server.EventStoreHost?.ServerProject;
         var identity = new
         {
-            server.ResourceId, server.AppId, artifact = server.ImmutableImage ?? server.Image ?? server.ProjectPath,
+            server.ResourceId, server.AppId, artifact = server.ImmutableImage ?? server.Image ?? server.CandidateEntry ?? server.ProjectPath,
             artifactKind = server.Image is not null ? "released-image"
+                : server.CandidateEntry is not null ? "candidate-release"
                 : server.EventStoreHost is not null ? "composed-project"
                 : server.ResourceId == "parties" && options.CurrentOwnerProof is not null ? "mapped-release-project"
                 : package ? "published-seed" : "mapped-project",
-            artifactSha256 = server.ImageDigest,
+            artifactSha256 = server.ImageDigest ?? ProjectHash(server.CandidateEntry),
             projectFileSha256 = ProjectHash(server.ProjectPath),
         };
         return seed is null ? identity : new
