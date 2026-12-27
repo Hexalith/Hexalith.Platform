@@ -138,7 +138,7 @@ description = "Recovery, Identity and Audit assess whether existing equipment an
 verify = "Distinguish release without opening from decryption followed by device loss before sign-in. Require independent recording and timely independent acknowledgment on every usable path. Remove ordinary access from recovery and future keys from preparation. Withhold both reviews on either gap, missing factor evidence or unresolved role conflicts."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
-unknown = "Recovery must establish whether every usable path confines decryption and independently records actual opening. Timely independent acknowledgment, safe interruption, absence coverage and compliant human preparation remain unproven."
+unknown = "Recovery and Identity lack evidence of exclusive, independently recorded decryption on every usable path. Timely independent acknowledgment, safe interruption, absence coverage and compliant human preparation remain unproven."
 context = [
   "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",

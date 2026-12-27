@@ -37,15 +37,17 @@ Recovery, Identity and Audit assess whether existing equipment and services can 
 
 **Blocked at independent recovery · Keep the archive sealed.** The Administrator selected **33A** for offline design, prioritizing existing equipment and services. Apply [Winston’s recommendation](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#executive-summary) as the evidence standard. Preserve [recovery decisions 1–32](#sole-operator-review). No implementation, replacement assessment or exercise is authorized.
 
-**Decision 34 · Existing capability unknown · Recovery owns the first gap**
+**Decision 34 · Not demonstrated · Recovery owns the first gap**
 
-The reported release feed cannot distinguish a grant followed by device loss before decryption from a successful decryption followed by device loss before sign-in. Recovery must first establish from existing authorized records what a grant permits. A locally usable key leaves opening outside independent control.
+On 27 December 2026 the Administrator found that the available records do not establish exclusive control of every opening (answer 41A). A cancelled opening and a successful decryption followed by device loss before sign-in can leave identical release records.
 
-| Owner | Evidence for the Administrator’s decision |
+**Custom solution parked (45A).** The Administrator accepted the offline feasibility finding. An interruption can separate decryption from a later audit write. A subsequent outage of the private notification route can prevent timely acknowledgment even after a successful availability check. Reconsider the design only with new evidence addressing both gaps. No prototype, procurement or policy change follows.
+
+| Owner | Evidence required to revisit feasibility |
 | --- | --- |
 | Recovery and Identity | Identify the protected component that alone can decrypt the exact archive without releasing a reusable key or plaintext to another reader. Account for [every copy and opening path](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#operational-and-security-posture), including recovery, restore and privileged overrides. Show enforced coverage or denial for each. |
 | Audit and Recovery | Show that actual decryption and an independent durable record survive together, even on immediate device loss. Prove [delivery and independent acknowledgment](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#integration-and-data-flows) without sign-in, restart or operator intervention. Bind each receipt to the exact event and approved deadline, including clock uncertainty. The acknowledgment method and deadline remain unsettled. |
-| Administrator | Decide whether the records substantiate exclusive control. A positive finding still requires timely acknowledgment and safe interruption. Missing or conflicting evidence keeps recovery on HOLD indefinitely. Any broader replacement review needs separate authority. |
+| Administrator | Reassess exclusive control only on new evidence. An independent automated receipt may be considered for technical acknowledgment under an agreed rule. It cannot provide human response or deputy coverage. Missing or conflicting evidence keeps recovery on HOLD. |
 
 **Evidence order.** Use protected references with scope, validity and stop condition. Keep all identifying details outside Git. Neither path is established. Defer the second until the first clears.
 
@@ -133,6 +135,6 @@ Decision: 2026-12-27 — The same person confirmed both roles and accepted the s
 
 Decision: 2026-12-27 — Preserve the [owner decisions and technical review](../staging-sequence.md#owner-review-record). Withdrawal of existing privilege was the first condition for that proposal. Conditional D3 B and the proposed term grant no authority.
 
-Unknown: Recovery must establish whether every usable path confines decryption and independently records actual opening. Timely independent acknowledgment, safe interruption, absence coverage and compliant human preparation remain unproven.
+Unknown: Recovery and Identity lack evidence of exclusive, independently recorded decryption on every usable path. Timely independent acknowledgment, safe interruption, absence coverage and compliant human preparation remain unproven.
 
 - High risk because access can be circular. Have a second reader remove the proposed new credentials from the preparation scenario and check whether entry still works on paper.
