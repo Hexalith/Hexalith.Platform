@@ -15,7 +15,7 @@ context:
   - _bmad-output/initiative-platform/decision-record-s434-administrator-mfa-record-d-result.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md
   - _bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md
-after: [42]
+after: []
 refined: false
 hitl: true
 risk: high
@@ -27,15 +27,15 @@ live_authority_granted: false
 
 ## Description
 
-Only after the reviewed and jointly accepted 4.42 amendment and separate offline authorization may the maintainer qualify both methods on a disposable two-replica installation. Both 4.43 and 4.44 require independent review and explicit Administrator and Identity acceptance of the new receipt.
+The two-method exercise remains dormant and uncommissioned pending a separate joint decision to revisit the TOTP exception. It supplies no prerequisite for standing AD-6 work.
 
-**Draft for review · HOLD.** The Administrator and Identity owner accepted the policy proposal in both capacities. Final scope still awaits the remaining 4.42 evidence and specialist review. No implementation, run or receipt is authorized. An unresolved [4.42 prerequisite](story-prepare-the-administrator-key-and-witness-decisions-offline.md) stops this path. Preserve the original failure, accepted P2, Record D and 4.41 supplement without rerun or extension.
+**Blocked draft · HOLD.** The [final withdrawal finding](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal) prevents adoption under the recorded terms. Completing 4.42 cannot release this story. The cases below preserve the former proposal only. They neither qualify mandatory WebAuthn nor authorize implementation, a run or evidence collection.
 
-**Before any commission.** Require substantiated controls for the [4.42 cutoff](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal). A synthetic indication can exercise refusal only. It cannot establish real detection or a trusted declaration path. Specify a permitted synthetic application sign-in and how V6 will prove completion. Only a separately commissioned exercise may supply that proof. A ping or a password grant cannot fill that case. Identity and audit must agree how to prove actual TOTP validation in the transaction and distinguish human reads by method from recovery-service reads. Return unsupported cases to architecture.
+Any return needs a separate replan, resolved withdrawal requirements and enforcement, specialist and second-reader review, formal joint amendment acceptance, and distinct bounded offline authority. Require pinned synthetic cases, an approved completed application journey, trusted proof of actual TOTP validation, new fixture-only READ rules, capture limits and a fresh private destination. A simulated signal cannot establish real detection.
 
 ## Requirements
 
-- **R3 · Entry.** IF completion of 4.42, specialist review, joint acceptance of the amendment, explicit offline authority, pinned cases, capture rules or fresh private destination is missing, THEN the maintainer shall stop before implementation or exercise.
+- **R3 · Entry.** IF a separate replan, specialist review, joint acceptance of the amendment, explicit offline authority, pinned cases, capture rules or fresh private destination is missing, THEN the maintainer shall stop before implementation or exercise.
 - **R34 · Evidence rule.** Identity and audit shall define how to prove actual TOTP validation under a new approved fixture-only rule separating human reads by method from recovery service reads.
 - **R15 · Choice.** The maintainer shall demonstrate password first and exactly one user-selected second factor for the eligible subject alone.
 - **R15 · Attribution.** The reviewer shall verify a complete A–E chain for every fresh session on the effective binding.
@@ -43,7 +43,7 @@ Only after the reviewed and jointly accepted 4.42 amendment and separate offline
 - **R15 · Cleanup.** IF either method, any denial or any required evidence chain is incomplete, THEN the fixture shall withhold routine session cleanup.
 - **R3 · Recovery.** The reviewer shall evaluate each repair against the last proven safe state on both replicas.
 - **R34 · Return.** The maintainer shall supply one new immutable private receipt for independent technical review.
-- **R34 · Acceptance.** IF any required observation or either owner acceptance is missing, THEN the reviewer shall withhold both downstream handoffs.
+- **R34 · Acceptance.** IF any required observation or either owner acceptance is missing, THEN the reviewer shall withhold acceptance of the proposed variant.
 
 ## Invariants & Boundaries
 
@@ -94,7 +94,7 @@ Define trusted sources, exact coverage, conflicts, review and any substitute for
 
 ### Withdrawal on both replicas
 
-Apply the [4.42 cutoff](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal) in separate synthetic cases. Include each earlier stop and equality at exclusive expiry. For both login methods cover loss of the selected and unused method, detection first, declaration first by each role and simultaneous signals. Distinguish exposure before an indication from prohibited use afterward. Never count silent compromise or loss of separation as accepted exposure.
+Apply the [dormant proposal’s cutoff](../staging-sequence.md#withdrawal-timing-for-the-proposed-exception) in separate synthetic cases. Include each earlier stop and equality at exclusive expiry. For both login methods cover loss of the selected and unused method, detection first, declaration first by each role and simultaneous signals. Distinguish exposure before an indication from prohibited use afterward. Never count silent compromise or loss of separation as accepted exposure.
 
 1. Establish prior success on each distinct backend with original, still-valid authority. Keep one-use codes unused for the denial and provide matched positive controls. Cover same-node and cross-node use in both directions.
 2. Require automatic refusal at and after the cutoff across all listed surfaces, including in-flight releases and commits. Establish ordering independently through the last effect, including same-second events. An outage, timeout, later logout or samples bracketing the instant cannot establish timely refusal.
@@ -110,9 +110,9 @@ Apply the [4.42 cutoff](story-prepare-the-administrator-key-and-witness-decision
 | Tier 2 | Separately simulate lost authority or either fence, missing alert, uncertain dispatch, partial cleanup, drift, timeout and failed restoration. Freeze writes including rollback, preserve evidence and closures, escalate. Containment cannot pass as restoration. |
 | Return | Match pinned expected cases to actual outcomes, refusals, effects, timing, limitations and verified teardown in an ordered write-once SHA-256 manifest. Anchor its digest separately. Use opaque references and allowlisted projections outside Git. Exclude passwords, seeds, codes, tokens, cookies, assertion material and raw session evidence. Require independent recomputation and review, then explicit Administrator and Identity acceptance limited to this fixture. |
 
-**Handoff.** [4.43 recovery](story-qualify-independent-recovery-custody-and-alert-delivery.md) and [4.44 baseline and audit](story-verify-the-keycloak-baseline-and-live-audit-method.md) each need the accepted amendment and accepted receipt. Neither live READ decision follows. Partial or ambiguous evidence keeps both on HOLD.
+**No active handoff.** The former amendment and receipt gates applied only to the proposed two-choice policy. Neither the matrix nor any future receipt grants shared access or supplies either live READ decision.
 
-Verify: Check both methods and audit chains on each replica before and after cleanup. Count zero-grace withdrawal, denials and timed repairs separately from the positive cases.
+Verify: Check that this draft remains blocked independently of 4.42 and that neither recovery nor baseline review depends on it.
 
 ## References
 
@@ -125,6 +125,8 @@ Verify: Check both methods and audit chains on each replica before and after cle
 
 ## Notes
 
-Unknown: The reviewed 4.42 amendment, separate commission, pinned cases, application sign-in criteria, fixture evidence rules, capture limits and fresh private destination remain outstanding.
+Decision: 2026-12-27 — Retain this draft outside the active sequence. No commission or acceptance.
+
+Unknown: The proposed exception cannot meet the recorded withdrawal terms. No joint reopening or offline commission exists.
 
 - High risk because one working method can conceal a missing second choice. Have a second reader recompute coverage by method, phase and actual replica without relying on the totals.

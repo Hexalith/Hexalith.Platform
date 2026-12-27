@@ -6,7 +6,6 @@ parent: epic-publish-retained-releases-and-run-the-isolated-staging-environment
 covers: [R3, R15, R34]
 invariants: [C1, C2, C3]
 context:
-  - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md
   - _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md
@@ -27,58 +26,41 @@ live_authority_granted: false
 
 ## Description
 
-Winston assesses whether existing controls enforce the agreed withdrawal timing on both replicas. Before 4.47, the Administrator and Identity owner must resolve the evidence gaps and formally accept the exact amendment.
+The Administrator, Identity and the recovery custodian review existing records for independent recovery and compliant human preparation access first. Only then can they settle the WebAuthn and witness choices for the parallel recovery and baseline reviews.
 
-**Policy decision accepted in both roles · Operational HOLD.** The [revised sheet](../staging-sequence.md#administrator-mfa-policy-revision) and [Winston’s proposal](../solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md#proposed-exception-text-for-ad-6-authentication) define the scope. The earlier phishing-resistant change approval and the sheet’s offline design approval retain their original limits.
+**Offline only · HOLD.** The 27 December 2026 instruction restores the [standing AD-6 scope](../../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#ad-6--environment-specific-identity-realms-adopted-amended) for planning. No factor option, witness waiver or execution approval follows. The [two-method exercise](story-qualify-both-administrator-mfa-methods-offline.md) is dormant.
 
 ## Decision for the Administrator and Identity owner
 
-**27 December 2026 · The role holder confirmed both responsibilities and accepted the proposal in both capacities.** Only the named human Keycloak `master` Administrator on the approved private HTTPS path would enter a password, then choose exactly one of two available methods. Microsoft Authenticator TOTP would be an ordinary choice alongside a Dashlane WebAuthn passkey with mandatory user verification (UV) for the exact private host.
-
-A deceptive page can collect the password and [manually entered code](https://pages.nist.gov/800-63-4/sp800-63b.html). Offering a passkey alongside TOTP leaves that risk. The [owner review record](../staging-sequence.md#owner-review-record) distinguishes this acceptance from the earlier approvals.
-
-### First decision on withdrawal
-
-**Timing settled for planning · enforcement on HOLD.** Use the [Option B owner decision](../staging-sequence.md#withdrawal-timing-for-the-proposed-exception) for the proposed exception. Winston assesses existing capabilities from authorized records only. No new infrastructure, automated master authority or exercise is assumed.
-
-| Condition | When exceptional authority ends on both replicas |
-| --- | --- |
-| Loss of either method, selected or unused | At the first trusted detection or authenticated declaration by either owner role, whichever is earlier. Require a trusted time and a reporting path usable after either loss. No wait for confirmation, receipt by the other node or cleanup. |
-| Either role withdraws consent, either factor is compromised, separation fails, account or scope drifts, UV enforcement fails, recovery fails or audit is lost | Immediately at the underlying event. The accepted risk of silent unavailability covers none of these. Each role can veto alone. |
-| Validity ends | At exclusive expiry even without a signal or later write. The earliest applicable stop wins. |
-
-**Zero seconds of grace.** From the cutoff neither branch may confer privilege. Both nodes must automatically refuse new and resumed sessions, issuance, outstanding code exchange, renewal and use of prior authority. Include SSO cookies, access and refresh tokens, any offline grants and descendants. No protected read may release data and no write or deferred action may take effect at or after the cutoff, even if admitted earlier.
-
-Start with known expiry. For each trigger require a trusted source, effective time, enforcement through the final effect and independent evidence on each replica. Show previously working, still-valid authority becoming ineffective. Refuse when time, ordering or current agreement is uncertain, including during disconnection. Rejoin, restart or stale restoration cannot revive old authority. Require fresh evidence and owner review before reinstatement.
-
-Return unsupported controls and missing evidence privately to their owners. Keep the exception inactive on any gap. Continue the remaining review only if the cutoff is supportable.
-
 ### Private evidence review
 
-The [owner review](../staging-sequence.md#owner-review-record) preserves decisions 1–32. Identity’s acceptance depends on technical verification. The owners proposed a policy interval and mandatory review in private. Either role may withdraw. The Administrator owns enforcement, verification and escalation. Incomplete prerequisites leave the exception inactive. No automatic activation, backdating, postponement, extension or attempt window follows.
+**First return needed.** The custodian and Identity should identify two protected references in order, or state the first gap and its owner. Neither path is established. Use existing authorized records only. For each answer give a private reference, scope, validity and stop condition. No secrets, new observations or proof by assumption.
 
-| Item | What the records establish | Missing evidence or decision |
+| Order | Minimum owner answer | Stop if missing |
 | --- | --- | --- |
-| D1 · Microsoft Authenticator | Reported configured. The [signed observation](../staging-sequence.md#signed-administrator-reply) found password and TOTP only. **Current app association and custody are unknown.** | Identity must link the approved registration and policy to the app, seed copies, devices and recovery. Identify a trusted result proving validation of that registration in the actual transaction. |
-| D1 · Dashlane | Available. A synchronized passkey is intended. Decision 6 corrects decision 5. **Registration for this account and host is unknown.** The observation found no WebAuthn credential. | Substantiate origin, credential type and provenance, browser and device compatibility, sync, backup and recovery. Require user presence and actual UV for the exact private host. |
-| D1 · Independence | Password separation is declared. The owner accepts loss of ordinary access at the [agreed cutoff](#first-decision-on-withdrawal) for either method and accepts sync risk subject to separation and UV. | Trace shared devices, vault, autofill, reset, backup and recovery paths. If one path yields the password and either factor, suspend both branches. No single-method fallback. |
-| D2 · Enforcement | The previous rehearsal required WebAuthn and removed OTP. It cannot establish the proposed choice. | Identity must substantiate the immutable account selector after password, both methods available, exactly one selected, unchanged unrelated access and closed Direct Grants on both nodes throughout. Bind installation, realm, subject, clients, private origin, revision and limits privately. |
-| D2 · Preparation and repair | No compliant starting session or proven early two-method repair target appears in the records. | Identity and the custodian must identify independent recovery first, bounded access under standing rules and a path to actual pre-switch UV even without a canary. Resolve the [entry condition](story-apply-and-verify-the-authorized-administrator-mfa-change.md#description) before approval. No enrollment here. |
-| Recovery and audit | The [accepted supplement](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#recovery-supplement) used synthetic service rights and local notices. | Identify independent sealed custody and transport, minimum rights, acknowledged alerts, withdrawal, rotation, reseal and safe repair targets before and after cleanup. Keep [service reads](story-qualify-independent-recovery-custody-and-alert-delivery.md#verification) and [human reads by method](story-verify-the-keycloak-baseline-and-live-audit-method.md#verification) separate. |
-| D3 · Witness | No independent human is available according to the owner. D3 B is the conditional sole-operator plan. Proposed duties overlap. | Verify coverage, independence of custody and audit, and protection of evidence and acknowledgments from operator interference. Confirm availability through closeout, including coverage if the sole operator is unavailable. Keep the reviewer separate. No signed attempt exception exists. |
+| 1 · Independent recovery | Custodian and Administrator identify who can recover if the usual operator, workstation, vault, keys and sessions are unavailable. Identify sealed offline custody, a separately controlled native management path with verified TLS, limited service rights, independent audit and acknowledged alerts. | The [4.41 supplement](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#recovery-supplement) used synthetic rights, loopback and local notices. Identify the missing capability before considering preparation. Full evidence belongs to [4.43](story-qualify-independent-recovery-custody-and-alert-delivery.md). |
+| 2 · Compliant preparation | Identity identifies how the named human could obtain a bounded, already phishing-resistant session **before** enrolling a new key. Bind subject, approved private HTTPS origin, existing factor and policy, permitted actions, audit, expiry and termination. Explain how actual UV can be demonstrated before switching. | The [signed observation](../staging-sequence.md#signed-administrator-reply) found password and TOTP only and zero WebAuthn credentials. Neither an open browser, retained exceptional session, service impersonation nor the key awaiting enrollment supplies entry. If no path exists, return to Identity and Winston for a separately authorized compliant entry solution. Stop before enrollment. |
+
+### Minimum remaining choices
+
+| Decision | Owner evidence for a later review |
+| --- | --- |
+| D1 A · Physical keys | Administrator and Identity record **two distinct approved non-exportable roaming FIDO2 keys** capable of required user verification (UV) by PIN or biometric. One daily key and one separately sealed offline backup. For each, record available, unavailable or unknown, model approval, browser compatibility, distinct custody and any gap owner and expected availability. Both are currently **unknown**. Prevent duplicate registration. A second registration of one device, a synced copy or two virtual keys cannot establish this pair. Neither key replaces independent recovery. |
+| D1 B · Conditional alternative only | Only established hardware unavailability permits separate consideration of a synchronized passkey. Require explicit selection, verified private origin and UV, password separation through autofill, sync, backup and recovery, signed AAL2 residual-risk acceptance and a dated hardware follow-up. Require specialist review and targeted evidence for changed behavior including backup and recovery. No selection, purchase, date or assurance level is inferred from Dashlane availability or prior risk acceptance. |
+| D2 A · Policy confirmation | Administrator and Identity confirm the rehearsed direction for the exact target. Password first, then mandatory WebAuthn with user presence and UV required for the exact private hostname as relying party ID. Preserve original flows. No OTP fallback, broker, recovery code, skip or passwordless alternative. Require Direct Grant already closed at realm and all human clients including `admin-cli` on both replicas throughout. A needed prior closure has separate scope. |
+| D3 · Safeguards | No independent human witness was reported available. Preserve conditional D3 B unless a distinct trusted human can cover entry through recovery and closeout. Before P9, sole operation requires separate signed Administrator acceptance of the specific attempt, overlaps and single-human risk, deterministic capture including failures, an immutable private SHA-256 manifest with a separate anchor and arranged independent offline Codex review before acceptance. Codex cannot witness as a human, sign or accept risk. Custody and audit independence still apply. |
 
 ## Requirements
 
-- **R34 · Evidence.** The maintainer shall preserve the [accepted evidence boundaries](../staging-sequence.md#from-rehearsal-to-inventory-acceptance), including the historical check 3 failure.
-- **R15 · Decision.** The reviewer shall carry the settled policy, risk and timing decisions into the protected amendment for formal joint disposition.
-- **R15 · D1.** The Administrator and Identity shall record each method as confirmed, unavailable or unknown with protected references.
-- **R15 · D2.** Identity shall substantiate the password-first choice of exactly one of two available second factors for the named human alone.
-- **R15 · Withdrawal.** WHEN the [earliest cutoff](#first-decision-on-withdrawal) occurs, both replicas shall stop every exceptional privileged effect immediately.
-- **R3 · Bootstrap.** IF Identity cannot identify a compliant bounded preparation session before enrollment, THEN the Administrator shall withhold the change.
-- **R3 · D3.** IF no independent human can witness the full attempt, THEN the Administrator shall keep sole operation on HOLD pending a separate signed exception for that attempt.
-- **R3 · Responsibilities.** The Administrator shall identify each accountable role from plan §3.2 by private reference, disclosing overlaps, availability and validity.
-- **R34 · Handoff.** The maintainer shall map every outstanding P1 and P3–P7 input to its owner, existing reference or gap, required authority, validity and stop condition.
-- **R3 · Stop.** IF a decision or private confirmation is unavailable, THEN the maintainer shall flag the affected work as HOLD without assuming consent.
+- **R3 · Entry.** IF either initial reference is missing or circular, THEN the reviewer shall withhold the handoff.
+- **R15 · D1.** The Administrator shall record the availability of each physical key independently.
+- **R15 · D2.** Identity shall compare the proposed operational policy with the rehearsed WebAuthn flow.
+- **R3 · D3.** The Administrator shall record the witness disposition separately from the policy choice.
+- **R3 · Roles.** The Administrator shall identify each accountable role from plan §3.2 by protected reference.
+- **R34 · Evidence.** The reviewer shall preserve the [accepted evidence boundaries](../staging-sequence.md#from-rehearsal-to-inventory-acceptance).
+- **R15 · Operations.** The maintainer shall supply both reviews with a provisional list of forward, verification, cleanup and repair operations by phase.
+- **R34 · Handoff.** The maintainer shall map each outstanding P1 and P3–P7 input to its owner, existing reference or gap, required authority, validity and stop condition.
+- **R15 · Review.** IF any changed behavior lacks an agreed verification scope, THEN the reviewer shall return it for separate disposition on HOLD.
 
 ## Invariants & Boundaries
 
@@ -87,26 +69,18 @@ The [owner review](../staging-sequence.md#owner-review-record) preserves decisio
 
 ## Verification
 
-| Case | Input | Required result |
+| Case | Records compared | Required result |
 | --- | --- | --- |
-| R15 · D1 | Microsoft Authenticator TOTP and Dashlane WebAuthn both unconfirmed | Check TOTP registration, association, policy, seed copies, device overlap and recovery. Verify passkey provenance, type, devices, browser, sync, backup and actual user verification (UV). Keep the password outside the passkey vault including autofill, sync, backup and recovery. Reject shared control of both factors. A label proves no provenance. |
-| R15 · Prior choices | One physical key, or two virtual keys | Neither proves D1 A. Hardware count remains unknown. The proposal requires no hardware purchase or follow-up date. It does not select D1 B. Neither mandatory WebAuthn alone nor passwordless D2 B implements it. |
-| R15 · D2 | Fresh password then valid chosen method | TOTP fails current AD-6 and would qualify only by exception. Assess WebAuthn separately with exact private hostname as RP ID, verified origin, user presence and UV. No policy-wide phishing resistance or AAL2/AAL3 claim. |
-| R15 · Deny | Password alone, invalid choice, missing entry proof, known loss of either method, wrong subject, stale session or conditional skip | Deny exceptional access. No alternate client, broker, substitute, reset or passwordless route. Direct Grant must already be closed for the realm and every human client including `admin-cli`. Any needed prior closure has separate scope. |
-| R3 · Isolation | Copied flow, overrides, account management and preparation path | Require an immutable subject match after password, never a username, role or group alone. Reject recreated accounts and realm-wide choice. Preserve other administrators, deputies, services and every other authority. No password-only or exceptional TOTP bootstrap. Require an actual pre-switch UV path. |
-| R15 · Loss | TOTP login then unused passkey loss, and the reverse | Distinguish the undetected interval from the cutoff. Compare detection first, declaration first and an earlier independent stop. Require both branches to lose authority on both nodes at the earliest applicable instant. |
-| R15 · Withdrawal | Valid bearer and in-flight work at expiry or earlier withdrawal | Require independent proof through release or commit on both replicas. Reject eventual logout or natural token expiry as proof. Keep ordinary access closed absent a separately proven AD-6 path. Escalate to independent recovery. |
-| R3 · Witness | Sole contributor, no witness appointed, D3 B unsigned | A distinct trusted human would need to cover the full attempt. For D3 B require separate signed Administrator acceptance of the precise attempt, overlaps and single-human risk before P9. Require deterministic capture through recovery and closeout, a private immutable SHA-256 manifest with a separately protected anchor and referenced independent offline Codex review before acceptance. Codex cannot witness as a human, sign or accept risk. D3 B waives no custody or role separation. Neither the earlier records review nor the policy decision covers D3 or P9. |
-| R34 · Return | [Pending decisions](../staging-sequence.md#owner-review-record) and approved design scope | Separate confirmed facts, pending human decisions and narrow requests for future prerequisite work. Use the [prerequisite map](../solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md#plan-3--prerequisites-and-authority) to check owners, scope, validity and stops. Record the human operator, reviewer, recovery custodian, rollback and containment owners, DBA and restore owner, change, Identity, audit and app owners. Confirm independence and any overlap. Flag both live read-audit decisions. Defer final classification, permissions and exact write and rollback digests until 4.45 matches P1 to the 4.44 P3 baseline. No P9 form completion. |
-| R3 · Negative | Missing method proof, exception acceptance or D3 disposition | Return the gap privately and stop at the review checkpoint. The sheet can be reviewed while the change stays blocked. No lab, browser, custody, contact, signature or shared operation. |
+| R3 · Independence | Recovery and preparation references | Reject recovery dependent on ordinary sign-in or preparation dependent on a later enrollment. Separate service and human READ decisions. Keep actual recovery proof ahead of preparation in any future attempt. |
+| R15 · Factors | Unknown count, one key or proposed synced credential | Withhold D1 A without both keys. Unknown availability cannot trigger D1 B. Require actual pre-switch UV even without a canary. Neither registration alone nor testing after switching qualifies. |
+| R3 · Coverage | Role list and conditional D3 B | Confirm operator, reviewer, custodian, rollback, containment, DBA, restore, change, Identity, audit and application owners through closeout. Check overlap, absence coverage and protection of evidence and acknowledgments from operator interference. No standing assignment or signed exception. |
+| R15 · Proposed operations | Plan §§4–9 and the 4.41 permission review | For each phase identify the actor, resource, proposed change, evidence, safe target or containment stop. Include recovery service use and withdrawal, preparation, canary restoration, enforcement, test caller lifecycle, session and OTP cleanup, rotation and reseal. Flag any gap in §11. This list grants no permission. |
+| R34 · Return | Proposed scope against [4.41 evidence](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#records-and-verification-cases) | Identity, recovery and audit specialists review preparation, closed grants, evidence and safe repairs. Return design gaps to Winston. A second reader checks the limits of each approval. Record the owners’ agreed scope and any separately required proof before handing it to 4.43 and [4.44](story-verify-the-keycloak-baseline-and-live-audit-method.md). Defer final P1 permissions, classification and operation digests until P3. Keep §11 untouched and unsigned. |
 
-**Exit to [4.47 targeted qualification](story-qualify-both-administrator-mfa-methods-offline.md).** Resolve the gaps, obtain specialist review and a second reader’s check of each approval’s scope, then record formal joint acceptance of the exact protected amendment. Return unresolved items privately. A separate bounded commission, pinned cases, capture rules, a fresh private destination and a new fixture-only evidence rule remain mandatory. The D3 B signature belongs to a specific future attempt before P9.
-
-Verify: Compare expiry and both orders of detection and declaration on paper. Require independent proof of zero grace through the last privileged effect on each replica or retain HOLD.
+Verify: Remove ordinary access from the recovery scenario and future keys from preparation. Withhold the handoff on either gap, missing factor evidence or unresolved role conflicts.
 
 ## References
 
-- Draft — [Winston’s AD-6 exception and recovery addendum](../solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md#handoff-to-sofia)
 - Parent — [Epic 4 requirements](../epic-publish-retained-releases-and-run-the-isolated-staging-environment.md#requirements)
 - Sequence — [From rehearsal to inventory acceptance](../staging-sequence.md#from-rehearsal-to-inventory-acceptance)
 - Architecture — [Winston’s execution and recovery plan](../plan-s434-administrator-mfa-execution-and-recovery.md), §§2–3 and 11.
@@ -114,14 +88,20 @@ Verify: Compare expiry and both orders of detection and declaration on paper. Re
 
 ## Notes
 
-Decision: 2026-12-27 — Apply [Option B](../staging-sequence.md#withdrawal-timing-for-the-proposed-exception) only to method-loss timing. Carry all other decisions forward. Assess feasibility before any commission.
+Decision: 2026-12-27 — The Administrator and Identity owner authorized this offline replan only. Preserve the [earlier decisions](../staging-sequence.md#owner-review-record) below as history. No resolution of the dormant exception is due.
+
+### First decision on withdrawal
+
+Winston’s final private, unsigned disposition of 27 December (SHA-256 prefix `509ebc5ce5c0c64f`, §§1–5) supersedes the request for a feasibility assessment. Even at known expiry, the records do not establish automatic refusal through the final protected release, commit or deferred effect on both replicas. A trusted indication can arrive too late. Silent compromise or lost separation can leave every observation unchanged despite a required stop at occurrence. The [loss-only timing decision](../staging-sequence.md#withdrawal-timing-for-the-proposed-exception) resolves neither problem. No timing relaxation, exception adoption or further exercise follows.
+
+Decision: 2026-12-27 — Apply [Option B](../staging-sequence.md#withdrawal-timing-for-the-proposed-exception) only to method-loss timing. Carry all other decisions forward. The later disposition above completes the feasibility review.
 
 Decision: 2026-12-27 — The Administrator accepted the proposed one-account exception and residual phishing risk in the planning exchange. Private decision note SHA-256 prefix `d76f693e54e6fbba`. This records the Administrator’s response only. The later confirmation below resolves the outstanding Identity decision.
 
 Decision: 2026-12-27 — The same person confirmed both roles and accepted the same exception and residual phishing risk in both capacities. Private decision note SHA-256 prefix `afec64d70c49f895`. This resolves the policy choice only. Preserve independent review, custody and D3 requirements.
 
-Decision: 2026-12-27 — Preserve the [owner decisions and technical review](../staging-sequence.md#owner-review-record). Resolve withdrawal of existing privilege first. Conditional D3 B and the proposed term grant no authority.
+Decision: 2026-12-27 — Preserve the [owner decisions and technical review](../staging-sequence.md#owner-review-record). Withdrawal of existing privilege was the first condition for that proposal. Conditional D3 B and the proposed term grant no authority.
 
-Unknown: The records do not establish withdrawal on both replicas, factor independence and availability, account isolation, grant closure, safe preparation, recovery or role safeguards. The amendment needs review and formal acceptance.
+Unknown: Independent recovery and compliant preparation remain unproven. Key availability, operational choices, role safeguards and the evidence needed for changed behavior remain open.
 
-- High risk because a rehearsal choice could be mistaken for live authority. Have the reviewer test the case where both factors are available but the vault recovery path also unlocks the password.
+- High risk because access can be circular. Have a second reader remove the proposed new credentials from the preparation scenario and check whether entry still works on paper.
