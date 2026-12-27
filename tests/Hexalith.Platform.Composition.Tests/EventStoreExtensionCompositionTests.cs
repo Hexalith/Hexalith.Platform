@@ -761,7 +761,7 @@ public sealed class EventStoreExtensionCompositionTests
 
     private static PlatformCompositionOptions SourceOptions(PlatformOwnerFixture owner)
     {
-        SourceMappingEntry[] entries = new[] { "EventStore", "Tenants", "Memories" }
+        SourceMappingEntry[] entries = new[] { "Builds", "EventStore", "Tenants", "Memories" }
             .Select(name => new SourceMappingEntry("Hexalith." + name, "source", PlatformTestRepository.ReferenceRoot(Root, "Hexalith." + name)))
             .Append(new SourceMappingEntry("Hexalith.Extensionprobe", "source", owner.Root)).ToArray();
         return new PlatformCompositionOptions

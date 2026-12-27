@@ -108,6 +108,29 @@ risk = "low"
 v6_key = "4-8-maintain-the-module-intake-manifest"
 
 [[entry]]
+id = 41
+type = "story"
+title = "Prepare phishing-resistant Administrator MFA on shared Keycloak"
+description = "The Administrator can review proof of independent recovery and rollback for the proposed master realm MFA change. The offline handoff identifies any missing audit evidence and keeps shared execution on HOLD."
+verify = "Use the retained lab results and new isolated failure cases to check recovery after session and OTP removal, containment on failed rollback and HOLD on missing same-session read evidence. Confirm zero shared actions."
+covers = ["R3", "R15", "R34"]
+invariants = ["C1", "C2", "C3"]
+context = [
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md",
+  "_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery-result.md",
+  "eng/admin-exposure/keycloak-mfa.md",
+  "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
+]
+after = [2]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+done_checkpoint = true
+
+[[entry]]
 id = 34
 type = "story"
 title = "Inventory the existing Keycloak server for staging"

@@ -28,6 +28,7 @@ Paths below use `B` for `../builds/src/libraries/Hexalith.Builds.Tooling` and `P
 | refused, naming the offending artifact | B/CandidatePolicy/CandidatePolicyValidator.cs:279, B/CandidatePolicy/CandidateRelease.cs:192 | RefusesIncompleteArtifactProofAsync, PublicValidatorNamesRawPolicyViolationsAsync and SDK fixtures | Missing or changed hashes, wrong revision, descriptor drift, missing consumers, duplicates and ignored local input refused by ID. |
 | baseline-only | B/TestEnvironment/TestEnvironmentDescriptorWriter.cs:184, B/TestEnvironment/TestResultWriter.cs:537 | DescriptorWithoutCandidateRequestIsBaselineOnlyAsync, CandidateRunnerTests and TestResultWriterTests | Baseline diagnostics retained their classification and failed candidate validation. |
 | Verify that every artifact | B/Runtime/NativeTestExecutor.cs:425, P/PlatformServerBindings.cs:60 | SDK fixtures plus isolated cross-repository handoff probe | The local runner sealed a handoff. Platform verified it after a plan serialization round trip. Actual owner manifests, gateway, McpCli and suite together in hosted CI NOT VERIFIED. |
+| Source reader restore follow-up | P/PlatformRoutingCatalog.cs:119,154 | `dotnet msbuild` on Memories.EventStore with and without the selected catalog | Commons changed from 3.0.5 to 3.0.10. EventStore stayed at 7.7.0. The catalog also selected FrontComposer 6.6.1 in place of the standalone 6.4.0. |
 
 ## Checks
 
@@ -35,14 +36,24 @@ All disposable builds and tests used `run-with-temp`. No local result counts as 
 
 - Builds Debug build of `test/Hexalith.Builds.Module.Tests` passed with zero warnings. xUnit candidate, environment, result, native executor and McpCli groups passed 621 of 622 on the combined run. `ReviewProtectedProcessesPreserveNativeDiscoveryHonestyAsync(preexisting: True)` failed once. Rerunning the entire native class with `-parallel none` passed 85 of 85. The dedicated candidate run passed 171 of 171.
 - Builds workspace groups passed 296 of 299 with three checkout-dependent skips in the isolated copy. NOT VERIFIED for those enclosing-checkout cases.
-- Platform Release Composition.Tests with the published 6.24.5 tool passed 134 of 136, with 11 build warnings. Both `EventStoreExtensionCompositionTests.SourceCompositionAssemblesOneEventStoreHostFromTheServerAndTheMappedExtensionAsync` and `SourceCompositionAssemblesOneGatewayWithBothDistinctExtensionsAsync` failed. Both also failed in a disposable copy excluding this story, with current references. NU1109 reports Memories centrally pinning Hexalith.Commons.UniqueIds 3.0.5 while EventStore.Contracts 7.7.0 requires at least 3.0.10. This separate source restore conflict prevents testing both source compositions. No dependency pins changed here.
+- The initial Platform Release Composition.Tests run with the published 6.24.5 tool passed 134 of 136, with 11 build warnings. Both `EventStoreExtensionCompositionTests.SourceCompositionAssemblesOneEventStoreHostFromTheServerAndTheMappedExtensionAsync` and `SourceCompositionAssemblesOneGatewayWithBothDistinctExtensionsAsync` failed. Both also failed in a disposable copy excluding this story, with current references. NU1109 identified Memories pinning Hexalith.Commons.UniqueIds 3.0.5 while EventStore.Contracts 7.7.0 required at least 3.0.10.
 - The additional cross-repository Release probe used local Builds Tooling and the Platform candidate test fixture with the actual runner seal in a temporary test copy. Both tests passed.
 - `python3 -B -m unittest discover -s tests/contracts -p 'test_*.py'` passed 4 of 4. `python3 -B eng/verify-platform-pins.py` passed.
 - `npx --no-install --ignore-scripts commitlint --verbose` accepted both local messages with zero problems or warnings.
 
+## Source reader follow-up
+
+The follow-up started at Platform `116acaa0237c88c8fa8fa9abbe700645099c85c0`. The generated reader now passes the selected Builds root and package props to all source project references before Memories applies standalone defaults. Package mode and dependency pins are unchanged.
+
+- `dotnet build` of Composition.Tests in Release with published Builds 6.24.5 and `HexalithBuildsRoot` set to Platform's direct reference completed with 11 warnings and zero errors. The xUnit run of the original 136 cases plus `PlatformRoutingCatalogTests` passed 145 of 145 with no skips. Both previously failing compositions passed. The added tests cover standalone selection and refusal when the active catalog is absent.
+- `python3 -B -m unittest discover -s eng -p 'test_host_builds_resolution.py'` passed 15 of 15. The contract suite passed 4 of 4 and `python3 -B eng/verify-platform-pins.py` passed again. Commitlint accepted the follow-up message.
+- Live Aspire and Dapr sidecars and hosted candidate acceptance remain NOT VERIFIED.
+
 ## Review
 
 Medium independent two-pass review covered production and mapping, evidence and validation, and cross-repository contracts. All confirmed findings received fixes. The runner now builds consumers through the feed, executes measured tests, waits for the final profile, records loads on failure and compares per-artifact producer hashes. Platform checks the authenticated private lock, measures service entries, handles bare package IDs, selects the candidate gateway and verifies released images. No rejected findings. Live coverage gaps remain below.
+
+The independent medium review of the follow-up found that the first fix excluded standalone sibling checkouts. The regression test reproduced the error. Standalone readers now use the explicit source selection first, then the sibling catalog, then Platform references. Git and managed readers require the active catalog. The reviewer rechecked the changes and found no remaining issues.
 
 ## Handoff and blockers
 
