@@ -29,6 +29,7 @@
     <AssemblyMetadata Include="WorksRegistryOwnerRevision" Value="$(WorksRegistryOwnerRevision)" />
     <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksDelegation*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksRegistryActorServices.cs" Link="WorksRegistryActorServices.cs" />
+    <Compile Include="../../src/Hexalith.Platform.EventStoreHost/WorksRegistryDenialHandler.cs" Link="WorksRegistryDenialHandler.cs" />
     <Reference Include="Hexalith.Works" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.dll" />
     <Reference Include="Hexalith.Works.Contracts" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Contracts.dll" />
     <Reference Include="Hexalith.Works.Server" HintPath="$(WorksRegistryOwnerBin)/Hexalith.Works.Server.dll" />

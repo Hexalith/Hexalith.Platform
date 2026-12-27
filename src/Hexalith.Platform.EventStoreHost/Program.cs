@@ -28,6 +28,10 @@ if (builder.Configuration.GetSection("EventStore:Extensions:Packages").GetChildr
     builder.Services.AddExceptionHandler<FoldersSafeDenialHandler>();
 }
 #endif
+#if HEXALITH_WORKS_REGISTRY
+if (builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Platform:Works:RegistryAdmission"))
+    builder.Services.AddExceptionHandler<WorksRegistryDenialHandler>();
+#endif
 builder.Services.AddEventStore();
 // Declared extensions register before AddEventStoreServer, which can start the catalog bootstrap.
 #if HEXALITH_PLATFORM_EXTENSION_SDK
