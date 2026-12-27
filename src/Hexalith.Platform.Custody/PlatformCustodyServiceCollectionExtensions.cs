@@ -16,6 +16,7 @@ public static class PlatformCustodyServiceCollectionExtensions
         services.TryAddSingleton<IPlatformHmacKeyProvider, UnavailablePlatformHmacKeyProvider>();
         services.TryAddSingleton<IPlatformSigningProfileProvider, UnavailablePlatformSigningProfileProvider>();
         services.TryAddSingleton<PlatformHmacService>();
+        services.TryAddSingleton<ReleaseManifestHmacVerifier>();
         services.TryAddSingleton<TrustedEnvelopeAuthenticator>();
         services.TryAddScoped<IdentityHistoryCleanup>(provider => new(
             provider.GetRequiredService<TimeProvider>(), provider.GetService<IIdentityHistoryCustody>()));

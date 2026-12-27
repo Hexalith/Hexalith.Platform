@@ -12,4 +12,6 @@ public enum PlatformHmacPurpose
     SecurityObservation,
     /// <summary>Authenticates exact private owner-operation credentials.</summary>
     PrivateOwnerOperation,
+    /// <summary>Verifies release manifests only in the reserved system scope.</summary>
+    ReleaseManifest,
 }

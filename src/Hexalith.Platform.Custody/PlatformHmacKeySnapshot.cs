@@ -34,6 +34,10 @@ public sealed class PlatformHmacKeySnapshot : IDisposable
     /// <summary>Gets whether this owned capability has been cleared.</summary>
     public bool IsDisposed => _disposed;
 
+    // Equal HMACs alone cannot detect a change to an equivalent zero-padded key.
+    internal bool HasSameMaterial(PlatformHmacKeySnapshot other)
+        => !_disposed && !other._disposed && CryptographicOperations.FixedTimeEquals(_key, other._key);
+
     /// <summary>Computes a tag for the specified operation and lifecycle decision instant.</summary>
     internal byte[] ComputeTag(ReadOnlySpan<byte> canonicalBytes, DateTimeOffset evaluatedAt,
         bool issue, TimeSpan? overlap = null)
