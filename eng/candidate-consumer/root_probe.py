@@ -43,7 +43,8 @@ def resolve(work, root, plan, *, fixture=False):
 
     composition = plan["ownerDirect"]["Platform"]
     git(root, "clone", "-qn", "--shared", str(ROOT), str(platform))
-    git(platform, "sparse-checkout", "set", "eng", ".config", "src", "module")
+    if not fixture:
+        git(platform, "sparse-checkout", "set", "eng", ".config", "src", "module", "DaprComponents", "infrastructure")
     git(platform, "checkout", "-q", "--detach", composition)
     release = "v2.33.0"
     if fixture:
@@ -61,8 +62,13 @@ def resolve(work, root, plan, *, fixture=False):
         supplement = "eng/candidate-consumer/support.lock.json"
         (platform / supplement).parent.mkdir(exist_ok=True)
         shutil.copy(ROOT / supplement, platform / supplement)
-        git(platform, "add", supplement)
-        git(platform, "commit", "-qm", "Synthetic support lock fixture")
+        model = Path("src/Hexalith.Platform.Composition")
+        for path in ("PlatformAppModel", "PlatformCandidateProof", "PlatformLocalProfile", "PlatformLocalRealm",
+                     "PlatformMemoriesTestProvisioning", "PlatformNativeTestPreparation", "PlatformPackageCatalogQualification",
+                     "PlatformRealmOperatorCredentials", "PlatformRoutingCatalogBootstrap", "PlatformRunnerOperatorCredentials"):
+            shutil.copy(ROOT / model / (path + ".cs"), platform / model)
+        git(platform, "add", supplement, str(model))
+        git(platform, "commit", "-qm", "Synthetic private composition and support lock fixture")
         composition = git(platform, "rev-parse", "HEAD")
         release = "v2.33.0-fixture.314"
         git(platform, "tag", release)
@@ -104,4 +110,6 @@ def resolve(work, root, plan, *, fixture=False):
     print("Disposable package root aligned to", release, "Rejected a changed Platform identity.", flush=True)
     git(root, "restore", "--staged", "--", "references/Hexalith.Platform")
     require(not git(root, "status", "--porcelain", "--ignored=matching"), "dirty fixture")
+    if fixture:
+        print("Fixture identities", candidate, composition, links["Hexalith.McpCli"], flush=True)
     return candidate

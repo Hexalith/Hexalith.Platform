@@ -27,6 +27,20 @@ public sealed class MemoriesCandidateTests
         foreach (string value in new[] { tenant, "memories-memory-units", "memories-cases", "memories-tenants", "command-submit", "command-status", "stream-read" })
             bindings.ShouldContain(value);
         prepared.Import.Contains(prepared.Secret("memories"), StringComparison.Ordinal).ShouldBeFalse();
+        const string run = "12345678901234567890123456789012";
+        var domains = new Dictionary<string, string[]> { ["tenants"] = ["tenants"] };
+        var scoped = PlatformLocalRealm.PrepareDevelopment(declarations, 19090, tenant, domains, memoriesCandidate: true);
+        const string gateway = "HEXALITH_LOCAL_REALM_BINDINGS_EVENTSTORE";
+        scoped.WorkloadBindingEnvironment(DateTimeOffset.UtcNow)[gateway].ShouldNotContain("eventstore-memories-preparation");
+        string encoded = scoped.WorkloadBindingEnvironment(DateTimeOffset.UtcNow, run)[gateway];
+        using var grants = JsonDocument.Parse(JsonSerializer.Deserialize<string>("\"" + encoded + "\"")!);
+        var grant = grants.RootElement.EnumerateArray().Single(item => item.GetProperty("grantId").GetString() == "eventstore-memories-preparation");
+        grant.GetProperty("allowUnbound").GetBoolean().ShouldBeFalse();
+        grant.GetProperty("audience").GetString().ShouldBe("tenants");
+        var claims = grant.GetProperty("bindings");
+        claims.GetProperty("eventstore:bound-actor").EnumerateArray().Single().GetString().ShouldBe("g4-operator-" + run);
+        claims.GetProperty("eventstore:bound-tenant").EnumerateArray().Single().GetString().ShouldBe("system");
+        Should.Throw<InvalidDataException>(() => scoped.WorkloadBindingEnvironment(DateTimeOffset.UtcNow, new string('b', 32)));
     }
 
     [Fact]

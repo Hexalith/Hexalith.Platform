@@ -107,3 +107,70 @@ These are handoff tests for the owning repositories. They remain open until exer
 | Memories caller, Builds and Platform, 3.18 | Only after authorization, qualify a fresh protected decision with verified approval, independent retention and exact cleanup. | Recheck current pending target and issuer-ordered latest attempt. Require no reuse, successful workflow, inspected raw inputs, reconciled first outcome and zero leftovers. Leave Story 3.9 blocked pending its own reconciliation. |
 
 The [candidate policy](../../docs/contracts/candidate-and-attachment-policy-v1.md) and [environment contract](../../docs/contracts/test-environment-v1.md) apply unchanged. Run isolated tests first, then blocking real-service package integration on disposable Linux GitHub-hosted CI, pull-only and without staging or production credentials. Use a fresh owner. CI attachments stay within that exact job and require normal admission, immutable 1–14,400 whole-second holds (omission gives 1,800), separate clocks, withdrawal and access termination before cleanup. Preserve first outcomes, local failure retention and retryable CI cleanup on all paths. Retain classified redacted observations only. Every new decision requires its own run and explicit empty reuse lineage. Local, source, baseline, missing, cancelled, withdrawn, failed or reused evidence cannot qualify.
+
+## Story 3.14 diagnostic runs
+
+Keep the historical replay at its recorded inputs. The following commands also need
+the sibling `builds`, `memories` and `mcpcli` worktrees with the implementation,
+Docker on Linux amd64, the archived inputs and a local cache containing the 14 locked
+Hexalith releases. The signed path can restore public dependencies from NuGet.
+Run from Platform with no GitHub credentials or deployment secrets.
+
+```sh
+run-with-temp python3 -B eng/candidate-consumer/probe.py --implementation
+run-with-temp python3 -B eng/candidate-consumer/signed_probe.py
+run-with-temp env HEXALITH_DAPR_HOME="$HOME/.hexalith/dapr/cli-1.19.1-runtime-1.19.3" python3 -B eng/candidate-consumer/signed_probe.py --services
+```
+
+* The first command builds the 11 Release entries and checks the six private
+  archives. It compares test, generic discovery, reader and registration loads,
+  then checks that discovery without Contracts fails the comparison. Two failed
+  native results are expected here because the runner handoff is absent. The
+  separate baseline restores and two concurrent Redis Stack searches check
+  cache separation and data isolation at component level.
+* The second command uses the Builds test project's signed gate fixture. It
+  checks the active declaration, preparation, AppHost replay, mutations, all
+  25 inventory entries and observed McpCli loads. It uses synthetic Git objects
+  only under the wrapper and a local build of the changed runner on the 6.25.0
+  source. Preserve the existing published tool and owner locks.
+* The third command invokes the real command application through the test
+  fixture, including the 600-second startup limit. It needs the local Dapr
+  pair, Aspire, the released image registry and isolated service capacity.
+  Count a success only after inspection of both native executions, the
+  complete load matrix and cleanup. A concurrent released consumer restores
+  into its own cache and checks both archive identities. Its separate Redis
+  instance and the run-labelled Redis must each read their own temporary
+  marker and miss the other. The owner Aspire test separately checks HTTP
+  search isolation between active tenants.
+
+The dedicated runner forms the AD-23 tenant from `a` plus the first 19
+lowercase hex digits of the run ID. It uses the run's private store namespace
+and run ID for ingestion writer exclusion and generation. No tenant is
+shared. The Development operator grant binds only the run subject to Tenants
+processing for the management domains under the system tenant.
+
+Dapr emits collectible actor code inside the measured service namespace.
+The hook recognizes the SDK builder and the service's own actor interface
+during emission. No generated dispatcher or proxy can satisfy an inventory
+entry. Unknown DLLs and mismatched consumers still cause refusal.
+
+For Story 3.15 use the [exact suite invocation](#exact-suite) and the ordered
+[consumer matrix](inventory.v1.json). Exercise the [refusal cases](#implementation-dependencies-and-refusal-tests)
+with a fresh decision and private workspace each time. The fixture's synthetic
+authority, commits and temporary tag are test inputs only. Never transfer its
+signed requests or credentials to a workflow. Regenerate the supplementary
+Commons pin with `run-with-temp python3 -B eng/candidate-consumer/lock_support.py`
+only against the selected catalog and the signed published archive.
+
+**Measured matrix amendment for the signed path.** In addition to every cell
+in the historical v1 design, require these additional `composed-host` loads
+observed during real gateway activation and tenant provisioning.
+
+| Released member | Additional consumers |
+| --- | --- |
+| `Hexalith.McpCli.Abstractions` 6.0.4 | `Hexalith.Builds.Module.EventStoreHost` and `Hexalith.Builds.Module.AppHost` |
+| `Hexalith.Commons.UniqueIds` 3.0.10 | `Hexalith.Memories.Server` and `Hexalith.Memories.DomainService` |
+
+Builds checks the additional pairs during enrollment. Preserve all 25
+artifact IDs, the member hashes and the original release lock. Include each
+extra pair in the issuer's independent checks.

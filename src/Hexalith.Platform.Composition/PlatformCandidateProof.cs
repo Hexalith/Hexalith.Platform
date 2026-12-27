@@ -27,7 +27,7 @@ internal sealed class PlatformCandidateProof
             SelectedTest: { ModuleId: "memories", Name: "platform-candidate", Mode: "package", Executor: "mtp",
                 Entry: "tests/Hexalith.Memories.Platform.CandidateTests/Hexalith.Memories.Platform.CandidateTests.csproj",
                 ExecutionTimeoutSeconds: 300, StopTimeoutSeconds: 90 } }
-        && plan.RunId.Length >= 20 && plan.TenantNamespace == plan.RunId[..20] && plan.TenantNamespace.All(char.IsAsciiHexDigitLower);
+        && plan.RunId.Length == 32 && plan.RunId.All(char.IsAsciiHexDigitLower) && plan.TenantNamespace == "a" + plan.RunId[..19];
 
     internal bool Memories => IsMemories(_plan);
 

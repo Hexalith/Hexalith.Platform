@@ -1,0 +1,1996 @@
+{
+  "scope": "local diagnostics only",
+  "qualificationCredit": false,
+  "inventorySha256": "140daa68d08ca4727e7f7809649e8cf1a13a6edb2426938a8a71732cf8a49993",
+  "profile": {
+    "name": "platform-candidate",
+    "executor": "mtp",
+    "entry": "tests/Hexalith.Memories.Platform.CandidateTests/Hexalith.Memories.Platform.CandidateTests.csproj",
+    "reportFormat": "trx",
+    "executionTimeoutSeconds": 300,
+    "stopTimeoutSeconds": 90,
+    "mode": "package"
+  },
+  "requiredNativeIds": [
+    "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem",
+    "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch"
+  ],
+  "offlineRefusal": "no descriptor, two native failures",
+  "offlineLoadsSha256": {
+    "refusedSuite": {
+      "Hexalith.Memories.Platform.CandidateTests": "2e1eb3ad3bcd141faec9d48b9cd77492a55f92d861436437792c26f748b0998c"
+    },
+    "client": {
+      "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+      "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+      "Hexalith.McpCli": "d5a9939997da05eef19edf167106cf8f43b7b81aba6711db0ee7d69451d4a9ab",
+      "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+      "Hexalith.McpCli.Core": "310a89f7a666da9c46a7b5f8926f9261d01e34099f07ef7a2841c54498c0265c",
+      "Hexalith.McpCli.Mcp": "015c246f97df0560b473cef18323412333e176f3319e81e53067383284ef6341",
+      "Hexalith.Memories.AccessTelemetry.Contracts": "495bed9e4c990bc6df69a6805e5ee44bad0521c13bbd87facb13024a3fefcdb7",
+      "Hexalith.Memories.Contracts": "dbc78a7a94b4ad862998029862f3fec4033acba59bf69aeb2f5ee62ad080a567",
+      "Hexalith.Parties.Contracts": "d3b240bcbc8e8f6d50580bbb1fdb7fed7d3965e3fa8ec0d8ffa4b107d77c44b8",
+      "Hexalith.Projects.Contracts": "171dce40e34a3054b9b4b44bc6e418fc2cb1f2875615cc78506d7d63b8bdf93a",
+      "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3"
+    },
+    "reader": {
+      "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+      "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+      "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+      "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+      "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+      "Hexalith.Memories.Contracts": "dbc78a7a94b4ad862998029862f3fec4033acba59bf69aeb2f5ee62ad080a567",
+      "Hexalith.Memories.EventStore": "a6315b3a16a6b57a5a5aa82e28c3ac91342252b508dd970b8c14a4df8fc81813",
+      "Hexalith.Memories.EventStoreExtensions": "476df37d2e152f624163a5bccf065951d4d6cc7bb9234f0f18f016a403fc2d63",
+      "Hexalith.Platform.CatalogBuilder": "27b788b533ee0e0731c39675922c7d7f852d40b1ae99209aa9c24d995a8ba63e",
+      "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+      "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae"
+    },
+    "gatewayRegistrationProbe": {
+      "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+      "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+      "Hexalith.EventStore.Server": "de5e5c0cf0dca0d8551eeef69ceb3d46c2c3e21b40ac206d7e08feed43084b05",
+      "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+      "Hexalith.Memories.Contracts": "dbc78a7a94b4ad862998029862f3fec4033acba59bf69aeb2f5ee62ad080a567",
+      "Hexalith.Memories.EventStore": "a6315b3a16a6b57a5a5aa82e28c3ac91342252b508dd970b8c14a4df8fc81813",
+      "Hexalith.Memories.EventStoreExtensions": "476df37d2e152f624163a5bccf065951d4d6cc7bb9234f0f18f016a403fc2d63",
+      "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+      "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae"
+    }
+  },
+  "offlineFixtureHead": "e2d1b22e88063fe9b5e6ff50f8be4e08bafa5436",
+  "releaseDllSha256": {
+    "Hexalith.Memories.AccessTelemetry": "1b36816f4321f2823bbd59e72c4d7ca5c9fc5f5027896d22fb97acbb1480a9b0",
+    "Hexalith.Memories.AccessTelemetry.Clock": "c275197bd695a5a3dd2563ed0ac6911e920fee463b6b0f7fb935cb251a7b2df1",
+    "Hexalith.Memories.AccessTelemetry.Contracts": "495bed9e4c990bc6df69a6805e5ee44bad0521c13bbd87facb13024a3fefcdb7",
+    "Hexalith.Memories.Contracts": "dbc78a7a94b4ad862998029862f3fec4033acba59bf69aeb2f5ee62ad080a567",
+    "Hexalith.Memories.DomainService": "174cc91bdaaf800a37b4d422e899a7d7b431fbbda65d5276ed0a9c05cf5d3878",
+    "Hexalith.Memories.EventStore": "a6315b3a16a6b57a5a5aa82e28c3ac91342252b508dd970b8c14a4df8fc81813",
+    "Hexalith.Memories.EventStoreExtensions": "476df37d2e152f624163a5bccf065951d4d6cc7bb9234f0f18f016a403fc2d63",
+    "Hexalith.Memories.Platform.CandidateTests": "2e1eb3ad3bcd141faec9d48b9cd77492a55f92d861436437792c26f748b0998c",
+    "Hexalith.Memories.Server": "46fc97cbf551f525f79fdaae8b12f50f060e3a98140360cefe1062de96aac713",
+    "Hexalith.Memories.ServiceDefaults": "9a2b2faaf8a6e278141b313c3cd93fcf6c7189ee9b0edd2c0cbc76dc5112c539",
+    "Hexalith.Memories.Telemetry": "468a58511d3a6b4438971ef4f4d27ffc6024a724af2a838cbb9d82fd44988f81"
+  },
+  "privateNupkgSha512Base64": {
+    "Hexalith.Memories.AccessTelemetry.Contracts": "xaDEQxuDRWcDT/JSAK+NKkuVKQ3VlEbkAmuArvI2iSmmQHi5F8gLLBP+6Hm3cEszwFjvJpp3cOi/i86xkwk0JA==",
+    "Hexalith.Memories.Contracts": "4M1Vr98sqFVAzafQ3cFR+yMxpLbSQDYeR8W9RRuyeQL1CIoKdHjK8KfddSMLamCULsHbZjOW04/uJVL3LuP5fw==",
+    "Hexalith.Memories.EventStore": "vfEf0ixzDNBLSVk44ryGZ3j0PHG9L+U7V6i1nclE4lerq2MgWsz6lftQyfX7dbqGGQAfcFH3M1wfsgrJ1ZqtMA==",
+    "Hexalith.Memories.EventStoreExtensions": "ULce7NKQ0pG0iEAoPtRx4INKKAJump0uHrZ1c1BEwQRSud07hGUw9pZzFrHSsgM4U7LSfSif+icgyHVmdwujIg==",
+    "Hexalith.Memories.ServiceDefaults": "/vV1KVk/7TpneyIAdBjO9bhFttSyurJCQvLAu5l2rtu8XBdnklCXcdBWb8/sSC3SXPE19AYknxGB77eu9Qkt8w==",
+    "Hexalith.Memories.Telemetry": "VS83y+AplmlPmoWIcP/Kwpue8Uysc1pjwlfA+Ocx/hmnT7f3YINaV8iQtRSjInoBkeqKSIFiplTUo5/SXKrgbA=="
+  },
+  "tagChecks": [
+    {
+      "image": "registry.hexalith.com/tenants:8.2.6",
+      "index": "sha256:892231f05c24da6faeee8e69d5e12fb4165dd0a8c76cc7d2c35f41c64463e7f3",
+      "linuxAmd64": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b",
+      "config": "sha256:fc8c5f20fde4fa9bc06130e60ec2390b619eb390430aca0b0e9db1a4f04b539d",
+      "containerLoadVerified": true
+    },
+    {
+      "image": "registry.hexalith.com/tenants-api:8.2.6",
+      "index": "sha256:27948c52c23679b36494e646ab27d3644def64bb9b6bb4a9a2038f7f74afdce2",
+      "linuxAmd64": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14",
+      "config": "sha256:69d4ef93f1b56fdf459d9e324af5ac68d1c718472d980fe2a4a2d1f54996681a",
+      "containerLoadVerified": true
+    }
+  ],
+  "signedFixtures": {
+    "signed14": {
+      "memories": "c28d8fbc83a8e4f79179cef8970dff5361bd34c0",
+      "platform": "4b901c27eed9b4f10b0f049ec98c017268a0017e",
+      "mcpcli": "fd4ad71af98167034347e411f56312aea7bcd113",
+      "services": false,
+      "passed": true,
+      "intermediate": true
+    },
+    "signed16": {
+      "memories": "663d7fc3fb8312f955f1f53cdbddc869d22bfbee",
+      "platform": "72b1da882940f4c95d13f83317f208a902c0eca7",
+      "mcpcli": "a90525a5c80c8d3bed29e447205d43d31b8d28fb",
+      "services": false,
+      "passed": true,
+      "intermediate": true
+    },
+    "signed20": {
+      "memories": "6c85b93a1162c1aa00d44be28bd9810cc1ffb9d4",
+      "platform": "31858f2b7f6996791fa75d782a564cf835e6a3ca",
+      "mcpcli": "7c08299daa125a9c6bcfe000f7d677101345129a",
+      "services": false,
+      "passed": true,
+      "intermediate": true
+    },
+    "signed28": {
+      "memories": "933c4da109d72f36873e9e11d626c14d7b74e0aa",
+      "platform": "b7e00e5975787cd4cda7e297aedd0834934de927",
+      "mcpcli": "34469c2116af01e5297f302ead7f90e3a08d6fd9",
+      "services": false,
+      "passed": true,
+      "intermediate": true
+    },
+    "signed32": {
+      "memories": "55d5d07a4e0b6f570d7b3738f3dcfece975fe45a",
+      "platform": "d34bf90d998558061acc61de5d0c8b11bfb9afd3",
+      "mcpcli": "6a0e7ab01bade1050e21dca55c66198287a575e4",
+      "services": false,
+      "passed": true
+    },
+    "services12": {
+      "memories": "3e6ba4816c6fe5b6088976af0fd4a0785ab2c5bd",
+      "platform": "41b6d487e1532f4f9dcbbf04805eddde18d2e7bc",
+      "mcpcli": "d789addeb7b18f5b74014680f5a5dc9f2bad8dfd",
+      "services": true,
+      "passed": false,
+      "outcome": "HXR027",
+      "cleanupVerified": true,
+      "intermediate": true
+    },
+    "services14": {
+      "memories": "973f9fe1de56a25c45630e7a57a2039d8310f78f",
+      "platform": "b0369730d62bc8cbc400429e7f3d526b9a4156fc",
+      "mcpcli": "a0e6a3fc45664c1690a92fd3aa085b84c56e82d6",
+      "services": true,
+      "passed": false,
+      "outcome": "HXR027",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "b24b4c2b65d34399a5d63eab6b6e4f85",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "b24b4c2b65d34399a5d63eab6b6e4f85",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "intermediate": true
+    },
+    "services16": {
+      "memories": "73a69be360c2d78f2d7786833eeed3d0d72844d2",
+      "platform": "d401a04908a470dbf8c120778dcc39837d9cfc01",
+      "mcpcli": "d3696b485c8592912acdd1952b2fe82ba0c34ac9",
+      "services": true,
+      "passed": false,
+      "outcome": "HXR027",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "21242ea428e84a148a225a258d3abf3e",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "21242ea428e84a148a225a258d3abf3e",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "sampleCoverage": {
+        "server": {
+          "matched": 10,
+          "missingOrDifferent": [
+            "Hexalith.Commons.UniqueIds"
+          ]
+        },
+        "domain": {
+          "matched": 8,
+          "missingOrDifferent": [
+            "Hexalith.Commons.UniqueIds"
+          ]
+        },
+        "clock": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.Memories.AccessTelemetry.Clock",
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.ServiceDefaults",
+            "Hexalith.Memories.Telemetry"
+          ]
+        },
+        "telemetry": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.Memories.AccessTelemetry",
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.ServiceDefaults",
+            "Hexalith.Memories.Telemetry"
+          ]
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.EventStore.Client",
+            "Hexalith.EventStore.Contracts",
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Parties.Contracts",
+            "Hexalith.Projects.Contracts",
+            "Hexalith.Tenants.Contracts"
+          ]
+        },
+        "suite": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.Platform.CandidateTests"
+          ]
+        },
+        "model": {
+          "matched": 8,
+          "missingOrDifferent": [
+            "Hexalith.Commons.UniqueIds",
+            "Hexalith.McpCli.Abstractions"
+          ]
+        }
+      },
+      "intermediate": true
+    },
+    "services17": {
+      "memories": "95b3041110e5452e1d70e57d727993984f3fabc8",
+      "platform": "dc045a09a90a6c72c0ef32a7ba2d33bb1daf3c74",
+      "mcpcli": "c1905df9eba0687d1e5a7ab28798cbade759b78b",
+      "services": true,
+      "passed": false,
+      "outcome": "HXR027",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "4be996aa724a42b984b93925a38e5fff",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "4be996aa724a42b984b93925a38e5fff",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "sampleCoverage": {
+        "server": {
+          "matched": 10,
+          "missingOrDifferent": [
+            "Hexalith.Commons.UniqueIds"
+          ]
+        },
+        "domain": {
+          "matched": 8,
+          "missingOrDifferent": [
+            "Hexalith.Commons.UniqueIds"
+          ]
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.EventStore.Client",
+            "Hexalith.EventStore.Contracts",
+            "Hexalith.EventStore.DomainService",
+            "Hexalith.EventStore.ServiceDefaults",
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        },
+        "client": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.EventStore.Client",
+            "Hexalith.EventStore.Contracts",
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Parties.Contracts",
+            "Hexalith.Projects.Contracts",
+            "Hexalith.Tenants.Contracts"
+          ]
+        },
+        "suite": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.Platform.CandidateTests"
+          ]
+        },
+        "model": {
+          "matched": 9,
+          "missingOrDifferent": [
+            "Hexalith.McpCli.Abstractions"
+          ]
+        }
+      },
+      "intermediate": true
+    },
+    "services19": {
+      "memories": "36d8a52b00432d3a11fb8b748a277ff434907425",
+      "platform": "07236a7ce3d70b6d99b77c9c58041fd452e0e8f1",
+      "mcpcli": "b7281bbb0160ce763d6106dfc73f9c88f6e2f3dc",
+      "services": true,
+      "passed": false,
+      "outcome": "HXP301",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "1b80a1146c004b1ea6e5b60646d01556",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "1b80a1146c004b1ea6e5b60646d01556",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "sampleCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.EventStore.Client",
+            "Hexalith.EventStore.Contracts",
+            "Hexalith.EventStore.DomainService",
+            "Hexalith.EventStore.ServiceDefaults",
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        },
+        "client": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.EventStore.Client",
+            "Hexalith.EventStore.Contracts",
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Parties.Contracts",
+            "Hexalith.Projects.Contracts",
+            "Hexalith.Tenants.Contracts"
+          ]
+        },
+        "suite": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.Platform.CandidateTests"
+          ]
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "intermediate": true
+    },
+    "services20": {
+      "memories": "971a1e1ca388672a3b58d21724db87cc9449580b",
+      "platform": "23f7b069e07a79f742c12566cab4e1c7e0458e29",
+      "mcpcli": "3f142ddef46469a7d998d43c6501acf6fa2b4651",
+      "services": true,
+      "passed": false,
+      "outcome": "HXP301",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants": {
+          "runLabel": "0e480706551949e997e33d58e060c819",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        },
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "0e480706551949e997e33d58e060c819",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 6,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.Server",
+            "Hexalith.Memories.ServiceDefaults",
+            "Hexalith.Memories.Telemetry"
+          ]
+        },
+        "domain": {
+          "matched": 5,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.DomainService",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions"
+          ]
+        },
+        "clock": {
+          "matched": 2,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.ServiceDefaults",
+            "Hexalith.Memories.Telemetry"
+          ]
+        },
+        "telemetry": {
+          "matched": 2,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.ServiceDefaults",
+            "Hexalith.Memories.Telemetry"
+          ]
+        },
+        "gateway": {
+          "matched": 9,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        },
+        "reader": {
+          "matched": 5,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        },
+        "client": {
+          "matched": 4,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Parties.Contracts",
+            "Hexalith.Projects.Contracts",
+            "Hexalith.Tenants.Contracts"
+          ]
+        },
+        "suite": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.Platform.CandidateTests"
+          ]
+        },
+        "model": {
+          "matched": 7,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        }
+      },
+      "concurrentBaseline": {
+        "runId": "0e480706551949e997e33d58e060c819",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "uD0ngaUB8SrFMj7jMQZQGZSuu2YPLVq2KEYIudaKdAp99I6LA9E6qU4B8abg23lsN8zXHsOZ4DnpkkMZDZjSkA==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "intermediate": true
+    },
+    "services21": {
+      "memories": "7b1ef57784d9ffef91f91702385cd391f55cb4da",
+      "platform": "83e5eadc91d2b894fdcd96c0548f7a66df9d55c5",
+      "mcpcli": "4c35c0253f8d9fbbed515283001e3eae36a8f0da",
+      "services": true,
+      "passed": false,
+      "outcome": "HXP301",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants": {
+          "runLabel": "69a393de3d6a4eb2bcff5d16387023dc",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        },
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "69a393de3d6a4eb2bcff5d16387023dc",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 6,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.Server",
+            "Hexalith.Memories.ServiceDefaults",
+            "Hexalith.Memories.Telemetry"
+          ]
+        },
+        "domain": {
+          "matched": 5,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.DomainService",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions"
+          ]
+        },
+        "clock": {
+          "matched": 2,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.ServiceDefaults",
+            "Hexalith.Memories.Telemetry"
+          ]
+        },
+        "telemetry": {
+          "matched": 2,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.ServiceDefaults",
+            "Hexalith.Memories.Telemetry"
+          ]
+        },
+        "gateway": {
+          "matched": 9,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        },
+        "reader": {
+          "matched": 5,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        },
+        "client": {
+          "matched": 4,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Parties.Contracts",
+            "Hexalith.Projects.Contracts",
+            "Hexalith.Tenants.Contracts"
+          ]
+        },
+        "suite": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.Platform.CandidateTests"
+          ]
+        },
+        "model": {
+          "matched": 7,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        }
+      },
+      "intermediate": true
+    },
+    "services22": {
+      "memories": "bd0fd0bb771a97deab36741eb71adb3f753c6afb",
+      "platform": "2b0092b4f43d1538738b99b6a97d3e7a17c181a6",
+      "mcpcli": "304b2716876e6cc59e56aebbc98bf701dd5f3002",
+      "services": true,
+      "passed": false,
+      "outcome": "HXT007",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants": {
+          "runLabel": "9df86e5b72fb4bc5bb8f533f91fdb3dc",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        },
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "9df86e5b72fb4bc5bb8f533f91fdb3dc",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 8,
+          "missingOrDifferent": []
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "concurrentBaseline": {
+        "runId": "9df86e5b72fb4bc5bb8f533f91fdb3dc",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "GUUBn8LQd/tEXwEcudsoUOvWQ2+IpxEM0m3IUsFYRH54KUsYRYh3Lp3Abda+xiVDU7eLNV4/r++JC5f4fQXDnQ==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Failed"
+      },
+      "intermediate": true
+    },
+    "services23": {
+      "memories": "a2b524c6c0313762a5f6ac73ce14c598238f579e",
+      "platform": "8d00f5dc4148eaa8beb436aa54192f3af6106bc3",
+      "mcpcli": "70b17ff67ca639141280e473ae41f96ed30d8204",
+      "services": true,
+      "passed": false,
+      "outcome": "HXT007",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "f7cb08c2e48146a5840465541c532c6b",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "f7cb08c2e48146a5840465541c532c6b",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "instrumentation": "Diagnostic local runner with external process sampling only.",
+      "mismatchesWithAvailableReferences": [],
+      "sampleCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 4,
+          "missingOrDifferent": [
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions",
+            "Hexalith.Tenants.Contracts",
+            "Hexalith.Tenants.Server"
+          ]
+        },
+        "client": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.EventStore.Client",
+            "Hexalith.EventStore.Contracts",
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Parties.Contracts",
+            "Hexalith.Projects.Contracts",
+            "Hexalith.Tenants.Contracts"
+          ]
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "concurrentBaseline": {
+        "runId": "f7cb08c2e48146a5840465541c532c6b",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "SVECHVAmTtfPxiXO+Z84XUKIQbxpIN9kK16+b0beIcNTYIIx1389SoZyrfIVgBkHoCwWHmFxEYRzj85ph/q6MA==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Failed"
+      },
+      "intermediate": true
+    },
+    "services24": {
+      "memories": "915d0cf640b282a568f4232fcd856ad5858ffd06",
+      "platform": "44d01719ad21872c938670d5c2e57edeb0a0049f",
+      "mcpcli": "adfb733b66637f100cd75b184563a35e5764ab0c",
+      "services": true,
+      "passed": false,
+      "outcome": "HXT007",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants": {
+          "runLabel": "8cecd2ea76e741139eca79c5a7a699ee",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        },
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "8cecd2ea76e741139eca79c5a7a699ee",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 8,
+          "missingOrDifferent": []
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "concurrentBaseline": {
+        "runId": "8cecd2ea76e741139eca79c5a7a699ee",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "Bct0Uy0okHjUeTLfVHb8WG7+0CnUXXOc41Wg3cveNzxv6dRzMYcYCeav1YMWJ5sPFn8ZttUpSW+H4p2Gkec6Eg==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Failed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed"
+      },
+      "intermediate": true
+    },
+    "services25": {
+      "memories": "c74c7c3ee66c7f6c14a5d8a54c614a779b6ecda3",
+      "platform": "e462eb4537d60db4f4805e919c51f76d6679958e",
+      "mcpcli": "388b4cfc86ca6f4d646d0b337a2c3a0be70f20e7",
+      "services": true,
+      "passed": false,
+      "outcome": "HXT007",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "9a867558077b42cc8672cd12a3160780",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "9a867558077b42cc8672cd12a3160780",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 8,
+          "missingOrDifferent": []
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "concurrentBaseline": {
+        "runId": "9a867558077b42cc8672cd12a3160780",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "a9ceJUnway7VrcodYh7KxTNZ0Tw44aEGnLINh4ivpDcV1ayQSiBlKtGQ3/F3SLP20xmD6nFN2ReMyoxC9sGwpA==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Failed"
+      },
+      "intermediate": true
+    },
+    "services26": {
+      "memories": "4ed44d43afce2a81b265eb84954966883e94525f",
+      "platform": "0af83dd4937baa2c86ce1730fbd71537e653958e",
+      "mcpcli": "63c4f8f85afe5ee84b2674a83a2d3d206c10bb2a",
+      "services": true,
+      "passed": false,
+      "outcome": "HXT007",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants": {
+          "runLabel": "723640a6ce2042ab8931abba1708f48c",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        },
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "723640a6ce2042ab8931abba1708f48c",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        }
+      },
+      "instrumentation": "Diagnostic local runner with external process sampling only.",
+      "mismatchesWithAvailableReferences": [],
+      "sampleCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.EventStore.Client",
+            "Hexalith.EventStore.Contracts",
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Parties.Contracts",
+            "Hexalith.Projects.Contracts",
+            "Hexalith.Tenants.Contracts"
+          ]
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "concurrentBaseline": {
+        "runId": "723640a6ce2042ab8931abba1708f48c",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "p8IH6NckiNXvniQGbdXh9RGVmhfox58u3QVT6AS/yB9n3PWEhX3lEOjV1w1x777yghDmhpPjbzNvS/pLdMQ5zg==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Failed"
+      },
+      "intermediate": true
+    },
+    "services27": {
+      "memories": "1f955332210ae2d4fe583e3b5d6a6f633e21b8aa",
+      "platform": "5f346f7a60135245c23a1fbcd949f9ff46abad97",
+      "mcpcli": "9eef46edf9860ddd4aa2c3ac66c382c15838cb04",
+      "services": true,
+      "passed": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "a4bae93381bf43969fc70a65893e3c54",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "a4bae93381bf43969fc70a65893e3c54",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "instrumentation": "Temporary stack frame classification in local AppHost. Sampled Linux process maps can miss short-lived processes.",
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 8,
+          "missingOrDifferent": []
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "artifactEvidenceIdentity": "sha256:0de4ceb7ce7c55c81a8fb63be8fdd3a18d2221a869077508b37ab68155efa933",
+      "requiredLoadsVerified": 75,
+      "cleanupVerified": true,
+      "concurrentBaseline": {
+        "runId": "a4bae93381bf43969fc70a65893e3c54",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "ocbrXTxMImxnt3GD1HF4bkWpltFjqNweke8vOfEs11+qERmSpVPYL4HkoLKooT12RNKYvzS/KvNzmgBBNesjTg==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed"
+      },
+      "excludedReason": "Diagnostic fixture omitted the new model registration and the semantic index reported a schema mismatch despite a passing syntactic TRX.",
+      "intermediate": true
+    },
+    "services28": {
+      "memories": "fcd1047dd5ad7d6690176de5ba721648d9278ccc",
+      "platform": "02229ae0845496d7dae4efe716568b2bcc4dd33b",
+      "mcpcli": "3bf9e51c1bd9a3fa0d5302b0a719df1fae656d82",
+      "services": true,
+      "passed": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "84bcd29dbcce45a184251cf544e5e463",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "84bcd29dbcce45a184251cf544e5e463",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "instrumentation": "Diagnostic local runner with external process sampling only.",
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 8,
+          "missingOrDifferent": []
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "artifactEvidenceIdentity": "sha256:6d14effb062b09354d4af1cc531df71cc92a403be7e36da28990c80131af8929",
+      "requiredLoadsVerified": 75,
+      "cleanupVerified": true,
+      "concurrentBaseline": {
+        "runId": "84bcd29dbcce45a184251cf544e5e463",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "20a2F13HY2WCimb36M9aF8ZL43v4ZAXrJHxiZvMLwRAc8eLE2+XnTdmoOkIxRY4eAE/oQSO7DuiPAce8lFg7LA==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed"
+      },
+      "executionTimeSeconds": 209.275,
+      "intermediate": true
+    },
+    "services29": {
+      "memories": "e2c278bf6f0239209eafa34255d647ce392accd7",
+      "platform": "da0b4c30948e35af8438ababf97af0409a5f6400",
+      "mcpcli": "3c407d8e82bd110aa9db72ccc6de96e5f40591b2",
+      "services": true,
+      "passed": false,
+      "outcome": "HXR027",
+      "cleanupVerified": true,
+      "containers": {
+        "registry.hexalith.com/tenants": {
+          "runLabel": "5150b0224f3f43f383731cfc6d2d3a10",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        },
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "5150b0224f3f43f383731cfc6d2d3a10",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        }
+      },
+      "instrumentation": "Diagnostic local runner with external process sampling only.",
+      "mismatchesWithAvailableReferences": [],
+      "sampleCoverage": {
+        "server": {
+          "matched": 10,
+          "missingOrDifferent": [
+            "Hexalith.Commons.UniqueIds"
+          ]
+        },
+        "domain": {
+          "matched": 8,
+          "missingOrDifferent": [
+            "Hexalith.Commons.UniqueIds"
+          ]
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 7,
+          "missingOrDifferent": [
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.EventStore",
+            "Hexalith.Memories.EventStoreExtensions"
+          ]
+        },
+        "client": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.EventStore.Client",
+            "Hexalith.EventStore.Contracts",
+            "Hexalith.McpCli.Abstractions",
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Parties.Contracts",
+            "Hexalith.Projects.Contracts",
+            "Hexalith.Tenants.Contracts"
+          ]
+        },
+        "suite": {
+          "matched": 0,
+          "missingOrDifferent": [
+            "Hexalith.Memories.AccessTelemetry.Contracts",
+            "Hexalith.Memories.Contracts",
+            "Hexalith.Memories.Platform.CandidateTests"
+          ]
+        },
+        "model": {
+          "matched": 9,
+          "missingOrDifferent": [
+            "Hexalith.McpCli.Abstractions"
+          ]
+        }
+      },
+      "concurrentBaseline": {
+        "runId": "5150b0224f3f43f383731cfc6d2d3a10",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "NkvEYMO49IBE2gHPTnkRf/Gq7YkucCpT9Dlr3oaKQpzrvdZU0aQRsA57tGXxWcO5wE5Dlwk9cwgTQNFDwZwggQ==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "producerInputs": {
+        "archiveSha512": {
+          "Hexalith.Memories.Contracts": "NkvEYMO49IBE2gHPTnkRf/Gq7YkucCpT9Dlr3oaKQpzrvdZU0aQRsA57tGXxWcO5wE5Dlwk9cwgTQNFDwZwggQ==",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "CKegQMbrJsRefEdQuRzzQNdLPYyf/pAAF7/NkOJW5WobmnkG+u1j3Hurh3raPzhqvrxITbqLDVVkQszTv3E8VA==",
+          "Hexalith.Memories.Telemetry": "d4olNmyJLPDxTdkAnylC7WCmj9YfcbSUoZBFJIUKzX/313so/wdCbb5wkldLoEY/ftjHCr3zSylzqxPyt0I6dA==",
+          "Hexalith.Memories.ServiceDefaults": "fW8lbFTVIdQrgixyIDoG1C6y7Anf/Dn0jusnIMVlQfhEaUhdaybW35ovQkNKvgpUtmv0THmIs9pX4VrgHjSXXQ==",
+          "Hexalith.Memories.EventStore": "b3wJBWdq0RfrE1LA9ia9CUCA6HlEXjrrE7ZpUZ3X3G5xwLbD8iyQ55n1y1V4njVBmrMUCPY8KKN4fiSZd9vxiQ==",
+          "Hexalith.Memories.EventStoreExtensions": "b38HzNWamoVE6rOYC3fgqhlypTmVWJCHiVep0qIUlHvPG18kmbeQqbHS9w8yK748IQVeHDdqg3n0irAf5DomCw=="
+        },
+        "runId": "5150b0224f3f43f383731cfc6d2d3a10",
+        "attemptId": "4d2a475b8485472ab91ac385bda8a3e2",
+        "mappingHash": "9aa6837ecab15041a29a833d56967ae833435954949a5bb9e79c560b47015fe3",
+        "declarationHash": "309472350B25BB265584DE0E12D15560DA379590E24AAF60D50FEC916D99A648"
+      },
+      "intermediate": true
+    },
+    "services30": {
+      "memories": "9ad4ba7d6f8be2be2b1ed5ab6fdcdba4a728a56a",
+      "platform": "51b1049dde82db869030c4bbcba9b127286660ea",
+      "mcpcli": "58d0e3e3d0f858e815f47b20058b6ffcc962888a",
+      "services": true,
+      "passed": true,
+      "containers": {
+        "registry.hexalith.com/tenants": {
+          "runLabel": "41b078c4c52a4deeb306988442121adf",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        },
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "41b078c4c52a4deeb306988442121adf",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        }
+      },
+      "instrumentation": "Diagnostic local runner with external process sampling only.",
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 8,
+          "missingOrDifferent": []
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "artifactEvidenceIdentity": "sha256:c2e7b1e12112668265a7940e229ffb9f9376f6670f31f45fd3e04f365ab72e8a",
+      "requiredLoadsVerified": 75,
+      "cleanupVerified": true,
+      "concurrentBaseline": {
+        "runId": "41b078c4c52a4deeb306988442121adf",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "VhyP5H9fkRLSImbyNMSEj86NIklpiqw3vTjUlZVMfoHSEDD3lThI81VE7Spq8csyimEDJzJkuChbbbOQy9nEKw==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed"
+      },
+      "producerInputs": {
+        "archiveSha512": {
+          "Hexalith.Memories.Contracts": "VhyP5H9fkRLSImbyNMSEj86NIklpiqw3vTjUlZVMfoHSEDD3lThI81VE7Spq8csyimEDJzJkuChbbbOQy9nEKw==",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "3wnVPw68mnUsPKO090Oxgp377f70X+/qV/dFv2KXdmFEKeQX8RMeZ2NBwbWdlmMWIFr8oXWmw/l5SuSR6FaaoQ==",
+          "Hexalith.Memories.Telemetry": "jimbhhw48vGS4daojaYZ8rfep6SHctZa5Z7RiokotlyGedmyzF/tBl47eWuaWPb8c7J9DMdLATvZ57lqCmzrow==",
+          "Hexalith.Memories.ServiceDefaults": "kpP0BdBGdg+dIjCKn5YD6kchastBcmNmhutWwBKiGE2Yhkq2FD4vIn7JKYUp0SrUtJdc/yFgVkiYaDWvCBxpNA==",
+          "Hexalith.Memories.EventStore": "xiHkWHKNCklz6CgczpjPtSC80+S+e9lENho29rmVuSOaelDLItpG1HHJ4UWsYq8ToxAEOIvkrHX3RopWzcNk2Q==",
+          "Hexalith.Memories.EventStoreExtensions": "A5MJ+V5XpF7TY2vmPXio3AWmAq0LF3s1Jep1q5h/vDOFLX5vwiY8RN/gtUO52+TEDSlowQP8JSXCf3/uwfmXyg=="
+        },
+        "runId": "41b078c4c52a4deeb306988442121adf",
+        "attemptId": "2b097ea286bc4770a65b8f85105dbf95",
+        "mappingHash": "18e20b66b9814beab2aa72d69843b2f9a6eb1a46fa3da56461051c6b0e33e2af",
+        "declarationHash": "309472350B25BB265584DE0E12D15560DA379590E24AAF60D50FEC916D99A648"
+      },
+      "executionTimeSeconds": 152.308,
+      "intermediate": true
+    },
+    "services31": {
+      "memories": "6fc67007ac2c275ef98a96f883ab333833cc7f1b",
+      "platform": "d1f32ab45e14ef8c6edffa306eeed1b44c2a3424",
+      "mcpcli": "af6e6a458beb96f9e0c714dea572ca9e7a17578a",
+      "services": true,
+      "passed": true,
+      "containers": {
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "8c92301a7dc7458fb247765ac7e5f1ce",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        },
+        "registry.hexalith.com/tenants": {
+          "runLabel": "8c92301a7dc7458fb247765ac7e5f1ce",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        }
+      },
+      "runnerObserver": {
+        "Hexalith.Builds.Module.AppHost": {
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.EventStore.Aspire": "6439c8e071d9a2dd7e723585c1af1770df1e4b0736d628a5595b737accb0b229",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae"
+        },
+        "Hexalith.Builds.Module.EventStoreHost": {
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.EventStore.Admin.Abstractions": "b089e0aabb8f3874abdbc197c9c74612abe1bc132978c39398e942183f742584",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.Gateway": "39be0bd56d4e2ae286c948bcc4b1ecd69408fe242de57a30e140583779c1ac08",
+          "Hexalith.EventStore.Server": "de5e5c0cf0dca0d8551eeef69ceb3d46c2c3e21b40ac206d7e08feed43084b05",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+          "Hexalith.Memories.EventStoreExtensions": "fbe90d3e608c3bef99fc82e37ca816d2e5eb607f070701b07cebffbf9542d8de",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae"
+        },
+        "Hexalith.Memories.DomainService": {
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Memories.DomainService": "9783918847e0998eb4721d12598bea1da9b8c9d2e40c92b196c717dcce5017d7",
+          "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+          "Hexalith.Memories.EventStoreExtensions": "fbe90d3e608c3bef99fc82e37ca816d2e5eb607f070701b07cebffbf9542d8de"
+        },
+        "Hexalith.Memories.Server": {
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+          "Hexalith.Memories.Server": "c248cd25d71409bedb00c07948ca225112a75961f2ce3e3193a6cf5f9bd02f08",
+          "Hexalith.Memories.ServiceDefaults": "b96f7bfb6b50641f448a8553b429c7949235c61fa9dbf379e6223f839177cc2b",
+          "Hexalith.Memories.Telemetry": "f1ee8d7865a01512a5b35c266b52a753675e967af53e173afd66391670d59bab"
+        },
+        "Hexalith.McpCli": {
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Parties.Contracts": "d3b240bcbc8e8f6d50580bbb1fdb7fed7d3965e3fa8ec0d8ffa4b107d77c44b8",
+          "Hexalith.Projects.Contracts": "171dce40e34a3054b9b4b44bc6e418fc2cb1f2875615cc78506d7d63b8bdf93a",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3"
+        },
+        "Hexalith.Platform.CatalogBuilder": {
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+          "Hexalith.Memories.EventStoreExtensions": "fbe90d3e608c3bef99fc82e37ca816d2e5eb607f070701b07cebffbf9542d8de",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae"
+        },
+        "Hexalith.Memories.AccessTelemetry": {
+          "Hexalith.Memories.AccessTelemetry": "3a704edcb15917576eeed08f49f995e1bba24d8b652d623deaa10c4783c7671a",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Memories.ServiceDefaults": "b96f7bfb6b50641f448a8553b429c7949235c61fa9dbf379e6223f839177cc2b",
+          "Hexalith.Memories.Telemetry": "f1ee8d7865a01512a5b35c266b52a753675e967af53e173afd66391670d59bab"
+        },
+        "Hexalith.Memories.AccessTelemetry.Clock": {
+          "Hexalith.Memories.AccessTelemetry.Clock": "7fc80f0c548e8441a4dd10d0611e06d134c4f3ee00a21b0c8f3d4bc5405d560b",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Memories.ServiceDefaults": "b96f7bfb6b50641f448a8553b429c7949235c61fa9dbf379e6223f839177cc2b",
+          "Hexalith.Memories.Telemetry": "f1ee8d7865a01512a5b35c266b52a753675e967af53e173afd66391670d59bab"
+        },
+        "Hexalith.Memories.Platform.CandidateTests": {
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Memories.Platform.CandidateTests": "e94d4f9e87587d08031ee4d3d009a80bd7db32e447f9968da441c7311839abab"
+        }
+      },
+      "diagnosticProcessMaps": {
+        "Hexalith.Builds.Module.AppHost": {
+          "Hexalith.EventStore.Aspire": "6439c8e071d9a2dd7e723585c1af1770df1e4b0736d628a5595b737accb0b229",
+          "Hexalith.Builds.Tooling": "5b7edbc651188ab6d0587340ca8dec3f61b0c697ed18449c9254a71591e1ded4",
+          "Hexalith.Builds.Module.AppHost": "f3f0f72e3b49ffd0c48fb6a6f0e2f74510e3b51b90e12a29e78f49de6342ffb4",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.Platform.Composition": "784257403bf044cdc0e79e94aa93bf15aec399ff266ab9edfb486fc570496f78",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847"
+        },
+        "Hexalith.Platform.CatalogBuilder": {
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.Builds.Tooling": "5b7edbc651188ab6d0587340ca8dec3f61b0c697ed18449c9254a71591e1ded4",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.Memories.EventStoreExtensions": "fbe90d3e608c3bef99fc82e37ca816d2e5eb607f070701b07cebffbf9542d8de",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.Platform.CatalogBuilder": "805568fea22efeb61fe6ec2218226b9b842bb36b248b3248ea1d1ba3f1d43cf1"
+        },
+        "Hexalith.Memories.DomainService": {
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.Builds.Tooling": "5b7edbc651188ab6d0587340ca8dec3f61b0c697ed18449c9254a71591e1ded4",
+          "Hexalith.Memories.EventStoreExtensions": "fbe90d3e608c3bef99fc82e37ca816d2e5eb607f070701b07cebffbf9542d8de",
+          "Hexalith.Memories.DomainService": "9783918847e0998eb4721d12598bea1da9b8c9d2e40c92b196c717dcce5017d7",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead"
+        },
+        "Hexalith.Memories.Server": {
+          "Hexalith.Memories.Telemetry": "f1ee8d7865a01512a5b35c266b52a753675e967af53e173afd66391670d59bab",
+          "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Memories.ServiceDefaults": "b96f7bfb6b50641f448a8553b429c7949235c61fa9dbf379e6223f839177cc2b",
+          "Hexalith.Builds.Tooling": "5b7edbc651188ab6d0587340ca8dec3f61b0c697ed18449c9254a71591e1ded4",
+          "Hexalith.Memories.Server": "c248cd25d71409bedb00c07948ca225112a75961f2ce3e3193a6cf5f9bd02f08",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead"
+        },
+        "Hexalith.Builds.Module.EventStoreHost": {
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae",
+          "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Admin.Abstractions": "b089e0aabb8f3874abdbc197c9c74612abe1bc132978c39398e942183f742584",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.Server": "de5e5c0cf0dca0d8551eeef69ceb3d46c2c3e21b40ac206d7e08feed43084b05",
+          "Hexalith.EventStore.Gateway": "39be0bd56d4e2ae286c948bcc4b1ecd69408fe242de57a30e140583779c1ac08",
+          "Hexalith.Builds.Tooling": "5b7edbc651188ab6d0587340ca8dec3f61b0c697ed18449c9254a71591e1ded4",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Builds.Module.EventStoreHost": "61990ef9a11b3458c14043e7be21934543a2ff896727790cc623b48a69cd3c97",
+          "Hexalith.Memories.EventStoreExtensions": "fbe90d3e608c3bef99fc82e37ca816d2e5eb607f070701b07cebffbf9542d8de",
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847"
+        },
+        "Hexalith.Memories.AccessTelemetry": {
+          "Hexalith.Memories.Telemetry": "f1ee8d7865a01512a5b35c266b52a753675e967af53e173afd66391670d59bab",
+          "Hexalith.Memories.ServiceDefaults": "b96f7bfb6b50641f448a8553b429c7949235c61fa9dbf379e6223f839177cc2b",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+          "Hexalith.Builds.Tooling": "5b7edbc651188ab6d0587340ca8dec3f61b0c697ed18449c9254a71591e1ded4",
+          "Hexalith.Memories.AccessTelemetry": "3a704edcb15917576eeed08f49f995e1bba24d8b652d623deaa10c4783c7671a",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9"
+        },
+        "Hexalith.Memories.AccessTelemetry.Clock": {
+          "Hexalith.Memories.Telemetry": "f1ee8d7865a01512a5b35c266b52a753675e967af53e173afd66391670d59bab",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+          "Hexalith.Memories.ServiceDefaults": "b96f7bfb6b50641f448a8553b429c7949235c61fa9dbf379e6223f839177cc2b",
+          "Hexalith.Builds.Tooling": "5b7edbc651188ab6d0587340ca8dec3f61b0c697ed18449c9254a71591e1ded4",
+          "Hexalith.Memories.AccessTelemetry.Clock": "7fc80f0c548e8441a4dd10d0611e06d134c4f3ee00a21b0c8f3d4bc5405d560b",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9"
+        },
+        "Hexalith.Memories.Platform.CandidateTests": {
+          "Hexalith.Builds.Tooling": "5b7edbc651188ab6d0587340ca8dec3f61b0c697ed18449c9254a71591e1ded4",
+          "Hexalith.Memories.Platform.CandidateTests": "e94d4f9e87587d08031ee4d3d009a80bd7db32e447f9968da441c7311839abab",
+          "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45"
+        }
+      },
+      "instrumentation": "Diagnostic local runner with external process sampling only.",
+      "handoffSha256": {
+        "Hexalith.Memories.Contracts": "523df52902e2e81c56ed16e5b81d5c12766177137f6e89ae880183a95db0ddc9",
+        "Hexalith.Memories.AccessTelemetry.Contracts": "96580b1c9cc56a1ff0c3ed2dbf729def3c9ecb0cc6fd3d1d766e23a26d1ffc45",
+        "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+        "Hexalith.Parties.Contracts": "d3b240bcbc8e8f6d50580bbb1fdb7fed7d3965e3fa8ec0d8ffa4b107d77c44b8",
+        "Hexalith.Projects.Contracts": "171dce40e34a3054b9b4b44bc6e418fc2cb1f2875615cc78506d7d63b8bdf93a",
+        "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+        "Hexalith.Memories.Telemetry": "f1ee8d7865a01512a5b35c266b52a753675e967af53e173afd66391670d59bab",
+        "Hexalith.Memories.ServiceDefaults": "b96f7bfb6b50641f448a8553b429c7949235c61fa9dbf379e6223f839177cc2b",
+        "Hexalith.Memories.EventStore": "e1cdc7c97ea41e5307107c0cd11d4eaeff6bc40acd42cb56b141fb160c4df342",
+        "Hexalith.Memories.EventStoreExtensions": "fbe90d3e608c3bef99fc82e37ca816d2e5eb607f070701b07cebffbf9542d8de",
+        "Hexalith.EventStore.Admin.Abstractions": "b089e0aabb8f3874abdbc197c9c74612abe1bc132978c39398e942183f742584",
+        "Hexalith.EventStore.Aspire": "6439c8e071d9a2dd7e723585c1af1770df1e4b0736d628a5595b737accb0b229",
+        "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+        "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+        "Hexalith.EventStore.Gateway": "39be0bd56d4e2ae286c948bcc4b1ecd69408fe242de57a30e140583779c1ac08",
+        "Hexalith.EventStore.Server": "de5e5c0cf0dca0d8551eeef69ceb3d46c2c3e21b40ac206d7e08feed43084b05",
+        "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+        "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae",
+        "Hexalith.Memories.AccessTelemetry.Clock": "7fc80f0c548e8441a4dd10d0611e06d134c4f3ee00a21b0c8f3d4bc5405d560b",
+        "Hexalith.Memories.AccessTelemetry": "3a704edcb15917576eeed08f49f995e1bba24d8b652d623deaa10c4783c7671a",
+        "Hexalith.Memories.DomainService": "9783918847e0998eb4721d12598bea1da9b8c9d2e40c92b196c717dcce5017d7",
+        "Hexalith.Memories.Server": "c248cd25d71409bedb00c07948ca225112a75961f2ce3e3193a6cf5f9bd02f08",
+        "Hexalith.Memories.Platform.CandidateTests": "e94d4f9e87587d08031ee4d3d009a80bd7db32e447f9968da441c7311839abab",
+        "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+        "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead"
+      },
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 8,
+          "missingOrDifferent": []
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "artifactEvidenceIdentity": "sha256:3cb4a283454b5e7efd76145d4d6f67b576f3c513634fc728479197e6295b8fe8",
+      "requiredLoadsVerified": 75,
+      "cleanupVerified": true,
+      "concurrentBaseline": {
+        "runId": "8c92301a7dc7458fb247765ac7e5f1ce",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "kp8q2ViA5nXAFzuUBH8vzrGOznwo5gr4aiPqjpwEwB7WkmTP+S+jQp3tvAVN+990bSjXF0cHL4Lve/YAXhPRCw==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Passed"
+      },
+      "producerInputs": {
+        "archiveSha512": {
+          "Hexalith.Memories.Contracts": "kp8q2ViA5nXAFzuUBH8vzrGOznwo5gr4aiPqjpwEwB7WkmTP+S+jQp3tvAVN+990bSjXF0cHL4Lve/YAXhPRCw==",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "95DQE+km4q4zjg5bGAiXT0rKwGn1AHMiq78UqUcViktWAq5zPS5SFgez8sCJJ7jCDvsuvRm076TCDWN75/55Ww==",
+          "Hexalith.Memories.Telemetry": "Dxvbl8CX2wM4e2jJYD/gExNZ5aYkI20PgHrs+SaRp80iYyEoLiKRvf08jFCNkTtmyqTiPOEU8s6nNdgn9aUJZw==",
+          "Hexalith.Memories.ServiceDefaults": "yq++Sg+6y/xsuYzDeEgKBLAP+PoHIa6y9e0lil08f56VB8WSCN6mNf8EMn/kNAYJcvxJcXSdaZa1mIzl1wDndA==",
+          "Hexalith.Memories.EventStore": "uXPQ7xfT+DZtIUqGLhsIjybTsy7wp4i0SFDGTDRaCWderhX02Im9Isfbo/vJVUqOg18TFt1T/C7gG6S6l7orNA==",
+          "Hexalith.Memories.EventStoreExtensions": "gDYmq+r6tew4FMppTOl+G3EUhlq3i1Ryt30GVdmvzNed87LOTpeW6apURsr3GD/foifAAFws7+9mAsVLhGfs/g=="
+        },
+        "runId": "8c92301a7dc7458fb247765ac7e5f1ce",
+        "attemptId": "d75aa1d584de4ee784221f419cf663b3",
+        "mappingHash": "74c179bb1af3b762f730dcb5cb754d5b824e2bfc3d29bb68056176c2dc3f8cbf",
+        "declarationHash": "309472350B25BB265584DE0E12D15560DA379590E24AAF60D50FEC916D99A648"
+      },
+      "executionTimeSeconds": 167.704
+    },
+    "services32": {
+      "memories": "6026ce41bae39bf4e36be47720feff662407cc98",
+      "platform": "0000f21284ea7e39c03526816a460db91328491b",
+      "mcpcli": "471505dceb88f265e1d497f1ca8a465ac690f2ac",
+      "services": true,
+      "passed": true,
+      "containers": {
+        "registry.hexalith.com/tenants": {
+          "runLabel": "ff0e26c28244443ba1c10bab18ebe933",
+          "loaded": "sha256:8f93065ff826029924a8fe76119345ac770da84965262ade62fad58dde38ed3b"
+        },
+        "registry.hexalith.com/tenants-api": {
+          "runLabel": "ff0e26c28244443ba1c10bab18ebe933",
+          "loaded": "sha256:fa1f26ea570efc0807f5068dd1af0691a4a06250ffe3a75bed86d27cf6acfd14"
+        }
+      },
+      "runnerObserver": {
+        "Hexalith.Builds.Module.AppHost": {
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.EventStore.Aspire": "6439c8e071d9a2dd7e723585c1af1770df1e4b0736d628a5595b737accb0b229",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae"
+        },
+        "Hexalith.Builds.Module.EventStoreHost": {
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.EventStore.Admin.Abstractions": "b089e0aabb8f3874abdbc197c9c74612abe1bc132978c39398e942183f742584",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.Gateway": "39be0bd56d4e2ae286c948bcc4b1ecd69408fe242de57a30e140583779c1ac08",
+          "Hexalith.EventStore.Server": "de5e5c0cf0dca0d8551eeef69ceb3d46c2c3e21b40ac206d7e08feed43084b05",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+          "Hexalith.Memories.EventStoreExtensions": "7ed626b557a586118533eed9bed8b18b0878a1959cf1a1f773b4c39ee193cbde",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae"
+        },
+        "Hexalith.Memories.DomainService": {
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.DomainService": "d12764963522576a1974ebb52e07ac15564a665750ac803ca06c02877d70f4b3",
+          "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+          "Hexalith.Memories.EventStoreExtensions": "7ed626b557a586118533eed9bed8b18b0878a1959cf1a1f773b4c39ee193cbde"
+        },
+        "Hexalith.Memories.Server": {
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+          "Hexalith.Memories.Server": "b52f2afc5a52531b8235e9b63d9f6a23234be4b3e3b605f96716ad76c1e7e838",
+          "Hexalith.Memories.ServiceDefaults": "27e8f22f9419e4854cd5f217d012c299ba3d7aa353d9725fa2db1e6328aa162c",
+          "Hexalith.Memories.Telemetry": "ace3ca1de23e5bc90b4f7bbcf9771644aad08155ccce433a8446c6ae58f0cd20"
+        },
+        "Hexalith.McpCli": {
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Parties.Contracts": "d3b240bcbc8e8f6d50580bbb1fdb7fed7d3965e3fa8ec0d8ffa4b107d77c44b8",
+          "Hexalith.Projects.Contracts": "171dce40e34a3054b9b4b44bc6e418fc2cb1f2875615cc78506d7d63b8bdf93a",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3"
+        },
+        "Hexalith.Platform.CatalogBuilder": {
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+          "Hexalith.Memories.EventStoreExtensions": "7ed626b557a586118533eed9bed8b18b0878a1959cf1a1f773b4c39ee193cbde",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae"
+        },
+        "Hexalith.Memories.AccessTelemetry": {
+          "Hexalith.Memories.AccessTelemetry": "7225ceb84f9dd29fbef121b4347fa1aeadc6c0a1fb5db4b778e1acf43332529b",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.ServiceDefaults": "27e8f22f9419e4854cd5f217d012c299ba3d7aa353d9725fa2db1e6328aa162c",
+          "Hexalith.Memories.Telemetry": "ace3ca1de23e5bc90b4f7bbcf9771644aad08155ccce433a8446c6ae58f0cd20"
+        },
+        "Hexalith.Memories.AccessTelemetry.Clock": {
+          "Hexalith.Memories.AccessTelemetry.Clock": "def38c8bc3874b0a08f911312410e06c78d97308c805fe83147079ed42a961aa",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.ServiceDefaults": "27e8f22f9419e4854cd5f217d012c299ba3d7aa353d9725fa2db1e6328aa162c",
+          "Hexalith.Memories.Telemetry": "ace3ca1de23e5bc90b4f7bbcf9771644aad08155ccce433a8446c6ae58f0cd20"
+        },
+        "Hexalith.Memories.Platform.CandidateTests": {
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.Platform.CandidateTests": "00eda3753f22a55f94b8a78aef073d928bc57b383d5df1879980fd85b8bdad6b"
+        }
+      },
+      "diagnosticProcessMaps": {
+        "Hexalith.Builds.Module.AppHost": {
+          "Hexalith.EventStore.Aspire": "6439c8e071d9a2dd7e723585c1af1770df1e4b0736d628a5595b737accb0b229",
+          "Hexalith.Builds.Tooling": "1b06a79e381dfa4757e931c2d54fc08e56079aac6a9f5393aa4cbd6938c24713",
+          "Hexalith.Builds.Module.AppHost": "0aa8591e3015ca14aa478daf42751356f747af2cb4c0c371cdafa709ea7fc0e9",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.Platform.Composition": "46b91534f2b4df33f13b51c6a34cd6b240e7edb119e8c180397c3c8591767388",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847"
+        },
+        "Hexalith.Platform.CatalogBuilder": {
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.Builds.Tooling": "1b06a79e381dfa4757e931c2d54fc08e56079aac6a9f5393aa4cbd6938c24713",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.Memories.EventStoreExtensions": "7ed626b557a586118533eed9bed8b18b0878a1959cf1a1f773b4c39ee193cbde",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Platform.CatalogBuilder": "3564e0a97696bb5a9738e002a58602e0e800cfc6c60f9f626bc82740c1e62b64"
+        },
+        "Hexalith.Memories.DomainService": {
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.Builds.Tooling": "1b06a79e381dfa4757e931c2d54fc08e56079aac6a9f5393aa4cbd6938c24713",
+          "Hexalith.Memories.EventStoreExtensions": "7ed626b557a586118533eed9bed8b18b0878a1959cf1a1f773b4c39ee193cbde",
+          "Hexalith.Memories.DomainService": "d12764963522576a1974ebb52e07ac15564a665750ac803ca06c02877d70f4b3",
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead"
+        },
+        "Hexalith.Memories.Server": {
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.Memories.Telemetry": "ace3ca1de23e5bc90b4f7bbcf9771644aad08155ccce433a8446c6ae58f0cd20",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Memories.ServiceDefaults": "27e8f22f9419e4854cd5f217d012c299ba3d7aa353d9725fa2db1e6328aa162c",
+          "Hexalith.Builds.Tooling": "1b06a79e381dfa4757e931c2d54fc08e56079aac6a9f5393aa4cbd6938c24713",
+          "Hexalith.Memories.Server": "b52f2afc5a52531b8235e9b63d9f6a23234be4b3e3b605f96716ad76c1e7e838",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead"
+        },
+        "Hexalith.Builds.Module.EventStoreHost": {
+          "Hexalith.EventStore.Server": "de5e5c0cf0dca0d8551eeef69ceb3d46c2c3e21b40ac206d7e08feed43084b05",
+          "Hexalith.EventStore.Gateway": "39be0bd56d4e2ae286c948bcc4b1ecd69408fe242de57a30e140583779c1ac08",
+          "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+          "Hexalith.Builds.Tooling": "1b06a79e381dfa4757e931c2d54fc08e56079aac6a9f5393aa4cbd6938c24713",
+          "Hexalith.Builds.Module.EventStoreHost": "61990ef9a11b3458c14043e7be21934543a2ff896727790cc623b48a69cd3c97",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae",
+          "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+          "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+          "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+          "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+          "Hexalith.EventStore.Admin.Abstractions": "b089e0aabb8f3874abdbc197c9c74612abe1bc132978c39398e942183f742584",
+          "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "Hexalith.Memories.EventStoreExtensions": "7ed626b557a586118533eed9bed8b18b0878a1959cf1a1f773b4c39ee193cbde",
+          "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+          "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead"
+        },
+        "Hexalith.Memories.AccessTelemetry.Clock": {
+          "Hexalith.Memories.Telemetry": "ace3ca1de23e5bc90b4f7bbcf9771644aad08155ccce433a8446c6ae58f0cd20",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+          "Hexalith.Memories.ServiceDefaults": "27e8f22f9419e4854cd5f217d012c299ba3d7aa353d9725fa2db1e6328aa162c",
+          "Hexalith.Builds.Tooling": "1b06a79e381dfa4757e931c2d54fc08e56079aac6a9f5393aa4cbd6938c24713",
+          "Hexalith.Memories.AccessTelemetry.Clock": "def38c8bc3874b0a08f911312410e06c78d97308c805fe83147079ed42a961aa",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d"
+        },
+        "Hexalith.Memories.AccessTelemetry": {
+          "Hexalith.Memories.Telemetry": "ace3ca1de23e5bc90b4f7bbcf9771644aad08155ccce433a8446c6ae58f0cd20",
+          "Hexalith.Memories.ServiceDefaults": "27e8f22f9419e4854cd5f217d012c299ba3d7aa353d9725fa2db1e6328aa162c",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+          "Hexalith.Builds.Tooling": "1b06a79e381dfa4757e931c2d54fc08e56079aac6a9f5393aa4cbd6938c24713",
+          "Hexalith.Memories.AccessTelemetry": "7225ceb84f9dd29fbef121b4347fa1aeadc6c0a1fb5db4b778e1acf43332529b",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d"
+        },
+        "Hexalith.Memories.Platform.CandidateTests": {
+          "Hexalith.Builds.Tooling": "1b06a79e381dfa4757e931c2d54fc08e56079aac6a9f5393aa4cbd6938c24713",
+          "Hexalith.Memories.Platform.CandidateTests": "00eda3753f22a55f94b8a78aef073d928bc57b383d5df1879980fd85b8bdad6b",
+          "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8"
+        }
+      },
+      "instrumentation": "Diagnostic local runner with external process sampling only.",
+      "handoffSha256": {
+        "Hexalith.Memories.Contracts": "1530d455886cfabd0bef60059454df5d69f2d41dd1265fe2900db4b2fd104e3d",
+        "Hexalith.Memories.AccessTelemetry.Contracts": "75385b24fe6c7c04febe613a6e6c3a33f13f81429e557a277712853cb212a2c8",
+        "Hexalith.EventStore.Contracts": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+        "Hexalith.Parties.Contracts": "d3b240bcbc8e8f6d50580bbb1fdb7fed7d3965e3fa8ec0d8ffa4b107d77c44b8",
+        "Hexalith.Projects.Contracts": "171dce40e34a3054b9b4b44bc6e418fc2cb1f2875615cc78506d7d63b8bdf93a",
+        "Hexalith.Tenants.Contracts": "690b9fb4c6eec89ab70b3e02acc24e63ad41aca24f3db80a6ef4e76081d29ee3",
+        "Hexalith.Memories.Telemetry": "ace3ca1de23e5bc90b4f7bbcf9771644aad08155ccce433a8446c6ae58f0cd20",
+        "Hexalith.Memories.ServiceDefaults": "27e8f22f9419e4854cd5f217d012c299ba3d7aa353d9725fa2db1e6328aa162c",
+        "Hexalith.Memories.EventStore": "dddbc4736ae458bc6a1a9eb4dc432597e576575014b3a1260207c16df8f80f7b",
+        "Hexalith.Memories.EventStoreExtensions": "7ed626b557a586118533eed9bed8b18b0878a1959cf1a1f773b4c39ee193cbde",
+        "Hexalith.EventStore.Admin.Abstractions": "b089e0aabb8f3874abdbc197c9c74612abe1bc132978c39398e942183f742584",
+        "Hexalith.EventStore.Aspire": "6439c8e071d9a2dd7e723585c1af1770df1e4b0736d628a5595b737accb0b229",
+        "Hexalith.EventStore.Client": "609aa35b8e323b758eb59b2929fdaf647d971ac08e86f34f286e83aaede9bde0",
+        "Hexalith.EventStore.DomainService": "2f790e9bb07d0d742411cb43c425341f4bbaacdf6d17f791ef4104bf013a0e0f",
+        "Hexalith.EventStore.Gateway": "39be0bd56d4e2ae286c948bcc4b1ecd69408fe242de57a30e140583779c1ac08",
+        "Hexalith.EventStore.Server": "de5e5c0cf0dca0d8551eeef69ceb3d46c2c3e21b40ac206d7e08feed43084b05",
+        "Hexalith.EventStore.ServiceDefaults": "49db07ec0928694f080e3901158e5f6a080372639eaaa60655fbfff3b5d3a958",
+        "Hexalith.Tenants.Server": "bca7e616950145450117a4f497c54683a0e57c7d37d385aff878ba0599d2b1ae",
+        "Hexalith.Memories.AccessTelemetry.Clock": "def38c8bc3874b0a08f911312410e06c78d97308c805fe83147079ed42a961aa",
+        "Hexalith.Memories.AccessTelemetry": "7225ceb84f9dd29fbef121b4347fa1aeadc6c0a1fb5db4b778e1acf43332529b",
+        "Hexalith.Memories.DomainService": "d12764963522576a1974ebb52e07ac15564a665750ac803ca06c02877d70f4b3",
+        "Hexalith.Memories.Server": "b52f2afc5a52531b8235e9b63d9f6a23234be4b3e3b605f96716ad76c1e7e838",
+        "Hexalith.Memories.Platform.CandidateTests": "00eda3753f22a55f94b8a78aef073d928bc57b383d5df1879980fd85b8bdad6b",
+        "Hexalith.McpCli.Abstractions": "ff775118056c01a0cf38c891bcb3d7972c2774c7902178ee68605a02286d4847",
+        "Hexalith.Commons.UniqueIds": "a914fc5c24c35df87f18d7487cf1c394a3d79b2d360b98d079b0463896612ead"
+      },
+      "mismatchesWithAvailableReferences": [],
+      "observerCoverage": {
+        "server": {
+          "matched": 11,
+          "missingOrDifferent": []
+        },
+        "domain": {
+          "matched": 9,
+          "missingOrDifferent": []
+        },
+        "clock": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "telemetry": {
+          "matched": 5,
+          "missingOrDifferent": []
+        },
+        "gateway": {
+          "matched": 14,
+          "missingOrDifferent": []
+        },
+        "reader": {
+          "matched": 10,
+          "missingOrDifferent": []
+        },
+        "client": {
+          "matched": 8,
+          "missingOrDifferent": []
+        },
+        "suite": {
+          "matched": 3,
+          "missingOrDifferent": []
+        },
+        "model": {
+          "matched": 10,
+          "missingOrDifferent": []
+        }
+      },
+      "artifactEvidenceIdentity": "sha256:e6f6b3507b1ca943d473531466fdb4142ce949589760a5bf01a43c7fa3c69682",
+      "requiredLoadsVerified": 75,
+      "cleanupVerified": true,
+      "concurrentBaseline": {
+        "runId": "ff0e26c28244443ba1c10bab18ebe933",
+        "releasedContractsSha512": "dcCwyqSroMUKuBzA/ycjpo7EYjqT9VFY1aXdKKhAjOQLmtC4ElShEz1mzDY20tZ03EqMceUfq2j19Szg7aDSxg==",
+        "candidateContractsSha512": "drNXHgyK0Wuvlz65XXI9cuEMf//mGhs8hHlMVvG3HcAFYfqbLkTn81kS0grmyw3NZhIkIZS/w8QyGb4dMFAHFA==",
+        "ownMarkerReads": 2,
+        "foreignMarkerMisses": 2,
+        "baselineRemoved": true
+      },
+      "trx": {
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.FindsAcceptedItem": "Passed",
+        "Hexalith.Memories.Platform.CandidateTests.IngestSearch.RejectsAnonymousSearch": "Passed"
+      },
+      "producerInputs": {
+        "archiveSha512": {
+          "Hexalith.Memories.Contracts": "drNXHgyK0Wuvlz65XXI9cuEMf//mGhs8hHlMVvG3HcAFYfqbLkTn81kS0grmyw3NZhIkIZS/w8QyGb4dMFAHFA==",
+          "Hexalith.Memories.AccessTelemetry.Contracts": "22AnIb+szpNfUdUkKzPTawoCKViix/+HEb3abpIqWBhl22A5IceEp5zJePxTX7mJ7+m/gYm4x9tTGbDLE3s+VQ==",
+          "Hexalith.Memories.Telemetry": "oXudz2Bo5vhJHRlpPTR/o1mO7ve1KdJpgrm+2fltwjJBEMvh6Ch34jC8JKUF81k+/XXfVUWG7eU50mKC1p1LWA==",
+          "Hexalith.Memories.ServiceDefaults": "6uGXZ9aEx/w0TGDnZLcNZ7pnvg07LjuXCNbq1PCio/5t587msDklslWBCl0SCdqxzGSrrBToYji/P+YLm5/dNw==",
+          "Hexalith.Memories.EventStore": "4/gsUu9EW7cfkSgD7eGgWNOISMhwL6C+Si6e1s3sg3n8KTKJFxiCt6VL6/QTLbbR3OHD3WUXQZE9zfFKGFPqkg==",
+          "Hexalith.Memories.EventStoreExtensions": "S7IboY4Spk8BGYJu4gNlQaRA8uee0ZvgjANRra/GCVrRm/Ua9RyoAE8rajYFOtoeIbodk0eBJpd18TBmU2U/jw=="
+        },
+        "runId": "ff0e26c28244443ba1c10bab18ebe933",
+        "attemptId": "f66b0f93e3b645089c89b1c443df7a63",
+        "mappingHash": "97832a1b36bd9935556bc59e29d037d036cc6f520ac71c88d4a77574a3a47443",
+        "declarationHash": "309472350B25BB265584DE0E12D15560DA379590E24AAF60D50FEC916D99A648"
+      },
+      "executionTimeSeconds": 166.402
+    }
+  },
+  "finalSignedRuns": [
+    "services31",
+    "services32"
+  ]
+}

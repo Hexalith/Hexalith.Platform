@@ -103,7 +103,7 @@ def exercise(work, plan, implementation=False, signed=None):
                 for file in (source / path.parent).glob("*.cs"):
                     shutil.copy(file, owner / path.parent)
             shutil.copy(source / path, owner / path)
-        for path in ("src/Hexalith.Memories.Server/Program.cs", "src/Hexalith.Memories.Server/Actors/TenantConfigurationActor.cs", "src/Hexalith.Memories.Server/Hosting/CandidateCaseFixture.cs"):
+        for path in ("src/Hexalith.Memories.Server/Program.cs", "src/Hexalith.Memories.Server/Ingestion/EmbeddingProviderDefaults.cs", "src/Hexalith.Memories.Server/Hosting/CandidateCaseFixture.cs"):
             shutil.copy(source / path, owner / path)
         shutil.copy(source / MANIFEST, owner / MANIFEST)
         require((source / ".config/dotnet-tools.json").read_bytes() == (ROOT / ".config/dotnet-tools.json").read_bytes(), "tool")
@@ -219,6 +219,10 @@ public sealed class IngestSearch
         from isolation import verify
         verify(work, feed, version, packages[MEM + "Contracts"]["contentHash"])
 
+    if implementation:
+        print("Release entries", revision, json.dumps(bodies, sort_keys=True), flush=True)
+        print("Private archives", json.dumps({key: packages[key]["contentHash"] for key in bodies if key in packages
+              and (feed / f"{key}.{version}.nupkg").exists()}, sort_keys=True), flush=True)
     hook = helper("Observe", "Observe.cs.txt")
 
     def observed(key, dll, *args, expected=0):
@@ -235,7 +239,13 @@ public sealed class IngestSearch
         hashes = {name: bodies[name] for name in required}
         hashes.update({name: released[name]["assemblySha256"] for name in expected})
         hashes.update({name: digest((dll.parent / (name + ".dll")).read_bytes()) for name in tools})
+        # A refused handoff can stop before the first DTO is used. Measure only what ran.
+        if key == "suite" and implementation:
+            required = {TEST} | (required & seen.keys())
+            hashes = {name: value for name, value in hashes.items() if name in required or name in seen}
         compare(hashes, seen, key + " load")
+        if implementation:
+            print("Measured", key, json.dumps(seen, sort_keys=True), flush=True)
         print(dll.stem, "observed", *sorted(required), flush=True)
         return text
 
@@ -279,6 +289,23 @@ public sealed class IngestSearch
     dll = build(tool, *shared, *client_props)
     output = observed("client", dll, "modules", "--strict")
     require("memories" not in output.lower(), "generic discovery")
+    if implementation:
+        # Keep the private tool and ABI identical, but omit both discovery entries in this copy.
+        props = tool.parent / "Build/CandidateContracts.props"
+        tree = ET.parse(props)
+        for group in tree.findall("ItemGroup"):
+            for reference in group.findall("PackageReference[@HexalithContracts='true']"):
+                group.remove(reference)
+        tree.write(props)
+        (work / (dll.stem + ".log")).unlink()
+        rebuilt = build(tool, *shared, *client_props)
+        try:
+            observed("client", rebuilt, "modules", "--strict")
+        except ValueError as failure:
+            require(str(failure) == "client load " + MEM + "AccessTelemetry.Contracts", str(failure))
+            print("Successful discovery with missing Contracts rejected by ID.", flush=True)
+        else:
+            raise ValueError("unexpected client eligibility")
     reader = work / "reader"
     export(".", plan["ownerDirect"]["Platform"], reader, "src/" + READER)
     path = project(reader, READER)

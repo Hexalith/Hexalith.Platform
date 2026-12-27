@@ -8,6 +8,7 @@ namespace Hexalith.Builds.ModuleTool.Tests;
 using System.Text.Json;
 
 using Hexalith.Builds.ModuleHosts.AppHost;
+using Hexalith.Builds.ModuleTool.Cli;
 using Hexalith.Builds.Tooling.CandidatePolicy;
 using Hexalith.Builds.Tooling.Manifest;
 using Hexalith.Builds.Tooling.Runtime;
@@ -32,6 +33,30 @@ public sealed class SignedMemoriesTests
         CandidateArtifact[] inventory = JsonSerializer.Deserialize<CandidateArtifact[]>(Environment.GetEnvironmentVariable("FIXTURE_INVENTORY")!)!;
         using CandidateGateFixture fixture = new("Hexalith/Hexalith.Memories", "memories", inventory);
         fixture.BindCandidate(Environment.GetEnvironmentVariable("FIXTURE_HEAD")!, CandidateGateFixture.Head, CandidateGateFixture.Base);
+        if (Environment.GetEnvironmentVariable("FIXTURE_SERVICES") == "1")
+        {
+            string scratch = Path.GetDirectoryName(root)!;
+            string host = Path.Combine(scratch, "builds/src/hosts/Hexalith.Builds.Module.AppHost/bin/Debug/net11.0/Hexalith.Builds.Module.AppHost.dll");
+            string cli = typeof(ModuleCommandApplication).Assembly.Location;
+            CompositionEngineOptions engineOptions = new(host, cli)
+            {
+                CandidateGateClientOverride = fixture.Gate,
+                StateDirectory = Path.Combine(scratch, "state"),
+                WorkspaceRoot = Path.Combine(scratch, "runs"),
+                RetainOnFailure = false,
+            };
+            StringWriter output = new();
+            await using System.Runtime.CompilerServices.ConfiguredAsyncDisposable lifetime = output.ConfigureAwait(true);
+            string[] arguments =
+            [
+                "test", "--manifest", manifest, "--profile", "platform-candidate", "--mode", "package", "--candidate-request", fixture.Sign(),
+                "--ci-owner-receipt", Path.Combine(scratch, "owner-receipt.json"), "--output", "json",
+            ];
+            int exit = await ModuleCommandApplication.InvokeAsync(arguments, output, TextWriter.Null, token, cli, engineOptions).ConfigureAwait(true);
+            exit.ShouldBe(0, output.ToString());
+            return;
+        }
+
         CandidatePolicyBinding authority = await fixture.Gate.ResolveAsync(fixture.Sign(), token).ConfigureAwait(true);
         await fixture.Gate.VerifyExecutionAsync(authority, fixture.Context, token).ConfigureAwait(true);
         SourceMapping plain = await WorkspaceRootResolver.ResolveAsync(manifest, WorkspaceMode.Package, token).ConfigureAwait(true);
@@ -93,6 +118,25 @@ public sealed class SignedMemoriesTests
         JsonElement expected = await CandidateRelease.PrepareAsync(authority, mapping, catalog.Versions, plan.Workspace, token).ConfigureAwait(true);
         expected.GetProperty("items").GetArrayLength().ShouldBe(inventory.Length);
         map.Archives.Count.ShouldBe(6);
+
+        // Change just the cache entry at the same restore coordinate after the positive graph check.
+        const string package = "hexalith.memories.contracts/4.3.0/hexalith.memories.contracts.4.3.0.nupkg";
+        string cached = Path.Combine(map.Cache, package);
+        string assetsPath = Path.Combine(map.DirectoryPath, "release", "obj", MemoriesCandidate.Test, "project.assets.json");
+        using JsonDocument assets = JsonDocument.Parse(await File.ReadAllBytesAsync(assetsPath, token).ConfigureAwait(true));
+        byte[] produced = await File.ReadAllBytesAsync(cached, token).ConfigureAwait(true);
+        try
+        {
+            File.Copy(Environment.GetEnvironmentVariable("FIXTURE_RELEASED_CONTRACTS")!, cached, true);
+            Should.Throw<CandidatePolicyException>(() => CandidateRelease.VerifyProducer(map, MemoriesCandidate.Test, assets.RootElement))
+                .ArtifactId.ShouldBe(MemoriesCandidate.Contracts);
+        }
+        finally
+        {
+            await File.WriteAllBytesAsync(cached, produced, token).ConfigureAwait(true);
+        }
+
+        CandidateRelease.VerifyProducer(map, MemoriesCandidate.Test, assets.RootElement);
         CandidateLoadObserver observer = new(map);
         await using (observer.ConfigureAwait(true))
         {

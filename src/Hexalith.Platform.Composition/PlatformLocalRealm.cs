@@ -697,8 +697,11 @@ internal static class PlatformLocalRealm
         internal string Secret(string client) => secrets.TryGetValue(client, out string? secret)
             ? secret : throw new InvalidOperationException($"Realm client '{client}' has no run secret.");
 
-        internal IReadOnlyDictionary<string, string> WorkloadBindingEnvironment(DateTimeOffset now)
+        internal IReadOnlyDictionary<string, string> WorkloadBindingEnvironment(DateTimeOffset now, string? memoriesRunId = null)
         {
+            if (memoriesRunId is not null && (memoriesRunId.Length != 32 || !memoriesRunId.All(char.IsAsciiHexDigitLower)
+                || syntheticTenantId != "a" + memoriesRunId[..19] || !boundClients.Any(client => client.Id == "memories")))
+                throw new InvalidDataException("Invalid Memories workload binding scope.");
             if (boundClients.Count == 0)
             {
                 return new Dictionary<string, string>();
@@ -748,6 +751,15 @@ internal static class PlatformLocalRealm
                     foreach (string audience in client.Audiences)
                     {
                         grants.Add(Grant(client.Id, "eventstore-unbound-" + audience, audience, client.Operations, new JsonObject(), allowUnbound: true));
+                        if (memoriesRunId is not null && client.Id == "eventstore" && audience == "tenants")
+                        {
+                            // The gateway maps platform management commands to Tenants' reserved storage tenant.
+                            // EventStore binds the authenticated global administrator on the process hop.
+                            var management = Bindings(["global-administrators", "tenants"], "system");
+                            management[EventStoreWorkloadAuthenticationDefaults.ActorBindingClaimType] = Strings(["g4-operator-" + memoriesRunId]);
+                            grants.Add(Grant(client.Id, "eventstore-memories-preparation", audience,
+                                [EventStoreWorkloadOperations.DomainServiceProcess], management, allowUnbound: false));
+                        }
                         if (gatewayQueryDomains?.TryGetValue(audience, out string[]? domains) == true)
                         {
                             string[] tenants = audience == "tenants" ? [syntheticTenantId, "system"] : [syntheticTenantId];
@@ -780,11 +792,11 @@ internal static class PlatformLocalRealm
             };
         }
 
-        internal RealmResource AddResource(IDistributedApplicationBuilder builder, string workspace)
+        internal RealmResource AddResource(IDistributedApplicationBuilder builder, string workspace, string? memoriesRunId = null)
         {
             if (secrets.ContainsKey(PlatformRealmContract.RegistryUi) && registrySynthetic is null)
                 throw new InvalidOperationException(RegistryBlocked);
-            return AddCore(builder, workspace, null);
+            return AddCore(builder, workspace, null, memoriesRunId);
         }
 
         internal RealmResource AddStandalone(IDistributedApplicationBuilder builder, string workspace,
@@ -803,7 +815,7 @@ internal static class PlatformLocalRealm
         }
 
         private RealmResource AddCore(IDistributedApplicationBuilder builder, string workspace,
-            WorksRegistryPreparation? preparation)
+            WorksRegistryPreparation? preparation, string? memoriesRunId = null)
         {
             string path = Path.Combine(workspace, name + "-realm.json");
             string document = preparation?.InstanceImport(import) ?? import;
@@ -853,7 +865,7 @@ internal static class PlatformLocalRealm
                 preparation?.Require();
                 WriteWorkloadBindingPolicy(bindingPath);
                 keycloak.WithBindMount(bindingPath, BindingContainerPath, isReadOnly: true);
-                foreach ((string key, string value) in WorkloadBindingEnvironment(DateTimeOffset.UtcNow))
+                foreach ((string key, string value) in WorkloadBindingEnvironment(DateTimeOffset.UtcNow, memoriesRunId))
                 {
                     keycloak.WithEnvironment(key, value);
                 }

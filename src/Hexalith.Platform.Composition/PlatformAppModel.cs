@@ -531,7 +531,7 @@ public static class PlatformAppModel
                 if (options.UseGeneratedRealm || catalog is null) throw new InvalidDataException("Missing private Memories catalog.");
                 var workload = PlatformLocalRealm.PrepareDevelopment(declarations, localPorts.EventStoreHttp, plan.TenantNamespace,
                     catalog.GatewayQueryDomains, containerRunId: realmContainerRunId, memoriesCandidate: true);
-                workloadRealm = workload.AddResource(builder, rendered);
+                workloadRealm = workload.AddResource(builder, rendered, plan.RunId);
                 var access = catalog.TenantBootstrapAccess;
                 candidateCredentials = new PlatformRunnerOperatorCredentials(options.RunnerSigningKey!, "g4-operator-" + plan.RunId,
                     access.Issuer, access.AppId, (workloadRealm.Authority, workload.Secret(access.AppId),
@@ -778,7 +778,9 @@ public static class PlatformAppModel
                                 .WithEnvironment("EventStore__CommandGateway__AppId", "eventstore")
                                 .WithEnvironment("EventStore__CommandGateway__Audience", "eventstore")
                                 .WithEnvironment("Candidate__Tenant", options.RunPlan!.TenantNamespace)
-                                .WithEnvironment("Candidate__Isolation", options.RunPlan.ResourceNamespace);
+                                .WithEnvironment("Candidate__Isolation", options.RunPlan.ResourceNamespace)
+                                .WithEnvironment("Ingestion__OwnershipGeneration", options.RunPlan.RunId)
+                                .WithEnvironment("Ingestion__OwnershipWriterExclusionEvidenceId", options.RunPlan.ResourceNamespace);
                         }
                     }
                     if (server.ResourceId == "eventstore") project.WithEnvironment("ASPNETCORE_CONTENTROOT", gatewayContentRoot!);

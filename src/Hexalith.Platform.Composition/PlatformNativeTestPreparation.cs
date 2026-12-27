@@ -121,6 +121,17 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
         if (composition?.CurrentOwnerProof is not null)
             await PlatformCurrentOwnerObservation.CaptureAsync(services, composition, catalogDirectory, cancellationToken).ConfigureAwait(false);
         await WriteProgressAsync("source-validated", null, cancellationToken).ConfigureAwait(false);
+        if (composition?.CandidateProof?.Memories == true)
+        {
+            // Catalog activation can finish before the Tenants invocation path is healthy.
+            // Observe readiness before issuing the non-repeatable bootstrap command.
+            var notifications = services.GetRequiredService<ResourceNotificationService>();
+            foreach (string resource in new[] { "eventstore", "eventstore-dapr-cli", "tenants", "tenants-dapr-cli" })
+            {
+                RequirePollingBudget(cancellationToken);
+                _ = await notifications.WaitForResourceHealthyAsync(resource, cancellationToken).ConfigureAwait(false);
+            }
+        }
         DateTimeOffset now = DateTimeOffset.UtcNow;
         TimeSpan remaining = CompositionStartupClock.Remaining(plan.StartupDeadlineUtc, now);
         // The deadline can elapse before its timer cancels the token; never mint zero-lifetime credentials.
@@ -288,7 +299,12 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
         if (tenantBootstrap.ApiToken is { Length: > 0 } apiToken) request.Headers.TryAddWithoutValidation("dapr-api-token", apiToken);
         using var response = await transport.SendAsync(request, token).ConfigureAwait(false);
         if (response.StatusCode != HttpStatusCode.Accepted)
+        {
+            if (composition?.CandidateProof?.Memories == true)
+                await WriteProgressAsync(typeof(T) == typeof(BootstrapGlobalAdmin) ? "bootstrap-submitting" : "tenant-submitting",
+                    (int)response.StatusCode, token).ConfigureAwait(false);
             throw new InvalidOperationException("The real bound owner " + T.CommandType + " command was not accepted: " + (int)response.StatusCode);
+        }
         return messageId;
     }
 
