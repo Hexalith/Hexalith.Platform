@@ -92,4 +92,16 @@ Verify: Once separately authorized, compare the two pilots' sign-in destinations
 - 2026-12-27. The Administrator [uses the two methods as alternatives](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#access-checks-after-closeout). For REQ-10, reuse the Story 4.34 check 3 audit reference for the method that succeeded in that session. REQ-11 still needs separate evidence of both denials.
 - **Acceptance review from saved records only.** Use the route match and TLS evidence as inputs to checks 1 and 2. Compare existing records for ordinary wired and Wi-Fi access, excluded sources, browser trust and redirects, human MFA and denials, application sign-in and independent recovery against the [verification cases](#verification). The anonymous 401, public 404 and consistent public issuer alone cannot establish those outcomes. Cite each result or remaining gap and owner in the authenticated handoff for checks 1–3.
 - Risk: High. A routing mistake could expose shared identity administration or lock out the sole Administrator.
-- Additional check: Codex compares the saved before and after realm set and production authorization policy digests for unrelated changes. Record missing evidence as a gap for the Administrator.
+
+### Network evidence
+
+**27 December · REQ-07 remains open.** Codex traced all five references in the 26 December 18:11:18 UTC network record (`07b6fe533b6267ce`). It records denial before the backend for each path. The cited observations predate activation at 19:40:07 UTC.
+
+| Path | What the cited record establishes |
+| --- | --- |
+| Mobile Internet and guest Wi-Fi | At 08:54:56 and 09:03:36 UTC respectively, the closeouts (`b1550675cd250f4e`, `012a6df22298e43e`) report connection correlation. Both explicitly mark private routing, unique source attribution and administrative denial as unverified. |
+| VPN, hairpin and IPv6 | The records cover VPN configuration, hairpin exclusion before the allowlist and IPv6 enablement. They do not establish the full set of denials on the active route. |
+
+The Administrator as Network owner should reconcile the summary with any existing post-activation denial records for the console, API and master realm by applicable source and address family. The records do not show that an excluded source gained access. Retain the accepted route and [shared comparison](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#comparison-of-the-saved-records).
+
+**Change comparison.** The isolated restore (`6c5e865e676deaee`) has equal aggregate counts before and after startup. The production digest in the storage summary (`df9e3cf883cbb5f2`) covers the bucket policy. The Administrator still needs matching before and after records of the realm set and production authorization policy digests for Codex to check for unrelated changes.

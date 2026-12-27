@@ -8,7 +8,7 @@ scope: "Offline preparation and verification only"
 operational_status: "HOLD"
 baseline_revision: "e942adf4814da7413e7f3168e1dd30b7247d5f66"
 blocked_at: "2026-12-27"
-blocked_reason: "Story 4.34 check 1 accepted. TLS verified for saved observations. MFA methods reported. Both pilots, exclusions, sign-in audit and denials, application continuity, recovery and handoff evidence remain open. No redeployment."
+blocked_reason: "Route accepted for Story 4.34 check 1. TLS verified for saved observations. Guest and Internet records do not verify denial. Reconcile REQ-07, both pilots, MFA audit and denials, application sign-in, recovery, change comparison and handoff. No redeployment."
 ---
 
 # Private HTTPS preparation · 25 December 2026

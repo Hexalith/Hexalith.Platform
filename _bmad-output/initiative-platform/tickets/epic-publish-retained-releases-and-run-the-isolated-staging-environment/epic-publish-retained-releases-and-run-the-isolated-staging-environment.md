@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-27. Keep [network exclusion evidence](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#network-evidence) with Backlog 2 and the authenticated realm lookup with Story 4.34. The [offline comparison](staging-sequence.md#comparison-of-the-saved-records) leaves both open. Retain the accepted private route and recorded TLS findings.
+
 - Decision: 2026-12-27. Use one existing sign-in audit for Story 4.34 check 3 and Backlog 2 REQ-10. The [Administrator’s method declaration](staging-sequence.md#access-checks-after-closeout) leaves both open pending verification of the successful factor and applicable policy.
 
 - Decision: 2026-12-27. The Administrator accepted the [private route closeout and residual risk](staging-sequence.md#sole-contributor-review) for check 1 of Story 4.34 only. Reuse it for Backlog 2. [Offline TLS verification](staging-sequence.md#access-checks-after-closeout) passed for the recorded observations. Keep both tickets open. Use saved evidence only for MFA and the exact realm name. No live authority or downstream release follows.
