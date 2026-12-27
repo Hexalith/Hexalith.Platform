@@ -1,4 +1,5 @@
 """Assertions for the fixed disposable Keycloak 26.7.4 fixture only."""
+import base64
 import hashlib
 import hmac
 import json
@@ -113,9 +114,11 @@ def configure(api):
         api.put(flows + alias + '/executions', dict(step, requirement='REQUIRED'))
     browser = api.flow(BROWSER)
     verify_flows(browser, api.flow(DENY))
+    references = []
     for step, value in zip(browser[4:6], ('pwd', 'webauthn'), strict=True):
-        api.post(executions + step['id'] + '/config',
-                 dict(alias='lab-' + value, config={'default.reference.value': value, 'default.reference.maxAge': '120'}))
+        body = dict(alias='lab-' + value, config={'default.reference.value': value, 'default.reference.maxAge': '120'})
+        api.post(executions + step['id'] + '/config', body)
+        references.append(dict(execution=step['id'], submitted=body, sha256=digest(canonical(body))))
     mappers = api.call('/serverinfo', base='/admin')['protocolMapperTypes']['openid-connect']
     require(any(m['id'] == 'oidc-amr-mapper' for m in mappers), 'AMR mapper missing')
     api.post('/clients/' + api.client(CONSOLE)['id'] + '/protocol-mappers/models',
@@ -123,6 +126,7 @@ def configure(api):
                   config={'id.token.claim': 'true', 'access.token.claim': 'true', 'lightweight.claim': 'true'}))
     action = '/authentication/required-actions/webauthn-register'
     api.put(action, dict(api.call(action), enabled=True, defaultAction=False))
+    return references
 
 
 def now():
@@ -154,36 +158,91 @@ def ceremony(browse, user, mode, key='primary'):
 
 
 def events(api):
-    return api.call('/events?max=500'), api.call('/admin-events?max=500')
+    streams = [api.call('/' + name + '?max=500') for name in ('events', 'admin-events')]
+    require(all(isinstance(stream, list) and len(stream) < 500 for stream in streams), 'event coverage')
+    return streams
 
 
-def audit_login(events, admin, user, session, realm, client, bound, enrolled, read_window):
+def reference(run, *values):
+    return digest(canonical([run, *values]))
+
+
+def verify_reads(reads, admin, binding, session, exchange, expires, finished, correlation):
+    require(isinstance(reads, list) and len(reads) == 2, 'missing replica read')
+    require(type(expires) is int and len(set(binding['routes'])) == 2, 'read bounds')
+    pair = []
+    previous = exchange
+    for node, read in enumerate(reads):
+        start, end = read['startMs'], read['endMs']
+        require(type(start) is int and type(end) is int and previous <= start <= end <= finished
+                and end < expires, 'read window')
+        previous = end
+        require(type(read['node']) is int and type(read['served']) is int and read['node'] == read['served'] == node
+                and read['tokenMatch'] is True and read['method'] == 'GET' and read['path'] == MASTER
+                and type(read['status']) is int and read['status'] == 200, 'read attribution')
+        projection = dict(realm='master', realmId=binding['realm'], browserFlow=BROWSER, directGrantFlow=DENY)
+        require(all(read[k] == v for k, v in projection.items()), 'read representation')
+        pair.append(dict(replica=node, routeRef=binding['routes'][node], startMs=start, endMs=end,
+                         method=read['method'], path=read['path'], status=read['status'], tokenMatch=True,
+                         realmSha256=digest(canonical(projection))))
+    native = []
+    for event in admin:
+        if event['operationType'] != 'READ' or not exchange <= event['time'] <= finished:
+            continue
+        actor = event['authDetails']
+        require(event['resourceType'] == 'REALM' and 'error' not in event
+                and event.get('resourcePath') in ('realms/master', 'master')
+                and actor.get('realmId') == event['realmId'] == binding['realm']
+                and actor.get('userId') == binding['user'] and actor.get('clientId') == binding['client']
+                and actor.get('sessionId') == session
+                and any(r['startMs'] <= event['time'] <= r['endMs'] for r in pair), 'conflicting native read')
+        native.append(digest(canonical(event)))
+    return dict(method='session-bound-get-v1', nativeReadObserved=bool(native), nativeReadRefs=native,
+                exchangeRef=correlation, reads=pair,
+                readsSha256=reference(binding['run'], binding['policySha256'], correlation, pair))
+
+
+def audit_login(events, admin, binding, result, credential, finished):
+    session, user = result['session'], binding['user']
+    require(isinstance(session, str) and session and user == result['user'] and result['uv'] is True,
+            'fresh subject')
+    for key in ('amr', 'idAmr'):
+        require(isinstance(result[key], list) and sorted(result[key]) == ['pwd', 'webauthn'], 'token AMR')
     login = one(x for x in events if x['type'] == 'LOGIN' and x.get('sessionId') == session)
     details = login['details']
-    require(login['realmId'] == realm and login['userId'] == user and login['clientId'] == CONSOLE
-            and login['time'] > bound and login['ipAddress'] and details['auth_type'] == 'code'
+    code = details['code_id']
+    require(isinstance(code, str) and code and login['ipAddress'] and details['auth_type'] == 'code'
             and details['auth_method'] == 'openid-connect' and details['credential_type'] == 'webauthn'
             and details['web_authn_authenticator_user_verification_checked'] == 'true'
-            and details['public_key_credential_id'] in enrolled
+            and details['public_key_credential_id'] == credential
             and details['redirect_uri'] == ORIGIN + '/admin/master/console/', 'LOGIN correlation')
-    exchange = one(x for x in events if x['type'] == 'CODE_TO_TOKEN' and x.get('sessionId') == session)
-    require(exchange['details']['code_id'] == details['code_id'] and exchange['clientId'] == CONSOLE
-            and exchange['time'] >= login['time'] and exchange['userId'] == user and exchange['realmId'] == realm, 'code exchange')
-    actions = [x for x in admin if x['time'] >= exchange['time'] and x['realmId'] == realm
-               and x['authDetails']['realmId'] == realm and x['authDetails']['clientId'] == client
-               and x['authDetails']['userId'] == user and x['resourceType'] == 'REALM']
-    update = one(x for x in actions if x['operationType'] == 'UPDATE' and 'error' not in x
-                 and json.loads(x['representation']) == {'browserFlow': BROWSER})
-    reads = [x for x in actions if x['operationType'] == 'READ' and 'error' not in x
-             and x.get('resourcePath') in ('realms/master', 'master')
-             and x['authDetails'].get('sessionId') == session
-             and read_window[0] <= x['time'] <= read_window[1]]
-    return dict(loginMs=login['time'], exchangeMs=exchange['time'], updateMs=update['time'],
-                loginFields=sorted(login), detailFields=sorted(details), adminFields=sorted(update),
-                actorFields=sorted(update['authDetails']), readEvent=bool(reads),
-                readsSha256=digest(canonical(reads)) if reads else None, readWindowMs=read_window,
-                amr=['pwd', 'webauthn'], uv=True, credential=digest(details['public_key_credential_id'].encode()),
-                correlation=digest(canonical([login, exchange, update])))
+    candidates = [x for x in events if x['type'] in ('LOGIN', 'CODE_TO_TOKEN')
+                  and (x.get('sessionId') == session or x.get('details', {}).get('code_id') == code)]
+    require(len(candidates) == 2, 'ambiguous event pair')
+    exchange = one(x for x in candidates if x['type'] == 'CODE_TO_TOKEN')
+    for event in candidates:
+        require('error' not in event and event['realmId'] == binding['realm'] and event['userId'] == user
+                and event['clientId'] == CONSOLE and event['sessionId'] == session
+                and event['details']['code_id'] == code and type(event['time']) is int, 'event actor')
+    require(binding['readyMs'] < login['time'] <= exchange['time'], 'stale event')
+    if 'token_id' in exchange['details']:
+        require(result['tokenId'] and exchange['details']['token_id'] == result['tokenId'], 'token identifier')
+    run = binding['run']
+
+    def projection(event):
+        return dict(type=event['type'], timeMs=event['time'], client=event['clientId'],
+                    realmRef=reference(run, event['realmId']), userRef=reference(run, event['userId']),
+                    sessionRef=reference(run, event['sessionId']), codeRef=reference(run, event['details']['code_id']))
+
+    login_proof = dict(projection(login), credential=reference(run, credential), uv=True,
+                       redirectRef=reference(run, details['redirect_uri']))
+    exchange_proof = dict(projection(exchange), tokenIdChecked='token_id' in exchange['details'])
+    correlation = digest(canonical([login_proof, exchange_proof]))
+    record = verify_reads(result['reads'], admin, binding, session, exchange['time'], result['expiresMs'],
+                          finished, correlation)
+    return dict(login=login_proof, exchange=exchange_proof, correlation=correlation,
+                amr=result['amr'], idAmr=result['idAmr'], expiresMs=result['expiresMs'],
+                policySha256=binding['policySha256'], recordD=record)
 
 
 def denied(api, browse, user, mode):
@@ -216,6 +275,46 @@ def cross_realm(api):
              email='other@example.test', credentials=[dict(type='password', value=password, temporary=False)]),
              201, base)
     return password, digest(canonical(api.call(base=base)))
+
+
+def audit_settings(api):
+    settings = api.call('/events/config')
+    require(settings['adminEventsEnabled'] and settings['adminEventsDetailsEnabled'] and settings['eventsEnabled']
+            and set(EVENTS) <= set(settings['enabledEventTypes']) and settings['eventsExpiration'] >= 86400,
+            'audit settings')
+    return settings
+
+
+def policy_snapshot(api, references):
+    realm = api.call()
+    require(realm['browserFlow'] == BROWSER and realm['directGrantFlow'] == DENY
+            and all(realm[k] == v for k, v in POLICY.items()) and not realm['webAuthnPolicyExtraOrigins']
+            and realm['attributes']['frontendUrl'] == ORIGIN and realm['sslRequired'] == 'all', 'realm drift')
+    flows = [api.flow(BROWSER), api.flow(DENY)]
+    verify_flows(*flows)
+    clients = api.call('/clients?max=500')
+    require(0 < len(clients) < 500 and all(c['directAccessGrantsEnabled'] is False for c in clients),
+            'client grants')
+    require(all(not c.get('authenticationFlowBindingOverrides') for c in clients), 'client override')
+    console = one(c for c in clients if c['clientId'] == CONSOLE)
+    mapper = one(m for m in console['protocolMappers'] if m['protocolMapper'] == 'oidc-amr-mapper')
+    require(all(mapper['config'].get(k) == 'true' for k in ('id.token.claim', 'access.token.claim',
+                                                           'lightweight.claim')), 'AMR claims')
+    # Keycloak masks these values in readback and native events. Check the exact accepted
+    # input, bound execution and alias. The pilot also checks actual AMR and caps age at 120 s.
+    refs = []
+    for step, ref in zip(flows[0][4:6], references, strict=True):
+        config = api.call('/authentication/config/' + step['authenticationConfig'])
+        require(ref['execution'] == step['id'] and config['id'] == step['authenticationConfig']
+                and config['alias'] == ref['submitted']['alias'], 'AMR execution binding')
+        values = config['config']
+        require(set(values) == set(ref['submitted']['config']) and all(v and not v.strip('*') for v in values.values()),
+                'unexpected AMR readback')
+        refs.append(dict(ref, id=config['id'], readback='masked'))
+    settings = audit_settings(api)
+    return dict(realm=realm['id'], client=console['id'], flows=flows, policy=POLICY, mapper=mapper['config'],
+                references=refs, audit=sorted(settings['enabledEventTypes']), retention=settings['eventsExpiration'],
+                clients=sorted((c['id'], c['clientId'], c['directAccessGrantsEnabled']) for c in clients))
 
 
 def negative_api(api, user, other):
@@ -259,7 +358,7 @@ def recover(send, browse, user, root, client, secret, baseline, original, other_
                 and [recovery.flow(k) for k in baseline.values()] == original
                 and recovery.flow(BROWSER) and digest(canonical(recovery.call(base='/admin/realms/fixture-other'))) == other_digest,
                 'rollback drift')
-    ceremony(browse, user, 'baseline')
+    active = ceremony(browse, user, 'baseline')['session']
     elapsed = now() - start
     require(elapsed < 300000, 'Tier 1 timeout')
     replacement = recovery.post('/clients/' + client + '/client-secret', {}, 200)['value']
@@ -282,11 +381,113 @@ def recover(send, browse, user, root, client, secret, baseline, original, other_
     require(kinds.count('CLIENT_LOGIN') == 3 and kinds.count('CLIENT_LOGIN_ERROR') == 3
             and kinds.count('ADMIN_EVENT') >= 3 and kinds.count('CUSTODY_UNSEAL') == 1, 'alert coverage')
     require(all(0 <= n['receivedTimeMs'] - n['eventTimeMs'] <= 60000 for n in notices), 'alert latency')
-    return dict(rollbackMs=elapsed, oldSecret=[401, 401], newSecret=[200, 200], wrongSecret=401,
+    return active, dict(rollbackMs=elapsed, oldSecret=[401, 401], newSecret=[200, 200], wrongSecret=401,
                 delivery='private local outbox', simulatedUnseal=True, notices=notices)
 
 
-def rehearse(send, browse, bootstrap, root):
+def key_bytes(value):
+    return base64.b64decode(value + '=' * (-len(value) % 4), altchars=b'-_', validate=True)
+
+
+def binding_events(admin, realm, actor, cli, binding, since, run):
+    changes = [x for x in admin if x['time'] >= since and x['operationType'] == 'UPDATE'
+               and x['resourceType'] in ('REALM', 'CLIENT')]
+    bound = one(x for x in changes if x['resourceType'] == 'REALM')
+    disabled = one(x for x in changes if x.get('resourcePath') == 'clients/' + cli)
+    for event in (bound, disabled):
+        auth = event['authDetails']
+        require('error' not in event and event['realmId'] == auth['realmId'] == realm
+                and auth['clientId'] == actor and auth['userId'], 'binding actor')
+    require(len(changes) == 2 and disabled['time'] <= bound['time']
+            and json.loads(bound['representation']) == binding
+            and json.loads(disabled['representation']) == {'directAccessGrantsEnabled': False}, 'binding audit')
+    require(bound['authDetails']['userId'] == disabled['authDetails']['userId'], 'binding user')
+    projected = native_evidence(run, [], [bound, disabled])['admin']
+    return dict(boundMs=bound['time'], disabledMs=disabled['time'], actor=projected[0]['userRef'],
+                changes=projected, bindingDigest=digest(canonical(projected)))
+
+
+def native_evidence(run, users, admins):
+    # Keep the full timeline without raw identifiers or representations.
+    def ref(value):
+        return reference(run, value) if value else None
+
+    user_events = []
+    for event in users:
+        details = event.get('details', {})
+        row = dict(type=event['type'], timeMs=event['time'], success='error' not in event,
+                   realmRef=ref(event.get('realmId')), userRef=ref(event.get('userId')),
+                   clientRef=ref(event.get('clientId')), sessionRef=ref(event.get('sessionId')),
+                   codeRef=ref(details.get('code_id')), credential=ref(details.get('public_key_credential_id')),
+                   redirectRef=ref(details.get('redirect_uri')),
+                   uv=details.get('web_authn_authenticator_user_verification_checked') == 'true')
+        user_events.append(row)
+    changes = []
+    for event in admins:
+        actor = event['authDetails']
+        changes.append(dict(type=event['operationType'], resource=event['resourceType'], timeMs=event['time'],
+                            success='error' not in event, realmRef=ref(event.get('realmId')),
+                            actorRealmRef=ref(actor.get('realmId')), userRef=ref(actor.get('userId')),
+                            clientRef=ref(actor.get('clientId')), sessionRef=ref(actor.get('sessionId')),
+                            targetRef=ref(event.get('resourcePath') or event.get('realmId')),
+                            representationRef=ref(event.get('representation'))))
+    return dict(limit=500, userCount=len(users), adminCount=len(admins), users=user_events, admin=changes,
+                capturedMs=now())
+
+
+def confirm_profile(active, sessions):
+    require(active and active in {s['id'] for s in sessions}, 'profile A lost')
+
+
+def verify_sign_in(sign_in, binding):
+    pair = sign_in['recordD']
+    require(sign_in['policySha256'] == binding['policySha256']
+            and sign_in['login']['timeMs'] > binding['readyMs']
+            and sign_in['correlation'] == pair['exchangeRef'] == digest(canonical([sign_in['login'], sign_in['exchange']]))
+            and pair['readsSha256'] == reference(binding['run'], binding['policySha256'],
+                                                 sign_in['correlation'], pair['reads'])
+            and [r['replica'] for r in pair['reads']] == [0, 1]
+            and [r['routeRef'] for r in pair['reads']] == binding['routes'], 'receipt mismatch')
+
+
+def verify_pair(sign_ins, binding):
+    require(len(sign_ins) == 2 and len({s['login']['credential'] for s in sign_ins}) == 2
+            and len({s['login']['sessionRef'] for s in sign_ins}) == 2, 'distinct sign-ins')
+    for s in sign_ins:
+        verify_sign_in(s, binding)
+
+
+def verify_complete(report):
+    verify_pair(report['signIns'], report)
+    repeat = report.get('postRemoval')
+    require(isinstance(repeat, dict), 'missing post-removal sign-in')
+    verify_sign_in(repeat, report)
+    before = [s['login'] for s in report['signIns']]
+    cleanup = report['revocation']
+    require(cleanup['remainingSessions'] == cleanup['remainingOtp'] == 0
+            and all(s['recordD']['reads'][-1]['endMs'] <= cleanup['completedMs'] for s in report['signIns'])
+            and cleanup['completedMs'] < repeat['login']['timeMs']
+            and repeat['login']['credential'] == before[0]['credential']
+            and repeat['login']['sessionRef'] not in {s['sessionRef'] for s in before}, 'post-removal evidence')
+
+
+def cleanup_credentials(report, api, path, credentials, active, close_profile):
+    verify_pair(report['signIns'], report)
+    require(report['cancelMs'] and len(report['denials']) == 2 and report['reader']['deleted'] == 404,
+            'missing denial evidence')
+    confirm_profile(active, api.call(path + '/sessions'))
+    report['profileA'] = dict(sessionRef=reference(report['run'], active), checkedMs=now())
+    close_profile()
+    print('V1–V5 verified. Testing session and OTP cleanup.', flush=True)
+    api.post(path + '/logout', {}, 204)
+    require(not api.call(path + '/sessions'), 'pre-change sessions remain')
+    otp = one(c for c in credentials if c['type'] == 'otp')
+    api.call(path + '/credentials/' + otp['id'], 'DELETE', expected=204)
+    require(not any(c['type'] == 'otp' for c in api.call(path + '/credentials')), 'OTP remains')
+    report['revocation'] = dict(completedMs=now(), remainingSessions=0, remainingOtp=0)
+
+
+def rehearse(send, browse, bootstrap, root, routes, close_profile):
     def setup(i=0):
         return API(send, i, 'lab-setup', bootstrap)
 
@@ -299,9 +500,7 @@ def rehearse(send, browse, bootstrap, root):
     api.put('', dict(attributes={'frontendUrl': ORIGIN}, sslRequired='all', **POLICY))
     api = setup()
     realm = api.call()
-    config = api.call('/events/config')
-    require(config['adminEventsEnabled'] and config['adminEventsDetailsEnabled'] and config['eventsEnabled']
-            and set(EVENTS) <= set(config['enabledEventTypes']), 'audit settings')
+    audit_settings(api)
     require(realm['sslRequired'] == 'all' and realm['attributes']['frontendUrl'] == ORIGIN, 'origin')
     report['loopback'] = dict(https8443='verified backend CA and DNS SAN', http8080='refused', replicas=2)
     baseline = dict(browserFlow='browser', directGrantFlow='direct grant')
@@ -315,16 +514,19 @@ def rehearse(send, browse, bootstrap, root):
     user['lastStep'] = int(time.time() // 30)
     require(api.grant(password_form(user))['access_token'], 'positive control')
     print('Baseline password + TOTP accepted. Preparing flows and virtual keys.', flush=True)
-    configure(api)
+    references = configure(api)
     reader_path = '/users/' + reader['id']
     roles = reader_path + '/role-mappings/realm'
     api.call(roles, 'DELETE', api.call(roles), 204)
     require(not api.call(roles + '/composite') and not api.call(reader_path + '/role-mappings').get('clientMappings'),
             'reader privileges')
+    keys = {}
     for person, key in [(reader, 'reader'), (user, 'primary'), (user, 'backup')]:
         api = setup()
         api.put('/users/' + person['id'], dict(requiredActions=['webauthn-register']))
-        ceremony(browse, person, 'enroll', key)
+        registration = ceremony(browse, person, 'enroll', key)
+        if person is user:
+            keys[key] = key_bytes(registration['assertedKey'])
         print('Enrolled', key, flush=True)
     api = setup()
     credentials = api.call('/users/' + user['id'] + '/credentials')
@@ -337,69 +539,91 @@ def rehearse(send, browse, bootstrap, root):
     canary = ceremony(browse, user, 'canary')
     require(api.call()['browserFlow'] == 'browser' and any(x.get('sessionId') == canary['session']
             and x['clientId'] == 'account-console' for x in api.call('/events?type=LOGIN')), 'canary login')
-    api.put('/clients/' + account['id'], dict(authenticationFlowBindingOverrides={}))
+    # The client update merges overrides. Explicitly clear the canary binding and read it back.
+    api.put('/clients/' + account['id'], dict(authenticationFlowBindingOverrides={'browser': ''}))
+    require(not api.client('account-console').get('authenticationFlowBindingOverrides'), 'canary override remains')
     cli = api.client('admin-cli')['id']
-    api.put('/clients/' + cli, dict(directAccessGrantsEnabled=False))
+    actor = api.client('lab-setup')['id']
     binding = dict(browserFlow=BROWSER, directGrantFlow=DENY)
-    api.put('', binding)
-    users, admins = events(api)
-    bound = one(x for x in admins if x['resourceType'] == 'REALM' and x['operationType'] == 'UPDATE'
-                and json.loads(x['representation']) == binding)
-    disabled = one(x for x in admins if x.get('resourcePath') == 'clients/' + cli
-                   and json.loads(x['representation']) == {'directAccessGrantsEnabled': False})
-    enrolled = {x['details']['public_key_credential_id'] for x in users if x['type'] == 'UPDATE_CREDENTIAL'
-                and x['userId'] == user['id'] and x['time'] <= bound['time']
-                and x['details']['credential_type'] == 'webauthn'}
-    require(len(enrolled) == 2 and disabled['time'] <= bound['time'], 'binding audit')
-    report['enrollments'] = [dict(timeMs=x['time'], sha256=digest(canonical(x))) for x in users
-                             if x['type'] == 'UPDATE_CREDENTIAL' and x['userId'] == user['id']
-                             and x['details']['credential_type'] == 'webauthn']
-    report.update(binding=binding, bindingMs=bound['time'], enrollmentCount=len(enrolled),
-                  flows=[api.flow(BROWSER), api.flow(DENY)], bindingDigest=digest(canonical([bound, disabled])))
-    report['flowSha256'] = digest(canonical(report['flows']))
-    console = api.client(CONSOLE)['id']
-    report['signIns'] = []
-    for key in ('primary', 'backup'):
+    run = secrets.token_hex(16)
+    report.update(run=run, routes=routes, rule='session-bound-get-v1')
+
+    def switch(payload):
+        audit_settings(api)
+        start = now()
+        api.put('/clients/' + cli, dict(directAccessGrantsEnabled=False))
+        api.put('', payload)
+        users, admins = events(api)
+        return users, binding_events(admins, realm['id'], actor, cli, payload, start, run)
+
+    users, report['trialBinding'] = switch(binding)
+    registrations = [x for x in users if x['type'] == 'UPDATE_CREDENTIAL' and x['userId'] == user['id']
+                     and x['details']['credential_type'] == 'webauthn']
+    require(len(registrations) == 2 and all(x['realmId'] == realm['id'] and 'error' not in x
+            and x['time'] <= report['trialBinding']['boundMs'] for x in registrations), 'enrollment events')
+    enrolled = {key_bytes(x['details']['public_key_credential_id']): x for x in registrations}
+    inventory = {key_bytes(json.loads(c['credentialData'])['credentialId']) for c in credentials
+                 if c['type'] == 'webauthn'}
+    require(len(enrolled) == 2 and set(enrolled) == inventory == set(keys.values()), 'enrollment inventory')
+    registrations = native_evidence(run, registrations, [])['users']
+    report['enrollments'] = [dict(row, sha256=digest(canonical(row))) for row in registrations]
+
+    # Finish the destructive rollback trial first. V1–V5 must all describe the switch used for cleanup.
+    print('Enrollment verified. Simulating broken RP binding.', flush=True)
+    api.put('', dict(POLICY, webAuthnPolicyRpId='unrelated.lan.test'))
+    require(api.call()['webAuthnPolicyRpId'] == 'unrelated.lan.test', 'lockout not applied')
+    report['lockoutMs'] = denied(api, browse, user, 'locked')
+    active, report['recovery'] = recover(send, browse, user, root, client, secret, baseline, original, other_digest)
+    print('Tier 1 and rotation verified. Checking fresh binding.', flush=True)
+    api = setup()
+    _, report['binding'] = switch({**binding, **POLICY})
+
+    def converged():
+        snapshot = policy_snapshot(setup(), references)
+        require(snapshot == policy_snapshot(setup(1), references), 'replica disagreement')
+        return snapshot
+
+    snapshot = converged()
+    require(snapshot['realm'] == realm['id'], 'wrong realm')
+    report.update(snapshot=snapshot, flows=snapshot['flows'], flowSha256=digest(canonical(snapshot['flows'])),
+                  policySha256=digest(canonical([snapshot, report['binding']])), readyMs=now())
+    proof = dict(run=run, routes=routes, policySha256=report['policySha256'], readyMs=report['readyMs'],
+                 realm=realm['id'], client=snapshot['client'], user=user['id'])
+    path = '/users/' + user['id']
+    sessions = {s['id'] for s in api.call(path + '/sessions')}
+
+    def sign_in(key):
+        start = now()
         result = ceremony(browse, user, 'login', key)
-        require(result['update'] == 204, 'audited no-change write')
-        report['signIns'].append(audit_login(*events(api), user['id'], result['session'], realm['id'], console,
-                                              bound['time'], enrolled, result['readWindow']))
-        report['signIns'][-1]['replicas'] = result['replicas']
-    require(len({x['credential'] for x in report['signIns']}) == 2, 'distinct keys')
-    if not all(x['readEvent'] for x in report['signIns']):
-        report['gaps'].append('Record D: no native READ event for authenticated GET. Separate UPDATE witnessed.')
-    print('Fresh UV, AMR and same-session audit checks complete.', flush=True)
-    report['cancelMs'] = denied(api, browse, user, 'cancel')
+        finish = now()
+        require(result['session'] not in sessions and key_bytes(result['assertedKey']) == keys[key], 'stale login')
+        sessions.add(result['session'])
+        users, admin = events(setup())
+        require(not any(x['time'] > report['binding']['boundMs'] and x['operationType'] != 'READ'
+                        and x['resourceType'] not in ('USER', 'USER_SESSION') for x in admin), 'policy changed')
+        credential = enrolled[keys[key]]['details']['public_key_credential_id']
+        return audit_login(users, admin, dict(proof, readyMs=max(start, proof['readyMs'])), result, credential, finish)
+
+    report['signIns'] = [sign_in(key) for key in ('primary', 'backup')]
+    verify_pair(report['signIns'], proof)
+    print('Both keys passed the same-token read checks.', flush=True)
+    report['cancelMs'] = denied(setup(), browse, user, 'cancel')
     while int(time.time() // 30) <= user['lastStep']:
         time.sleep(0.5)
     report['denials'] = [negative_api(setup(i), user, other) for i in range(2)]
     api = setup()
     result = ceremony(browse, reader, 'reader', 'reader')
-    require(result['list'] == 403, 'reader realm list')
+    require(result['list'] == 403 and result['replicas'] == [403, 403], 'reader denial')
     api.call(reader_path, 'DELETE', expected=204)
     api.call(reader_path, expected=404)
-    report['reader'] = dict(master=result['replicas'], realms=403, deleted=404)
-    print('Denials verified. Simulating broken RP binding.', flush=True)
-    api.put('', dict(POLICY, webAuthnPolicyRpId='unrelated.lan.test'))
-    require(api.call()['webAuthnPolicyRpId'] == 'unrelated.lan.test', 'lockout not applied')
-    report['lockoutMs'] = denied(api, browse, user, 'locked')
-    report['recovery'] = recover(send, browse, user, root, client, secret, baseline, original, other_digest)
-    # Independent happy-path exercise after proving rollback with the original TOTP intact.
-    print('Tier 1 and rotation verified. Testing session and OTP cleanup.', flush=True)
+    report['reader'] = dict(master=result['replicas'], realms=403, deleted=404,
+                            userRef=reference(run, reader['id']), effectiveRealmRoles=[], clientMappings=[])
+    require(converged() == snapshot, 'pre-cleanup policy drift')
     api = setup()
-    api.put('/clients/' + cli, dict(directAccessGrantsEnabled=False))
-    api.put('', {**binding, **POLICY})
-    path = '/users/' + user['id']
-    require(api.call(path + '/sessions'), 'missing pre-change sessions')
-    api.post(path + '/logout', {}, 204)
-    require(not api.call(path + '/sessions'), 'pre-change sessions remain')
-    otp = one(c for c in credentials if c['type'] == 'otp')
-    api.call(path + '/credentials/' + otp['id'], 'DELETE', expected=204)
-    require(not any(c['type'] == 'otp' for c in api.call(path + '/credentials')), 'OTP remains')
-    result = ceremony(browse, user, 'login')
-    require(result['update'] == 204, 'post-removal update')
-    report['postRemoval'] = audit_login(*events(api), user['id'], result['session'], realm['id'], console,
-                                        bound['time'], enrolled, result['readWindow'])
-    report['postRemoval']['replicas'] = result['replicas']
+    cleanup_credentials(report, api, path, credentials, active, close_profile)
+    require(converged() == snapshot, 'post-cleanup policy drift')
+    report['postRemoval'] = sign_in('primary')
+    report['native'] = native_evidence(run, *events(setup()))
+    verify_complete(report)
     report['publicFixture'] = 'ping and private path closures before and after'
     return report
