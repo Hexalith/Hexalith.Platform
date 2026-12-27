@@ -31,6 +31,7 @@ public sealed class PlatformFixturePackageQualificationTests
             "WorksDelegationVerifier.cs",
             "WorksRegistry.props",
             "WorksRegistryActorServices.cs",
+            "WorksRegistryDenialHandler.cs",
             "WorksRegistryUiGateway.cs",
             "WorksRegistryWriter.targets",
         ];

@@ -170,6 +170,7 @@ internal sealed class PlatformFixturePackageQualification
             "WorksDelegationVerifier.cs",
             "WorksRegistry.props",
             "WorksRegistryActorServices.cs",
+            "WorksRegistryDenialHandler.cs",
             "WorksRegistryUiGateway.cs",
             "WorksRegistryWriter.targets",
         ];
