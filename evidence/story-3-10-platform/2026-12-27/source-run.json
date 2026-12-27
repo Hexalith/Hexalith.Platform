@@ -1,0 +1,629 @@
+{
+  "scope": "SM-1 local source attempt",
+  "result": "blocked",
+  "candidateAcceptance": false,
+  "platformRevision": "a8d8eb107ede5472d99c1eb2be3da136f6c16d92",
+  "selected": [
+    "eventstore",
+    "tenants",
+    "parties",
+    "folders",
+    "projects",
+    "mcpcli",
+    "memories"
+  ],
+  "supportingModule": "conversations",
+  "expectedDirectReferences": {
+    "Hexalith.AI.Tools": "8b65088a6a606b48eacf2b42e440f4f173d02f1c",
+    "Hexalith.Agents": "7e612f99000af793d04c9197e9bcdf6c5101283e",
+    "Hexalith.Builds": "0818c1c0401f41507392b5a58382f57395c9d5c3",
+    "Hexalith.ChatBot": "3d79847f2b5cc75b7fc91c4d07273eb568b154fe",
+    "Hexalith.CiCd": "42c40d695232f76a1421882595e3510c04d0209b",
+    "Hexalith.Commons": "72cf348dba064fa1cb46540e89053530aa4e82e9",
+    "Hexalith.Conversations": "b09838c0b34fab72720c3f2418a7feef0660f805",
+    "Hexalith.EventStore": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+    "Hexalith.Folders": "cda8b6ce1286ab134f50ded9f770979f3e781dd3",
+    "Hexalith.FrontComposer": "2f3e33125ac13f794d391e5eaf3915aef389294e",
+    "Hexalith.McpCli": "417a214c77e9cdee44260d1cbd2ca2bca0c61123",
+    "Hexalith.Memories": "a198050c4f156db13a00b48a42026e6cb59ccb2f",
+    "Hexalith.Parties": "86cb1bad0f8b8b3096e9faa7bf498d4967a58f9c",
+    "Hexalith.PolymorphicSerializations": "52ab88703ca56fdc383a29bd72c55d037d38abf0",
+    "Hexalith.Projects": "89be3039c80efb7ee4a98ee9634b3bce9fc287a7",
+    "Hexalith.Tenants": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6",
+    "Hexalith.Timesheets": "786cdd087aa441c317d65fd5d79c37a2e68c9166",
+    "Hexalith.Works": "4a0fc563d1ce44c0dc5fe459d820563c27f1060e"
+  },
+  "toolchain": {
+    "dotnetSdk": "11.0.101",
+    "aspire": "17.0.2",
+    "daprCli": "1.19.1",
+    "daprRuntime": "1.19.3",
+    "dockerEngine": "29.10.2",
+    "builds": {
+      "version": "6.24.5",
+      "contentIdentity": "sha256:bbee5e0ae9b6d649c752ac327f2f3f6ccba99ae31f80cb2a3cab7e3a8289d2ec"
+    }
+  },
+  "plan": {
+    "platformDeclarationHash": "BD54663031698D74D3355762E1767603621006E3166CFDC1A18DA2832C622EB1",
+    "sourceMappingHash": "c5624f927cdbd0cbbc645f73e981e5ab8c6201e6d8faca01273bf5af266f88e2",
+    "compositionContentIdentity": "sha256:95c5afa45a106a0061591ecc3b5b84b3487e659c07176133cae6e9541e2edf4b",
+    "tenantNamespace": "g4t-0ee4e4d9effc"
+  },
+  "catalogReader": {
+    "generation": 1,
+    "rootDigest": "f718d2859ed3eabc42aef7b73b44c867096a5fdb6a31fe6dce4aef31d59ae123",
+    "operations": 166,
+    "publicAgentEligible": 66,
+    "publicAgentEligibleByDomain": {
+      "folders": {
+        "command": 16,
+        "query": 17
+      },
+      "party": {
+        "command": 4,
+        "query": 4
+      },
+      "projects": {
+        "command": 0,
+        "query": 10
+      },
+      "tenants": {
+        "command": 10,
+        "query": 5
+      }
+    },
+    "loadedArtifacts": [
+      {
+        "file": "Hexalith.Commons.Serialization.dll",
+        "informationalVersion": "1.0.0+72cf348dba064fa1cb46540e89053530aa4e82e9",
+        "sha256": "36e8ca4d8c5ceff08c057517a28f9c5370268dc5a9011677cafdc3a4f0097fff"
+      },
+      {
+        "file": "Hexalith.Conversations.Contracts.dll",
+        "informationalVersion": "1.0.0+b09838c0b34fab72720c3f2418a7feef0660f805",
+        "sha256": "cf4ca6d6efcb5c5988cbeb310939148b5fa265a4654f4d5d5b6adb81471bd024"
+      },
+      {
+        "file": "Hexalith.Conversations.EventStoreExtensions.dll",
+        "informationalVersion": "1.0.0+b09838c0b34fab72720c3f2418a7feef0660f805",
+        "sha256": "b8e89ec7940c1f3c93bc71cd74e2d207a0a1fc9d5b12807ade0c22c67230bc19"
+      },
+      {
+        "file": "Hexalith.Conversations.dll",
+        "informationalVersion": "1.0.0+b09838c0b34fab72720c3f2418a7feef0660f805",
+        "sha256": "95a9a4284ea1f6bcc6641a52584e6e0074065a57ece061ee948c3a1a4b862cc2"
+      },
+      {
+        "file": "Hexalith.EventStore.Client.dll",
+        "informationalVersion": "7.7.0+2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+        "sha256": "a05fce4616b4dca05f62ac117ccf40c91b57a3d409d47f6c1b6565e10cd0bfdb"
+      },
+      {
+        "file": "Hexalith.EventStore.Contracts.dll",
+        "informationalVersion": "7.7.0+2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+        "sha256": "a642a79ea2215d089647d375f030114cd74325555836e1d912e6712443881264"
+      },
+      {
+        "file": "Hexalith.EventStore.DomainService.dll",
+        "informationalVersion": "7.7.0+2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+        "sha256": "0c5b59916f0538dab414bea39ade8d84a84862e755458b3244f1c770978d9d73"
+      },
+      {
+        "file": "Hexalith.EventStore.ServiceDefaults.dll",
+        "informationalVersion": "7.7.0+2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+        "sha256": "081b5c6bca2f50aa7fc16a3927e890ecaa05a77ecc07c8e8e62222b81221583f"
+      },
+      {
+        "file": "Hexalith.Folders.Contracts.dll",
+        "informationalVersion": "1.0.0+cda8b6ce1286ab134f50ded9f770979f3e781dd3",
+        "sha256": "50e1505c643da76ad1e0bf59990e9bd99d64ef7315214893f0d9975316db6baf"
+      },
+      {
+        "file": "Hexalith.Folders.EventStoreExtensions.dll",
+        "informationalVersion": "1.0.0+cda8b6ce1286ab134f50ded9f770979f3e781dd3",
+        "sha256": "1039091eb7468b87ac7b8f615fe33376c8fa81bdadb9a34109a26747eda0ef2a"
+      },
+      {
+        "file": "Hexalith.McpCli.Abstractions.dll",
+        "informationalVersion": "3.0.0+417a214c77e9cdee44260d1cbd2ca2bca0c61123",
+        "sha256": "7046f67c36566d7dab18dabc3817e4878f86d9fb87e67d900b9fc185166ed719"
+      },
+      {
+        "file": "Hexalith.Memories.Contracts.dll",
+        "informationalVersion": "1.0.0+a198050c4f156db13a00b48a42026e6cb59ccb2f",
+        "sha256": "711a48ffee5011ed6a4efa935d70ee154898729a6edb24791d37481c676d7f0d"
+      },
+      {
+        "file": "Hexalith.Memories.EventStore.dll",
+        "informationalVersion": "1.0.0+a198050c4f156db13a00b48a42026e6cb59ccb2f",
+        "sha256": "11fcac9e9b3c22aec9294a502c4156182f34703f8368d1b1044f7c0a78d909d1"
+      },
+      {
+        "file": "Hexalith.Memories.EventStoreExtensions.dll",
+        "informationalVersion": "1.0.0+a198050c4f156db13a00b48a42026e6cb59ccb2f",
+        "sha256": "24a579e1e9b6930c1e45489b6f70a485663980e6ff112bf9aeb41ea9d5cbdd20"
+      },
+      {
+        "file": "Hexalith.Parties.Contracts.dll",
+        "informationalVersion": "1.0.0+86cb1bad0f8b8b3096e9faa7bf498d4967a58f9c",
+        "sha256": "a044bf6bce95728baa76aeb563011787a35ee6053db9a87bc0214e63973fe86b"
+      },
+      {
+        "file": "Hexalith.Parties.EventStoreExtensions.dll",
+        "informationalVersion": "1.0.0+86cb1bad0f8b8b3096e9faa7bf498d4967a58f9c",
+        "sha256": "f28a0538c20b5f0089fb0c8b8b56444bd082296d210bfe0267ca3dfefc869e5a"
+      },
+      {
+        "file": "Hexalith.Platform.CatalogBuilder.dll",
+        "informationalVersion": "1.0.0",
+        "sha256": "62ed1dd1f8747bbad8a4a3cba4061df19500f2a5ad2e81dfbd064b4a4112e31f"
+      },
+      {
+        "file": "Hexalith.Projects.Contracts.dll",
+        "informationalVersion": "1.0.0+89be3039c80efb7ee4a98ee9634b3bce9fc287a7",
+        "sha256": "920ef6762f1a605595e018a8f4f9fa6dc7c58ebc2e90ea3969c794bd8df949d1"
+      },
+      {
+        "file": "Hexalith.Projects.EventStoreExtensions.dll",
+        "informationalVersion": "1.0.0+89be3039c80efb7ee4a98ee9634b3bce9fc287a7",
+        "sha256": "73ba4e4bbca7e57bd30ae9cd1ab468623b791515e9da27d8cc9630fe0b7f5838"
+      },
+      {
+        "file": "Hexalith.Tenants.Contracts.dll",
+        "informationalVersion": "8.2.6+f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6",
+        "sha256": "6a22e6911034897b2760e956cd4dab1ba6e2d5d4d77e3cdbebc868170179004c"
+      },
+      {
+        "file": "Hexalith.Tenants.Server.dll",
+        "informationalVersion": "8.2.6+f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6",
+        "sha256": "b8aef17c105e5b86dbd14f614a31c4e621b2eb3be655cafdcf102e956656ffc9"
+      }
+    ]
+  },
+  "containers": [
+    {
+      "name": "/dapr-placement-mtls-dfdhfyav",
+      "image": "daprio/dapr:1.19.3",
+      "imageId": "sha256:06e325497e887fb2f410ac5f398dc8f48d54673a7a60d536ceaddf0fc56618fa",
+      "id": "2c5101438c886f52dd5b5a677bacf1dad480fdc622b3cef0f95e20798936496b"
+    },
+    {
+      "name": "/dapr-scheduler-mtls-wmvxkhkm",
+      "image": "daprio/dapr:1.19.3",
+      "imageId": "sha256:06e325497e887fb2f410ac5f398dc8f48d54673a7a60d536ceaddf0fc56618fa",
+      "id": "45f1d315e1d3480ccb8e4c469ae41e65ec24562ef30da2e17b875210ec8c02d3"
+    },
+    {
+      "name": "/platform-local-realm-dkjuaxnw",
+      "image": "quay.io/keycloak/keycloak:26.6.4",
+      "imageId": "sha256:0aae0de7fca85525f727d3354df17896092de8bb26ae4c12d89c77e5df8cbce4",
+      "id": "546413f72c7ae92fa9da5ae4cfb4c07efba62d624b2f45b91021a57d5eafa3ca"
+    },
+    {
+      "name": "/memories-graph-hbsfwvbk",
+      "image": "falkordb/falkordb:latest",
+      "imageId": "sha256:bef8acb1d8ed9ff8d2ea251767e75c6c05cfa759f7c6bc7e1c122f27d0ea4d7f",
+      "id": "f132b2371db69d9cf142752e38f9bc4938721fbfe7fcfe760df81c3122bab173"
+    },
+    {
+      "name": "/memories-vectors-ntrmmfbp",
+      "image": "redis/redis-stack:latest",
+      "imageId": "sha256:5d5154123426693540ea6c1d9e638eae2bf2024879c839db6fcfdd7717e817c7",
+      "id": "73bcb85bafd87cf1d1c24c5d76402291a226535a7db88ed9d77d164fc68a0a92"
+    },
+    {
+      "name": "/dapr-sentry-wutyqutz",
+      "image": "daprio/sentry:1.19.3",
+      "imageId": "sha256:da43dbb534adbf32bf34e4b3be7bafd591ea5aa83f34e553aba7eec95a145eeb",
+      "id": "e5e2d72f41e69c8f1a5f670598f3a31a85d4f54ae7f5cdf0e2fb3186fef27264"
+    },
+    {
+      "name": "/hexalith-g4-0ee4e4d9effcfd62771ee7462afd35ba-redis",
+      "image": "docker.io/library/redis@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf",
+      "imageId": "sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf",
+      "id": "c4c5160ac4a8bb7c770b33cb96c831a5f00bd429d7aebc1d66db9aebe8e4a9ac"
+    }
+  ],
+  "client": {
+    "outputSha256": {
+      "Hexalith.McpCli.dll": "d4b620f18497c517485e4b7b522351c6f35f047f8501936c44973e8dd3df50ba",
+      "Hexalith.EventStore.Contracts.dll": "67f7616d61aae474492c55b131a48c969f2c1559eba2e1a1379cab7c9793464a",
+      "Hexalith.Parties.Contracts.dll": "cd71e376a96137dbbdc157933bb23de133591e0375fa45e72666f102f128777e",
+      "Hexalith.Projects.Contracts.dll": "2a120067d34c23ac7ea9f8d8f2312da2b21c8829cc0d9869ae3d0c00d554b7f5",
+      "Hexalith.Tenants.Contracts.dll": "6d09f5665dc0e2e51e692fd4ab79bd05ebe24f65fc6cc07250855bcf0d623ef1"
+    },
+    "contractsRestore": {
+      "Hexalith.EventStore.Contracts/7.7.0": "project",
+      "Hexalith.Parties.Contracts/1.0.0": "project",
+      "Hexalith.Projects.Contracts/1.0.0": "project",
+      "Hexalith.Tenants.Contracts/8.2.6": "project"
+    },
+    "generatedManifestSha256": "dcbc742592cfc985dbfbbca4e07bc7c1ca06ec984a7abd93e2361d931985a3c7",
+    "generatedManifestEntries": [],
+    "nonServiceUsersInRealm": 0,
+    "connection": {
+      "issuer": "http://127.0.0.1:24398/realms/hexalith-local",
+      "gateway": "http://127.0.0.1:17363",
+      "audience": "hexalith-eventstore",
+      "tokenSource": "bearer-env",
+      "tokenSupplied": false
+    },
+    "successfulInvocations": [],
+    "verifiedRefusals": [],
+    "probes": {
+      "runId": "0ee4e4d9effcfd62771ee7462afd35ba",
+      "cli": {
+        "modules": {
+          "verb": "modules",
+          "exit": 2,
+          "error": "unauthorized"
+        },
+        "tenants.get-tenant": {
+          "verb": "query",
+          "exit": 2,
+          "error": "catalog_empty"
+        },
+        "tenants.update-tenant": {
+          "verb": "send",
+          "exit": 2,
+          "error": "catalog_empty"
+        },
+        "parties.get-party": {
+          "verb": "query",
+          "exit": 2,
+          "error": "catalog_empty"
+        },
+        "parties.update-party": {
+          "verb": "send",
+          "exit": 2,
+          "error": "catalog_empty"
+        },
+        "projects.list": {
+          "verb": "query",
+          "exit": 2,
+          "error": "catalog_empty"
+        },
+        "folders.create-folder": {
+          "verb": "send",
+          "exit": 2,
+          "error": "catalog_empty"
+        },
+        "folders.get-folder-indexing-status": {
+          "verb": "query",
+          "exit": 2,
+          "error": "catalog_empty"
+        },
+        "tenants.get-global-administrators": {
+          "verb": "query",
+          "exit": 2,
+          "error": "catalog_empty"
+        },
+        "tenants.set-global-administrator": {
+          "verb": "send",
+          "exit": 2,
+          "error": "catalog_empty"
+        }
+      },
+      "mcp": {
+        "modules": {
+          "tool": "list_modules",
+          "isError": true,
+          "error": "unauthorized"
+        },
+        "tenants.get-tenant": {
+          "tool": "run_query",
+          "isError": true,
+          "error": "catalog_empty"
+        },
+        "tenants.update-tenant": {
+          "tool": "send_command",
+          "isError": true,
+          "error": "catalog_empty"
+        },
+        "parties.get-party": {
+          "tool": "run_query",
+          "isError": true,
+          "error": "catalog_empty"
+        },
+        "parties.update-party": {
+          "tool": "send_command",
+          "isError": true,
+          "error": "catalog_empty"
+        },
+        "projects.list": {
+          "tool": "run_query",
+          "isError": true,
+          "error": "catalog_empty"
+        },
+        "folders.create-folder": {
+          "tool": "send_command",
+          "isError": true,
+          "error": "catalog_empty"
+        },
+        "folders.get-folder-indexing-status": {
+          "tool": "run_query",
+          "isError": true,
+          "error": "catalog_empty"
+        },
+        "tenants.get-global-administrators": {
+          "tool": "run_query",
+          "isError": true,
+          "error": "catalog_empty"
+        },
+        "tenants.set-global-administrator": {
+          "tool": "send_command",
+          "isError": true,
+          "error": "catalog_empty"
+        }
+      },
+      "protocolVersion": "2025-06-18",
+      "tools": [
+        "describe_operation",
+        "list_modules",
+        "list_operations",
+        "run_query",
+        "send_command"
+      ],
+      "mcpExit": 0,
+      "startedAt": "2026-12-27T09:51:29+00:00"
+    }
+  },
+  "runtimeSample": {
+    "observedAt": "2026-12-27T09:51:33.885632+00:00",
+    "processMappedSha256": {
+      "827297": {
+        "hosts/platform-model/Hexalith.EventStore.DomainService.dll": "917b709dc5dcb75836f98ce1f62b7c90cb0717d5c11250761bd761d5f4baff73",
+        "hosts/platform-model/Hexalith.Platform.Composition.dll": "4af8ebb3db10e51f9c3958ff76024c4a1871cf2215fb2d8968fcb1e2d2929d8f",
+        "hosts/platform-model/Hexalith.Tenants.Contracts.dll": "12bdbaf5334c2e547418f0f6ef5f0185e9f2854a9fb2b4dab69fd6f19ffa389f"
+      },
+      "1038458": {
+        "project-builds/tenants-api/bin/Hexalith.Tenants.Api/debug/Hexalith.EventStore.Contracts.dll": "d0616f9e38a6363591995dc4c519dc1a90061b304b5f32015edf2d725d085fea",
+        "project-builds/tenants-api/bin/Hexalith.Tenants.Api/debug/Hexalith.Tenants.Api.dll": "e21c374e9a43e945ebf7db273d03a5d878894fb190dab8aa80972632a08eb003",
+        "project-builds/tenants-api/bin/Hexalith.Tenants.Api/debug/Hexalith.Tenants.Contracts.dll": "73c9efcc1572abc394b96973a7a8f20c5bcebe327288f305375d6e451afdbe26"
+      },
+      "1042280": {
+        "project-builds/folders-workers/bin/Hexalith.Folders.Workers/debug/Hexalith.EventStore.Contracts.dll": "36b7f2eaada13d452696dd1e188c40d2434c1e323a3de468dfaefde2edae0144",
+        "project-builds/folders-workers/bin/Hexalith.Folders.Workers/debug/Hexalith.EventStore.DomainService.dll": "2c108fc45bc369a3e18cee6cdad2f9a75462cec8b0ff61a2d630351ee492e09e",
+        "project-builds/folders-workers/bin/Hexalith.Folders.Workers/debug/Hexalith.Folders.Contracts.dll": "e061b1cb64c6be96c097f930337ccf4594608ac559279c991f6229a89a18673f",
+        "project-builds/folders-workers/bin/Hexalith.Folders.Workers/debug/Hexalith.Folders.Workers.dll": "3c74227d247ddc7333d00a8f55b5edeab21ad0a534abc2c9b9ac4dc4422f92f0",
+        "project-builds/folders-workers/bin/Hexalith.Folders.Workers/debug/Hexalith.Tenants.Contracts.dll": "3ef371ed212db9fa8443ab6443d901ec8ddd076158dd7e6e5e03c3ff6818d892"
+      },
+      "1051620": {
+        "project-builds/conversations/bin/Hexalith.Conversations.Server/debug/Hexalith.Conversations.Contracts.dll": "557351ed5185fdb4b01a3daf2aec75282427b7ded21ed6ea2f72fe47abdcc232",
+        "project-builds/conversations/bin/Hexalith.Conversations.Server/debug/Hexalith.Conversations.EventStoreExtensions.dll": "135c8d1d9fc383312c77a1df25931710101c308dd840d132a7cb61f9045124e5",
+        "project-builds/conversations/bin/Hexalith.Conversations.Server/debug/Hexalith.Conversations.Server.dll": "ecd42df6baec58adf3fb74d778c40692118ba1a643df4ce55400dd9f22f0e953",
+        "project-builds/conversations/bin/Hexalith.Conversations.Server/debug/Hexalith.EventStore.Contracts.dll": "6c8456740fbe1338df802899edde11fbca9784fe9dcddf86d0fb1fc33a4889a4",
+        "project-builds/conversations/bin/Hexalith.Conversations.Server/debug/Hexalith.EventStore.DomainService.dll": "9a48950b74c5e09f11a6f11eae43a2880ffb87c82ac8920d89dc8ba6aefab4c5",
+        "project-builds/conversations/bin/Hexalith.Conversations.Server/debug/Hexalith.Tenants.Contracts.dll": "759f8d0d36b0f17a329d3d1bc7221453e30f40fe68a7844890ffcdd753430923"
+      },
+      "1051660": {
+        "project-builds/memories-domain-service/bin/Hexalith.Memories.DomainService/debug/Hexalith.EventStore.Contracts.dll": "6b8dbcd8547c68c5e341f679264d18138088da0bd1c2ae255812f017841e9eac",
+        "project-builds/memories-domain-service/bin/Hexalith.Memories.DomainService/debug/Hexalith.EventStore.DomainService.dll": "846018b98b1940ad90430dd7058b00efd1cc25310277139620e366c63b9e1cf8",
+        "project-builds/memories-domain-service/bin/Hexalith.Memories.DomainService/debug/Hexalith.Memories.Contracts.dll": "ca0239832cd2aaf3dae33c00c25cdbeaf1289dc06c55b8e4a5370d220c38f148",
+        "project-builds/memories-domain-service/bin/Hexalith.Memories.DomainService/debug/Hexalith.Memories.DomainService.dll": "8c1f3e6cbd7c50e08502ec7cfc4c3a1cc78b222a3769603ea70723e63e0649eb",
+        "project-builds/memories-domain-service/bin/Hexalith.Memories.DomainService/debug/Hexalith.Memories.EventStoreExtensions.dll": "af1ec187888d2eb513ee27ddb8ea435f5018c4ee6f3f9b472247c5db7e6169a2"
+      },
+      "1062895": {
+        "project-builds/conversations-api/bin/Hexalith.Conversations.Api/debug/Hexalith.Conversations.Api.dll": "bb4cab3c8f2aec701705d1e603a8fd4815552ce28702193caab0ceba84f76148",
+        "project-builds/conversations-api/bin/Hexalith.Conversations.Api/debug/Hexalith.Conversations.Contracts.dll": "05f75094b08c8e3b590fa795fafc1bee6aeb6db78ff77453b8948ffcdb6748d7",
+        "project-builds/conversations-api/bin/Hexalith.Conversations.Api/debug/Hexalith.Conversations.Server.dll": "9556a3658367c5da4b9fd421ade79fc9497de3860bdeb080b7344e842a198fa4",
+        "project-builds/conversations-api/bin/Hexalith.Conversations.Api/debug/Hexalith.EventStore.Contracts.dll": "c772b6501ac200f1441ba8394a9d377bc5b61ee5baf39fc7ad30857203bd93a2"
+      },
+      "1063281": {
+        "project-builds/folders/bin/Hexalith.Folders.Server/debug/Hexalith.EventStore.Contracts.dll": "8af5164198753ff92a6bff80dd6c9f1eaef4add9aeb79c8dcf3855f18f16a316",
+        "project-builds/folders/bin/Hexalith.Folders.Server/debug/Hexalith.EventStore.DomainService.dll": "45446cf03f1173992c386040ec9dc6e7f16758d34716c7f06d97b5875a078fa3",
+        "project-builds/folders/bin/Hexalith.Folders.Server/debug/Hexalith.Folders.Contracts.dll": "7f21e31f3c622e31be0cb8d9ff7c4da73c5cfcb44a4f0ffa8f0479eb7c21de62",
+        "project-builds/folders/bin/Hexalith.Folders.Server/debug/Hexalith.Folders.EventStoreExtensions.dll": "6b4719ab6c233ed1f231d371138bb557b08e7a047ba9d5f9a924f1082a9fd69e",
+        "project-builds/folders/bin/Hexalith.Folders.Server/debug/Hexalith.Folders.Server.dll": "68f95d437dd540def21c3da32f5acea2b7aeee32c0d37bd76cc75d60647e117f",
+        "project-builds/folders/bin/Hexalith.Folders.Server/debug/Hexalith.Tenants.Contracts.dll": "f530e61ec44193d03f16c754d36cf07a3c9a9de2215e285b66a02517d3cd086b"
+      },
+      "1063629": {
+        "project-builds/memories/bin/Hexalith.Memories.Server/debug/Hexalith.EventStore.Contracts.dll": "f3c143c566cda28c948e25a7ce0bad680710d81583ba82d678d85a96a0eabb7d",
+        "project-builds/memories/bin/Hexalith.Memories.Server/debug/Hexalith.EventStore.DomainService.dll": "9b61c848fa44a47c26be7cfca76dab488592b4f078189a0416e58b822eb48ef1",
+        "project-builds/memories/bin/Hexalith.Memories.Server/debug/Hexalith.Memories.AccessTelemetry.Contracts.dll": "5a7bcf6784b058125e82a4ce87282f2b53c9544f311c80db1ecc792db0c21e01",
+        "project-builds/memories/bin/Hexalith.Memories.Server/debug/Hexalith.Memories.Contracts.dll": "f5c127bef70f85234dde6818c1e57228e677d1a023022296b2035f64052d651d",
+        "project-builds/memories/bin/Hexalith.Memories.Server/debug/Hexalith.Memories.Server.dll": "0a8292a198212ac728a85bf10cf225ea45f119d0d1a134dd73b5139571e80b97",
+        "project-builds/memories/bin/Hexalith.Memories.Server/debug/Hexalith.Memories.Telemetry.dll": "6be6ef8b4eeb7c86685b05ca81fce5ad8e3ba46f3da6efce1bf4c29618dcc54f"
+      },
+      "1088428": {
+        "platform-components/catalog-reader/output/Hexalith.Conversations.Contracts.dll": "cf4ca6d6efcb5c5988cbeb310939148b5fa265a4654f4d5d5b6adb81471bd024",
+        "platform-components/catalog-reader/output/Hexalith.Conversations.EventStoreExtensions.dll": "b8e89ec7940c1f3c93bc71cd74e2d207a0a1fc9d5b12807ade0c22c67230bc19",
+        "platform-components/catalog-reader/output/Hexalith.Memories.Contracts.dll": "711a48ffee5011ed6a4efa935d70ee154898729a6edb24791d37481c676d7f0d",
+        "platform-components/catalog-reader/output/Hexalith.Memories.EventStoreExtensions.dll": "24a579e1e9b6930c1e45489b6f70a485663980e6ff112bf9aeb41ea9d5cbdd20",
+        "platform-components/catalog-reader/output/Hexalith.Parties.Contracts.dll": "a044bf6bce95728baa76aeb563011787a35ee6053db9a87bc0214e63973fe86b",
+        "platform-components/catalog-reader/output/Hexalith.Parties.EventStoreExtensions.dll": "f28a0538c20b5f0089fb0c8b8b56444bd082296d210bfe0267ca3dfefc869e5a",
+        "platform-components/catalog-reader/output/Hexalith.Tenants.Contracts.dll": "6a22e6911034897b2760e956cd4dab1ba6e2d5d4d77e3cdbebc868170179004c",
+        "platform-components/catalog-reader/output/Hexalith.Tenants.Server.dll": "b8aef17c105e5b86dbd14f614a31c4e621b2eb3be655cafdcf102e956656ffc9",
+        "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.EventStore.Contracts.dll": "f743862318f670616cf3cbf0f371bbe93374b6a24e915c3edafd6e1eebd0033a",
+        "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.EventStore.DomainService.dll": "54f358430bc758a7b6f6b0093ea7f41129272dc4a8c68f3984e8d595c3ca2439",
+        "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.EventStore.Server.dll": "dd8bd64e504f8d1260076d00ba2e1e963037c385a7e8c65ae309c27283ee6764",
+        "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.Folders.Contracts.dll": "8d0f46a03639c88e7885f75886dcfd554580d900acaa1e384edde25fe71397ee",
+        "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.Folders.EventStoreExtensions.dll": "de53fae5c5d1fe4ce5fe35515fd9de82bb88784125c14900d9eae865e709ab03",
+        "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.Platform.EventStoreHost.dll": "7a0d03a64bf9c74487b5c370fd86d0e1ed58d05e9d6ced5676ff44bc5f32d75a",
+        "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.Projects.Contracts.dll": "d579e0389043f1152d409c424f424ac59afc5698941b625796d2ae99a4e232df",
+        "project-builds/eventstore/bin/Hexalith.Platform.EventStoreHost/debug/Hexalith.Projects.EventStoreExtensions.dll": "1beae9eb0f29587840389f54d3b3b0f586a95c184af4fa88744ce8450c7fea89"
+      }
+    }
+  },
+  "gatewayReadySample": {
+    "observedAt": "2026-12-27T09:51:33+00:00",
+    "httpStatus": 503,
+    "health": "Unhealthy",
+    "checks": {
+      "dapr-sidecar": "Healthy",
+      "dapr-actor-placement": "Healthy",
+      "dapr-statestore": "Healthy",
+      "dapr-pubsub": "Healthy",
+      "dapr-configstore": "Healthy",
+      "dapr-secretstore": "Healthy",
+      "dapr-app-channel-token": "Healthy",
+      "eventstore-extensions": "Healthy",
+      "route-catalog": "Unhealthy",
+      "projection-delivery-writer-protocol": "Unhealthy",
+      "projection-delivery-unresolved-conflict": "Healthy"
+    },
+    "extensions": "Loaded EventStore extensions: folders@1 (Hexalith.Folders.EventStoreExtensions), projects@1 (Hexalith.Projects.EventStoreExtensions)."
+  },
+  "requiredHosts": [
+    "conversations",
+    "conversations-api",
+    "eventstore",
+    "folders",
+    "folders-workers",
+    "memories",
+    "memories-domain-service",
+    "parties",
+    "projects",
+    "tenants",
+    "tenants-api"
+  ],
+  "observationsMissingAtSample": [
+    "parties",
+    "projects",
+    "tenants"
+  ],
+  "startup": {
+    "runId": "0ee4e4d9effcfd62771ee7462afd35ba",
+    "attemptId": "a1a4616d2085799336e80feb7b120c8a",
+    "environmentId": "6032e38aac078a80968b176333aa5a12",
+    "createdAt": "2026-12-27T09:42:05.7363354+00:00",
+    "startupDeadlineUtc": "2026-12-27T09:52:05.7363354+00:00",
+    "startupObservedAtUtc": "2026-12-27T09:52:06.0871881+00:00",
+    "effectiveDeadlineSeconds": 600,
+    "effectiveDeadlineIsOverride": false,
+    "startupDurationSeconds": 600.3508527,
+    "ruleId": "HXR027",
+    "status": "failed",
+    "processExitCode": 3,
+    "outcome": {
+      "exitCode": "TopologyOrLifecycle",
+      "phase": "Topology",
+      "category": "TopologyOrLifecycle",
+      "ruleId": "HXR027"
+    },
+    "diagnosticRuleIds": [
+      "HXR027"
+    ],
+    "resourceCount": 33,
+    "failure": {
+      "resource": "eventstore",
+      "status": "cutover-timeout;health-HTTP-503;stage=writer-cutover",
+      "failingTask": null
+    },
+    "unreadyResources": {
+      "eventstore": "state=Running;health=Unhealthy",
+      "conversations": "state=Running;health=Unhealthy",
+      "conversations-api": "state=Running;health=Unhealthy",
+      "folders": "state=Running;health=Unhealthy",
+      "folders-workers": "state=Running;health=Unhealthy",
+      "memories": "state=Running;health=Unhealthy",
+      "memories-access-telemetry": "state=Waiting;health=unknown",
+      "memories-access-telemetry-clock": "state=Waiting;health=unknown",
+      "memories-access-telemetry-clock-dapr-cli": "state=Waiting;health=unknown",
+      "memories-access-telemetry-dapr-cli": "state=Waiting;health=unknown",
+      "memories-domain-service": "state=Running;health=Unhealthy",
+      "parties": "state=Finished;health=unknown",
+      "projects": "state=Finished;health=unknown",
+      "tenants": "state=Finished;health=unknown",
+      "tenants-api": "state=Running;health=Unhealthy"
+    },
+    "syntheticTenantTask": "no passing result"
+  },
+  "teardown": {
+    "processExitCode": 0,
+    "status": "completed",
+    "runId": "0ee4e4d9effcfd62771ee7462afd35ba",
+    "outcome": {
+      "exitCode": "Success",
+      "phase": "None",
+      "category": "None",
+      "ruleId": null
+    },
+    "remainingResources": {
+      "containerIds": [],
+      "processIds": [],
+      "unverified": false,
+      "isEmpty": true,
+      "workspaceIds": [],
+      "claimIds": [],
+      "discoveryFailures": [],
+      "resourceIds": []
+    },
+    "diagnosticRuleIds": [
+      "HXI001"
+    ],
+    "independentChecks": {
+      "runLabeledContainers": 0,
+      "runLabeledVolumes": 0,
+      "workspacePresent": false,
+      "supplementalEmptyNetworkRemovedById": "08bee43f18ba47902e0dd2768fdfa1ad20403999a27e84b5e3315e4e54853830",
+      "networkPresentAfterRemoval": false
+    }
+  },
+  "earlierReadinessSnapshot": {
+    "firstObservation": "2026-12-27T09:45:57.6863044+00:00",
+    "lastObservation": "2026-12-27T09:45:57.6887804+00:00",
+    "resourcesByDetail": {
+      "state=Running;health=Healthy": [
+        "redis"
+      ],
+      "state=Waiting;health=unknown": [
+        "eventstore",
+        "conversations",
+        "conversations-api",
+        "conversations-api-dapr-cli",
+        "conversations-dapr-cli",
+        "dapr-placement-mtls",
+        "dapr-scheduler-mtls",
+        "eventstore-dapr-cli",
+        "folders",
+        "folders-dapr-cli",
+        "folders-workers",
+        "folders-workers-dapr-cli",
+        "memories",
+        "memories-access-telemetry",
+        "memories-access-telemetry-clock",
+        "memories-access-telemetry-clock-dapr-cli",
+        "memories-access-telemetry-dapr-cli",
+        "memories-dapr-cli",
+        "memories-domain-service",
+        "memories-domain-service-dapr-cli",
+        "parties",
+        "parties-dapr-cli",
+        "projects",
+        "projects-dapr-cli",
+        "tenants",
+        "tenants-api",
+        "tenants-api-dapr-cli",
+        "tenants-dapr-cli"
+      ],
+      "state=Starting;health=unknown": [
+        "dapr-sentry",
+        "memories-graph",
+        "memories-vectors",
+        "platform-local-realm"
+      ]
+    }
+  },
+  "offlineClientChecks": {
+    "modules": {
+      "exit": 2,
+      "error": "catalog_empty"
+    },
+    "query": {
+      "exit": 2,
+      "error": "catalog_empty",
+      "operation": "tenants.get-tenant"
+    },
+    "send": {
+      "exit": 2,
+      "error": "catalog_empty",
+      "operation": "tenants.update-tenant"
+    },
+    "stdio": {
+      "exit": 2,
+      "error": "catalog_empty"
+    }
+  }
+}
