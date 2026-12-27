@@ -27,9 +27,11 @@ live_authority_granted: false
 
 ## Description
 
-After the 4.42 owner decision and separate offline authorization, the maintainer qualifies the changed behavior on a disposable two-replica installation. Both 4.43 and 4.44 require independent review and explicit Administrator and Identity acceptance of the new receipt.
+Only after the reviewed and jointly accepted 4.42 amendment and separate offline authorization may the maintainer qualify both methods on a disposable two-replica installation. Both 4.43 and 4.44 require independent review and explicit Administrator and Identity acceptance of the new receipt.
 
 **Draft for review · HOLD.** The Administrator and Identity owner accepted the policy proposal in both capacities. Final scope still awaits the remaining 4.42 evidence and specialist review. No implementation, run or receipt is authorized. An unresolved [4.42 prerequisite](story-prepare-the-administrator-key-and-witness-decisions-offline.md) stops this path. Preserve the original failure, accepted P2, Record D and 4.41 supplement without rerun or extension.
+
+**Before any commission.** The [4.42 review](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal) found no complete evidence of withdrawal on both nodes. Specify a permitted synthetic application sign-in and how V6 will prove completion. Only a separately commissioned exercise may supply that proof. A ping or a password grant cannot fill that case. Identity and audit must agree how to prove actual TOTP validation in the transaction and distinguish human reads by method from recovery-service reads. Return unsupported cases to architecture.
 
 ## Requirements
 
@@ -96,7 +98,7 @@ Define trusted sources, exact coverage, conflicts, review and any substitute for
 | Service cycle | Under simulated custody, verify independent TLS, bounded service rights, read evidence and distinct timestamped local acknowledgments for unseal, successful and refused use and administrative action. Require issued tokens working before cutoff and rejected with 401 afterward on both nodes. Separately rotate, verify retired secret 401 and replacement 200 with a permitted read per node, withdraw rotation and probe tokens, verify rejection, reseal and clean up. |
 | Tier 0 and partial preparation | Missing gate before effect produces equal digests and zero mutations. A possible write counts as a change. Only a known, qualified delta permits forward repair. Reconcile custody effects. |
 | Tier 1 before and after cleanup | Use separate fault trials. After switch and before cleanup require a proven prepared two-choice target. After verified cleanup require the frozen working policy. Only independent service repair within authority and both fences qualifies. Preserve factors, closed grants and revocations. Prove both methods with fresh A–E, denials, policy and continuity on both nodes **strictly under 300 seconds** from detection through last confirmation including clock uncertainty. Track withdrawal through cleanup separately. Repaired attempts stay on HOLD. |
-| Withdrawal and Tier 2 | Test expiry, withdrawal and lost eligibility. Prove denial of new exceptional sessions and invalidation of existing privilege and refresh on both replicas without relying on discretionary writes after expiry. Separately simulate lost authority or either fence, missing alert, uncertain dispatch, partial cleanup, drift, timeout and failed restoration. Freeze writes including rollback, preserve evidence and closures, escalate. Containment cannot pass as restoration. |
+| Withdrawal and Tier 2 | Cover [all loss-of-eligibility triggers](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal), including expiry, withdrawal by either role and loss of the unused method after each kind of login. Establish working privilege on both replicas before each cutoff and refusal on both at and after it. Include stale state, rejoin and in-flight effects. Prove denial of new exceptional sessions and invalidation of existing privilege and refresh on both replicas without relying on discretionary writes after expiry. Separately simulate lost authority or either fence, missing alert, uncertain dispatch, partial cleanup, drift, timeout and failed restoration. Freeze writes including rollback, preserve evidence and closures, escalate. Containment cannot pass as restoration. |
 | Return | Match pinned expected cases to actual outcomes, refusals, effects, timing, limitations and verified teardown in an ordered write-once SHA-256 manifest. Anchor its digest separately. Use opaque references and allowlisted projections outside Git. Exclude passwords, seeds, codes, tokens, cookies, assertion material and raw session evidence. Require independent recomputation and review, then explicit Administrator and Identity acceptance limited to this fixture. |
 
 **Handoff.** [4.43 recovery](story-qualify-independent-recovery-custody-and-alert-delivery.md) and [4.44 baseline and audit](story-verify-the-keycloak-baseline-and-live-audit-method.md) each need the accepted amendment and accepted receipt. Neither live READ decision follows. Partial or ambiguous evidence keeps both on HOLD.
@@ -114,6 +116,6 @@ Verify: Check both methods on both replicas before and after cleanup, each audit
 
 ## Notes
 
-Unknown: Story 4.42 evidence, specialist review, separate offline commission, pinned cases, fixture evidence rule and private destination remain outstanding.
+Unknown: The reviewed 4.42 amendment, separate commission, pinned cases, application sign-in criteria, fixture evidence rules, capture limits and fresh private destination remain outstanding.
 
 - High risk because one working method can conceal a missing second choice. Have a second reader recompute coverage by method, phase and actual replica without relying on the totals.
