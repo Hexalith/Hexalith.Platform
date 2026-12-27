@@ -134,11 +134,13 @@ done_checkpoint = true
 id = 42
 type = "story"
 title = "Prepare the Administrator key and witness decisions offline"
-description = "The Administrator and Identity owner can settle hardware availability, witness arrangements and prerequisite scopes from one offline packet. It supplies the common decisions for recovery and audit review."
-verify = "Remove one key or the witness disposition from a paper example and check for HOLD with a named owner and no live action."
+description = "Reconcile the approved Administrator MFA decision sheet with the proposed AD-6 amendment. Identify the owner decisions and separate offline qualification needed before recovery and audit reviews."
+verify = "Compare both login choices and password alone on paper. Withhold readiness for an unapproved exception, missing method proof or unsigned sole-operator exception."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
+unknown = "Winston’s amendment and Identity review are outstanding. Actual factor availability, accountable roles and D3 approval remain unconfirmed."
 context = [
+  "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
@@ -158,11 +160,13 @@ done_checkpoint = true
 id = 43
 type = "story"
 title = "Qualify independent recovery custody and alert delivery"
-description = "Using the approved roles and scopes, the custodian supplies the execution reviewer with independent recovery, transport and acknowledged alert evidence."
-verify = "Trace one unseal and each recovery use to independent delivery and custody receipts. Reject a local outbox alone or an unsupported recovery read."
+description = "Using the reviewed 4.42 scope, the custodian supplies independent recovery, transport and acknowledged alert evidence for the joint 4.45 review."
+verify = "Check recovery with both ordinary methods unavailable. Trace unseal and each use to independent receipts and reject local notices alone."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
+unknown = "The custodian and audit owner must substantiate independent custody, native transport, service READ coverage and acknowledged delivery."
 context = [
+  "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
@@ -182,11 +186,13 @@ done_checkpoint = true
 id = 44
 type = "story"
 title = "Verify the Keycloak baseline and live audit method"
-description = "Using the agreed policy and scopes, Identity and application owners supply the execution reviewer with a dated target, a live audit decision and completed sign-in baselines."
-verify = "Compare two replica records and each application sign-in and issuer. Withhold readiness if the only read evidence rule is the fixture exception."
+description = "Using the reviewed 4.42 scope, Identity, DBA, audit and application owners supply the dated baseline, method-specific human audit decision and completed sign-in baselines for 4.45."
+verify = "Compare both replicas, both method-specific evidence chains and each application sign-in and issuer. Reject reliance on the fixture READ exception."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
+unknown = "Owners must confirm the P3 baseline and P7 evidence for each method, archive, non-admin caller and application."
 context = [
+  "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
@@ -206,11 +212,13 @@ done_checkpoint = true
 id = 45
 type = "story"
 title = "Decide whether to authorize one Administrator MFA change"
-description = "The Administrator reviews both owner packets against the frozen change, current restore and both fences. Only a separate, signed and bounded decision can release the human operator for one attempt."
-verify = "Reject an expired restore, missing fence, uncovered write or unsigned decision independently. Confirm the decision itself makes no MFA change."
+description = "The Administrator reconciles 4.43 and 4.44 with the policy, qualification and recovery limits before fresh restore and fence evidence. Only a separate signed decision could release one attempt to 4.46."
+verify = "Reject an unapproved policy, absent qualification, unsigned sole-operator exception, expired restore, missing fence, uncovered write or missing P9 independently."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
+unknown = "P1 freeze against P3, both owner reviews, P4, P5 and a separate Administrator decision are outstanding."
 context = [
+  "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
@@ -230,11 +238,13 @@ done_checkpoint = true
 id = 46
 type = "story"
 title = "Apply and verify the authorized Administrator MFA change"
-description = "The named human enforces MFA and verifies recovery, denials and continuity only under separate signed authority. The protected closeout supplies the read-only inventory and LAN acceptance reviews."
-verify = "Require the recovery gate before policy writes, V1–V5 before cleanup, a fresh human sign-in afterward and V6–V7. Reject missing proof or a staging realm lookup."
+description = "Only under verified 4.45 authority, the named human proves independent recovery, both login choices, denials and continuity. The protected closeout supplies separate inventory and LAN acceptance reviews."
+verify = "Require recovery before preparation, V1–V5 before cleanup, both methods afterward on each replica and V6–V7. Reject missing proof or a staging lookup."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
+unknown = "An approved phase-specific recovery target, verified prerequisites and a valid signed P9 window are absent."
 context = [
+  "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",

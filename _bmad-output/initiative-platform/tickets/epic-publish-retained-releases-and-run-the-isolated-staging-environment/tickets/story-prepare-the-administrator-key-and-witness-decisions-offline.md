@@ -6,6 +6,7 @@ parent: epic-publish-retained-releases-and-run-the-isolated-staging-environment
 covers: [R3, R15, R34]
 invariants: [C1, C2, C3]
 context:
+  - _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md
@@ -25,15 +26,17 @@ live_authority_granted: false
 
 ## Description
 
-The Administrator and Identity owner can settle hardware availability, witness arrangements and prerequisite scopes from one offline packet. It supplies the common decisions for recovery and audit review.
+Reconcile the approved Administrator MFA decision sheet with the proposed AD-6 amendment. Identify the owner decisions and separate offline qualification needed before recovery and audit reviews.
+
+**Planning only · HOLD.** The [27 December design proposal](../staging-sequence.md#administrator-mfa-policy-revision) needs an AD-6 amendment and owner review. The current plan cannot authorize this variant. Define the [new offline qualification](../staging-sequence.md#targeted-offline-qualification) separately after review.
 
 ## Requirements
 
-- **R34 · Evidence.** The maintainer shall produce one redacted decision sheet from existing records only, citing the accepted P2, recovery supplement and signed P8 observation with their limits.
-- **R15 · D1.** The Administrator shall record availability of two distinct non-exportable, user-verifying FIDO2 hardware keys for daily and sealed backup use, or a gap with an owner and expected availability.
-- **R15 · D2.** Identity shall record the proposed operational policy against the rehearsed password plus mandatory WebAuthn design and closed Direct Grant.
-- **R3 · D3.** The Administrator shall identify a distinct trusted human witness or record the status of a separately signed sole-operator exception.
-- **R3 · Responsibilities.** The Administrator shall identify each accountable role from plan §3.2 by private reference, disclosing overlaps.
+- **R34 · Evidence.** The maintainer shall reconcile the existing approved sheet with the architecture response and accepted P2, recovery supplement and signed P8 observation within their original limits.
+- **R15 · D1.** Identity shall identify the private evidence or gap for Microsoft Authenticator TOTP, Dashlane passkey type, sync, UV and password separation. No mandatory physical key purchase or purchase date.
+- **R15 · D2.** The Administrator and Identity shall record the exception status for the named private account, with password first and either second factor by choice. Direct Grant stays disabled for the realm and all human clients including the CLI.
+- **R3 · D3.** IF no independent human can witness the full attempt, THEN the Administrator shall keep sole operation on HOLD pending a separate signed exception for that attempt.
+- **R3 · Responsibilities.** The Administrator shall identify each accountable role from plan §3.2 by private reference, disclosing overlaps, availability and validity.
 - **R34 · Handoff.** The maintainer shall map every outstanding P1 and P3–P7 input to its owner, existing reference or gap, required authority, validity and stop condition.
 - **R3 · Stop.** IF a decision or private confirmation is unavailable, THEN the maintainer shall flag the affected work as HOLD without assuming consent.
 
@@ -46,13 +49,13 @@ The Administrator and Identity owner can settle hardware availability, witness a
 
 | Case | Input | Required result |
 | --- | --- | --- |
-| R15 · Hardware | Count, model approval, distinct devices, UV support and separate backup custody by reference | Distinguish available, unavailable and unconfirmed. One device, two virtual keys or a shared vault cannot pass D1 A. No enrollment or assurance claim. |
-| R15 · Policy | D1 A and D2 A were selected for rehearsal | Ask only for operational confirmation of the private RP reference, UV required, no fallback or skip and denial at realm and all human clients. Leave final classification, permissions and exact digests to the owners after P3. Hold any different design for explicit selection and targeted proof of changed behavior. A synced alternative requires unavailable hardware, separate password custody, signed AAL2 residual risk and a dated hardware follow-up. No automatic substitution or AAL3 claim. |
-| R3 · Witness | A named witness available for the full attempt or a private D3 exception | Exception requires explicit residual-risk acceptance, deterministic capture, immutable SHA-256 manifest and offline technical review. The earlier saved-records exception cannot qualify. Codex cannot act as a human witness or sign. |
-| R34 · Return | Completed or partially answered sheet | Separate confirmed facts, pending human decisions and narrow requests for future prerequisite work. Include recovery custodian, rollback and containment owners, DBA, change, Identity, audit and app owners. Flag both live read-audit decisions. No P9 form completion. |
-| R3 · Negative | No hardware evidence or missing witness decision | Return the gap privately and stop at the review checkpoint. The sheet can be reviewed while the change stays blocked. No lab, browser, custody, contact, signature or shared operation. |
+| R15 · Factors | Compare the sheet with D1 A/B and D2 A | Hardware count remains unknown. Neither the two-key rehearsal nor the synced-key fallback governs the proposed design. Require both ordinary choices, exact private RP, mandatory WebAuthn UV and password outside the passkey vault. No AAL claim. |
+| R15 · Policy | Paper cases for each method and neither | Password plus valid TOTP fails the current rule but would qualify under the proposed exception. Password plus valid UV passkey remains a distinct path. Reject password alone, invalid second factors, conditional skips and password grants. Missing either choice or unapproved scope holds adoption. |
+| R3 · Witness | Sole contributor, no witness appointed, D3 B unsigned | Require separate acceptance of single-human risk, deterministic capture, immutable SHA-256 manifest and referenced independent offline Codex review. Codex cannot witness as a human or sign. Neither the earlier records review nor the policy decision covers D3 or P9. |
+| R34 · Return | Approved design and outstanding owner inputs | Separate confirmed facts, pending human decisions and narrow requests for future prerequisite work. Include recovery custodian, rollback and containment owners, DBA, change, Identity, audit and app owners. Flag both live read-audit decisions. Defer final classification, permissions and exact write and rollback digests until P3 in 4.44. No P9 form completion. |
+| R3 · Negative | Missing method proof, architecture approval or D3 disposition | Return the gap privately and stop at the review checkpoint. The sheet can be reviewed while the change stays blocked. No lab, browser, custody, contact, signature or shared operation. |
 
-Verify: Remove one key or the witness disposition from a paper example and check for HOLD with a named owner and no live action.
+Verify: Compare both login choices and password alone on paper. Withhold readiness for an unapproved exception, missing method proof or unsigned sole-operator exception.
 
 ## References
 
@@ -62,5 +65,7 @@ Verify: Remove one key or the witness disposition from a paper example and check
 - Evidence — [Accepted offline packet](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#decision-and-owners) and [Record D scope](../../../../../docs/decisions/decision-record-s434-administrator-mfa-record-d.md#consequences)
 
 ## Notes
+
+Unknown: Winston’s amendment and Identity review are outstanding. Actual factor availability, accountable roles and D3 approval remain unconfirmed.
 
 - High risk because a rehearsal choice could be mistaken for live authority. Have a second reader compare each purported approval with its exact scope.
