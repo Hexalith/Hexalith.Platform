@@ -68,7 +68,9 @@ Verify: From the redacted receipt, the Administrator can identify exactly which 
 
 ## Administrator decisions
 
-All choices below are **pending**. These recommendations follow Winston’s §§2, 4–8 and 11. They guide synthetic work only.
+**Decision: 2026-12-27.** The requester approved Story 4.41 for offline preparation. Use D1 A (two hardware keys) and D2 A (password plus mandatory WebAuthn with Direct Grant closed) as the rehearsal design, using virtual keys only. For D3, prefer a distinct human witness. The sole-operator alternative requires a separate signed exception.
+
+The options below follow §§2, 4–8 and 11 of Winston’s [execution and recovery plan](../plan-s434-administrator-mfa-execution-and-recovery.md). Witness appointment, recovery arrangements, any change to Record D and live execution remain pending. **HOLD** applies to all shared access, enrollment, changes and deployment.
 
 | Decision | Recommended option | Alternative or stop |
 | --- | --- | --- |
