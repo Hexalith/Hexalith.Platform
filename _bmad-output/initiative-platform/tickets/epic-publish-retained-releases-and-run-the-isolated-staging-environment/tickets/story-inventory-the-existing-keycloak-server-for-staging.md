@@ -85,6 +85,8 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 
 > **Administrator** — Please cite only the existing records for checks 3 and 4 in [one authenticated, redacted reply](#private-reply). Match the installation and observation period. Where evidence is missing or inconsistent, name the gap and owner. No new sign-in, request, lookup or change is authorized.
 
+The optional private worksheet `Story-4.34-fiche-administrateur-2026-12-27.pdf` (blank copy SHA-256 prefix `c8af26723c2831eb`) carries forward checks 1 and 2. Page 1 collects references or gaps for checks 3 and 4. Page 2 summarizes remaining decisions, including the [separate pilot evidence](../../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#wired-and-wi-fi-pilots). Keep completed copies outside Git. The form grants no approval.
+
 ### After a route match
 
 - [x] **Check 1 · Private HTTPS.** The Administrator accepted the [26 December closeout at 20:33:32 UTC](../staging-sequence.md#sole-contributor-review) and route continuity attestation despite the unknown timing and cause of the earlier master issuer change.

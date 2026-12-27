@@ -93,6 +93,19 @@ Verify: Once separately authorized, compare the two pilots' sign-in destinations
 - **Acceptance review from saved records only.** Use the route match and TLS evidence as inputs to checks 1 and 2. Compare existing records for ordinary wired and Wi-Fi access, excluded sources, browser trust and redirects, human MFA and denials, application sign-in and independent recovery against the [verification cases](#verification). The anonymous 401, public 404 and consistent public issuer alone cannot establish those outcomes. Cite each result or remaining gap and owner in the authenticated handoff for checks 1–3.
 - Risk: High. A routing mistake could expose shared identity administration or lock out the sole Administrator.
 
+### Wired and Wi-Fi pilots
+
+**27 December · REQ-05, REQ-06, REQ-08 and REQ-09 remain open.** The two supplementary client records match the installation in the release observation. Both predate private activation and sit outside the final receipt. All times below are UTC on 26 December.
+
+| Saved observation | Scope and limitation |
+| --- | --- |
+| Ethernet · 07:46:58 · `e1791df3a2d92c1d` | TLS and source address and port matched for the public name. The record leaves the private name and native IPv6 unverified. |
+| Main Wi-Fi · 08:16:16–08:16:33 · `b62eeea205e6da8a`, `46f096b2913c79e9` | The operator confirmed the public issuer. The time and mobile address matched. The browser connection and private origin were unverified. |
+| Private DNS · 19:49:28 · `eebd51d337de89d1`, saved program `327b571c051ea87c` | An explicit DNS server returned the approved IPv4 address. The empty AAAA list cannot distinguish no answer from a suppressed lookup error. The optional HTTPS record check was skipped (`null`, distinct from a checked zero). TLS used the selected address directly. |
+| First redirect · 19:40:07 and 20:33:32 · `ef8bf68708c27798`, `d07c21e6742befdd` | Both recorded 302. The activation and receipt (`673d7c8cbe2122ed`) agree on the private HTTPS admin destination. The saved closeout program (`e349a5ffffe2f86a`) checked that exact location. Later browser redirects remain unverified. |
+
+Reuse these observations. The Network owner still needs saved results from each pilot covering normal resolution without a local mapping, applicable address families, HTTPS service records, browser trust and the full private sign-in redirect chain. Leave the [separate DNS pilot decisions](story-serve-private-lan-dns-on-node1-result.md#verification--ac-proof) intact. No new test is authorized.
+
 ### Network evidence
 
 **27 December · REQ-07 remains open.** Codex traced all five references in the 26 December 18:11:18 UTC network record (`07b6fe533b6267ce`). It records denial before the backend for each path. The cited observations predate activation at 19:40:07 UTC.

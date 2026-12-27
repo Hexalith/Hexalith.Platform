@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-27. Credit the first private redirect in [Backlog 2](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#wired-and-wi-fi-pilots). Keep the two browser journeys open and retain one [Administrator reply](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) for the outstanding access checks.
+
 - Decision: 2026-12-27. Retain the [recorded issuer continuity and isolated restore](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#application-continuity-and-recovery) as partial evidence. Keep sign-in and independent recovery open in Backlog 2. Story 4.34 retains the [provider and event settings comparison](staging-sequence.md#recovery-and-provider-evidence) for 4.39.
 
 - Decision: 2026-12-27. Keep [network exclusion evidence](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#network-evidence) with Backlog 2 and the authenticated realm lookup with Story 4.34. The [offline comparison](staging-sequence.md#comparison-of-the-saved-records) leaves both open. Retain the accepted private route and recorded TLS findings.
