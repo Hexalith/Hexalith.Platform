@@ -83,3 +83,4 @@ Keep the receipt with this story. Hand it to Story 3.9 for the [original accepta
 ## Notes
 
 - High risk. A false positive would authorize the wrong candidate. Also have the evidence verifier independently retrieve the retained artifact IDs and compare their digests after CI cleanup without reopening the decision.
+- Story 3.15 retained HXP301 under the AD-20 exception. Before enabling the CiCd caller, verify deployment and review visibility with the scoped token, approval comment `candidate-policy RUN_ID/ATTEMPT`, rootless worker isolation and independent proof inputs. Require RecheckMergeAsync at merge before PR opt-in.

@@ -65,3 +65,4 @@ Supply the live story with the exact validation command, protected capture metho
 
 - High risk. A coherent fabricated pair of documents can conceal wrong bytes. Also check a late second profile cannot erase earlier loads or borrow the first report.
 - Extend Builds `TestEnvironmentDescriptorWriter`, `TestResultWriter`, `SelectedNativeTestReport` and `NativeTestExecutor`. Preserve the existing `CandidateArtifactMap.EvidenceIdentity` calculation and per-assembly output in `candidate-producer.json`. Provide independently authenticated `ArtifactEvidenceIdentity` and `ArtifactContentIdentities` to `CandidateGateConfiguration`. Never reconstruct trusted values from the submitted result.
+- 3.16 authenticates the original executor before suite and producer checks. Extend the public CandidateRunnerTests.ValidateResultAuthenticatesOriginalExecutorAsync matrix and clear candidate-observation-authentication-unavailable only after independent capture passes.
