@@ -13,7 +13,9 @@ using Microsoft.Extensions.Hosting;
 /// <param name="subject">The run's operator subject.</param>
 /// <param name="issuer">The Tenants workload issuer of this run.</param>
 /// <param name="workload">The Tenants Dapr application identity.</param>
-internal sealed class PlatformRunnerOperatorCredentials(string signingKey, string subject, string issuer, string workload) : IPlatformOperatorCredentials
+/// <param name="realm">Optional dedicated workload issuer, independent of user token validation.</param>
+internal sealed class PlatformRunnerOperatorCredentials(string signingKey, string subject, string issuer, string workload,
+    (string Authority, string Secret, Func<HttpMessageHandler>? Handler)? realm = null) : IPlatformOperatorCredentials
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
@@ -34,6 +36,9 @@ internal sealed class PlatformRunnerOperatorCredentials(string signingKey, strin
     public async Task<string?> WorkloadAssertionAsync(IHostEnvironment environment, string audience, string domain, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(environment);
+        if (realm is { } dedicated)
+            return await PlatformRealmOperatorCredentials.IssueAssertionAsync(environment, audience, dedicated.Authority, workload,
+                dedicated.Secret, PlatformRealmContract.GatewayUserAudience, dedicated.Handler, cancellationToken).ConfigureAwait(false);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Authentication:JwtBearer:SigningKey"] = signingKey,

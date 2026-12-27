@@ -1,6 +1,8 @@
 namespace Hexalith.Platform.Composition;
 
+using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Xml.Linq;
 using System.Text.Json;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.Workspace;
@@ -19,6 +21,15 @@ internal sealed class PlatformCandidateProof
         _mappingHash = plan.SourceMapping!.ContentHash;
         _owners = owners;
     }
+
+    internal static bool IsMemories(CompositionRunPlan plan) =>
+        plan is { PlatformActiveModule: "memories", CandidatePolicy: not null, SelectedTests.Count: 1,
+            SelectedTest: { ModuleId: "memories", Name: "platform-candidate", Mode: "package", Executor: "mtp",
+                Entry: "tests/Hexalith.Memories.Platform.CandidateTests/Hexalith.Memories.Platform.CandidateTests.csproj",
+                ExecutionTimeoutSeconds: 300, StopTimeoutSeconds: 90 } }
+        && plan.RunId.Length >= 20 && plan.TenantNamespace == plan.RunId[..20] && plan.TenantNamespace.All(char.IsAsciiHexDigitLower);
+
+    internal bool Memories => IsMemories(_plan);
 
     internal bool Matches(PlatformCompositionOptions options) =>
         ReferenceEquals(options.RunPlan, _plan) && ReferenceEquals(options.Mapping, _plan.SourceMapping)
@@ -44,6 +55,8 @@ internal sealed class PlatformCandidateProof
             || authority.Candidate.GetProperty("moduleId").GetString() != options.ActiveModule
             || options.Mapping.ActiveModule != PlatformServerBindings.Repository(options.ActiveModule))
             throw Refusal();
+
+        if (options.ActiveModule == "memories" && !IsMemories(plan)) throw Refusal();
 
         string directory = Path.Combine(plan.Workspace, "candidate");
         _ = SourceMapping.LoadVerified(Path.Combine(plan.Workspace, "source-mapping", "mapping.json"), options.Mapping.ContentHash);
@@ -83,6 +96,7 @@ internal sealed class PlatformCandidateProof
 
     internal static OwnerPackageLock Overlay(OwnerPackageLock published, string owner, JsonElement handoff, string path)
     {
+        if (owner == "Hexalith.Memories") VerifyMemories(handoff, Path.GetDirectoryName(path)!);
         var entries = published.Entries.ToDictionary(e => e.Id, StringComparer.Ordinal);
         var archives = handoff.GetProperty("archives").EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString(), StringComparer.Ordinal);
         foreach (var item in handoff.GetProperty("expected").GetProperty("items").EnumerateArray())
@@ -112,6 +126,67 @@ internal sealed class PlatformCandidateProof
         using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         output.Write(bytes);
         return result;
+    }
+
+    internal static void VerifyMemories(JsonElement handoff, string directory)
+    {
+        const string owner = "Hexalith.Memories";
+        var rows = handoff.GetProperty("expected").GetProperty("items").EnumerateArray()
+            .ToDictionary(row => row.GetProperty("artifactId").GetString()!, StringComparer.Ordinal);
+        string revision = handoff.GetProperty("candidate").GetProperty("committedRevision").GetString()!;
+        string? family = null;
+        foreach (string suffix in new[] { "Contracts", "AccessTelemetry.Contracts", "Telemetry", "ServiceDefaults", "EventStore",
+            "EventStoreExtensions", "AccessTelemetry.Clock", "AccessTelemetry", "DomainService", "Server", "Platform.CandidateTests" })
+        {
+            string id = owner + "." + suffix;
+            string kind = suffix switch
+            {
+                "Contracts" or "AccessTelemetry.Contracts" => "contracts",
+                "EventStoreExtensions" => "extension",
+                "Telemetry" or "ServiceDefaults" or "EventStore" => "server",
+                "Platform.CandidateTests" => "test",
+                _ => "service",
+            };
+            try
+            {
+                JsonElement item = rows[id];
+                string version = item.GetProperty("version").GetString()!;
+                family ??= version;
+                if (version != family || !Version.TryParse(version, out _) || item.GetProperty("kind").GetString() != kind
+                    || item.GetProperty("configuration").GetString() != "Release"
+                    || item.GetProperty("repository").GetString() != "Hexalith/Hexalith.Memories"
+                    || item.GetProperty("committedRevision").GetString() != revision)
+                    throw Refusal();
+                string expected = item.GetProperty("contentIdentity").GetString()!;
+                if (kind is "service" or "test")
+                {
+                    using var file = File.OpenRead(Path.Combine(directory, "release", "bin", id, "release", id + ".dll"));
+                    Check(file, expected);
+                    continue;
+                }
+
+                using var package = ZipFile.OpenRead(Path.Combine(directory, "feed", id + "." + version + ".nupkg"));
+                using var nuspec = package.Entries.Single(entry => entry.FullName == id + ".nuspec").Open();
+                var metadata = XDocument.Load(nuspec).Descendants().Single(element => element.Name.LocalName == "metadata");
+                XElement Field(string key) => metadata.Elements().Single(element => element.Name.LocalName == key);
+                if (Field("id").Value != id || Field("version").Value != version
+                    || (string?)Field("repository").Attribute("commit") != revision
+                    || (string?)Field("repository").Attribute("url") != "https://github.com/Hexalith/Hexalith.Memories")
+                    throw Refusal();
+                using var body = package.Entries.Single(entry => entry.FullName == "lib/net11.0/" + id + ".dll").Open();
+                Check(body, expected);
+            }
+            catch (Exception error) when (error is IOException or InvalidOperationException or InvalidDataException
+                or KeyNotFoundException or UnauthorizedAccessException or System.Xml.XmlException)
+            {
+                throw new InvalidDataException($"Missing or changed candidate artifact '{id}'.");
+            }
+        }
+
+        static void Check(Stream stream, string expected)
+        {
+            if ("sha256:" + Convert.ToHexStringLower(SHA256.HashData(stream)) != expected) throw Refusal();
+        }
     }
 
     private static InvalidDataException Refusal() => new("Candidate package handoff does not match the selected runner attempt.");

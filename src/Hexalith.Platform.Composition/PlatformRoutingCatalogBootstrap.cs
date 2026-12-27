@@ -135,7 +135,7 @@ internal sealed class PlatformRoutingCatalogBootstrap
                 gateway["Authentication__BoundStreamRead__AllowedDomains__tenants"] = string.Join(',', domains);
             }
             bool partiesTest = options.RunPlan?.SelectedTest?.ModuleId == "parties";
-            if (participant.AppId == "tenants" && (partiesTest || operatorRelay))
+            if (participant.AppId == "tenants" && (partiesTest || operatorRelay || options.CandidateProof?.Memories == true))
             {
                 // Native preparation and the operator relay submit the same two internal commands: the bootstrap and the
                 // synthetic tenant. Only their domains are admitted on the bound Tenants channel.

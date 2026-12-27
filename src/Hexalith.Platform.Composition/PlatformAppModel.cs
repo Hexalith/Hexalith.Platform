@@ -418,9 +418,9 @@ public static class PlatformAppModel
         if (projectsPackageTest)
             servers = PlatformPackageCatalogQualification.BindProjects(options, declarations, servers, builder.Environment.IsDevelopment() && builder.ExecutionContext.IsRunMode);
         string? realmContainerRunId = null;
-        if (options.UseGeneratedRealm && servers.FirstOrDefault(server => server.Image is not null) is { } containerOwner)
+        if ((options.UseGeneratedRealm || options.CandidateProof?.Memories == true) && servers.FirstOrDefault(server => server.Image is not null) is { } containerOwner)
         {
-            if ((packageLock is null && !projectsPackageTest) || options.RunPlan is not { } packageRun || !CompositionRunPlanFactory.IsRunId(packageRun.RunId))
+            if ((packageLock is null && !projectsPackageTest && options.CandidateProof?.Memories != true) || options.RunPlan is not { } packageRun || !CompositionRunPlanFactory.IsRunId(packageRun.RunId))
                 throw new InvalidDataException($"{containerOwner.Module.Source}: {containerOwner.AppId}: the generated local realm is on host loopback. Container issuer access requires an authenticated Development package runner.");
             PlatformRealmTransport.RequireHostResolution();
             realmContainerRunId = packageRun.RunId;
@@ -522,7 +522,24 @@ public static class PlatformAppModel
                 builder.Services.AddSingleton<ICompositionRunPreparation>(_ => new PlatformFixtureHostPreparation(options.RunPlan, fixtureProof.Producer, catalog.Directory));
             }
             IResourceBuilder<IDaprComponentResource>? memoriesOperator = null;
-            if (catalog is not null && options.RunPlan?.SelectedTest?.ModuleId == "parties")
+            bool memoriesCandidate = options.CandidateProof?.Memories == true;
+            PlatformLocalRealm.RealmResource? workloadRealm = null;
+            IPlatformOperatorCredentials? candidateCredentials = null;
+            if (memoriesCandidate)
+            {
+                var plan = options.RunPlan!;
+                if (options.UseGeneratedRealm || catalog is null) throw new InvalidDataException("Missing private Memories catalog.");
+                var workload = PlatformLocalRealm.PrepareDevelopment(declarations, localPorts.EventStoreHttp, plan.TenantNamespace,
+                    catalog.GatewayQueryDomains, containerRunId: realmContainerRunId, memoriesCandidate: true);
+                workloadRealm = workload.AddResource(builder, rendered);
+                var access = catalog.TenantBootstrapAccess;
+                candidateCredentials = new PlatformRunnerOperatorCredentials(options.RunnerSigningKey!, "g4-operator-" + plan.RunId,
+                    access.Issuer, access.AppId, (workloadRealm.Authority, workload.Secret(access.AppId),
+                        workload.Transport is { } transport ? transport.CreateHostHandler : null));
+                if (workload.Transport is null)
+                    workloadRealm.Keycloak.WithContainerRuntimeArgs("--label", $"{CompositionEnvironment.ContainerRunLabel}={plan.RunId}");
+            }
+            if (catalog is not null && options.RunPlan is not null && (options.RunPlan.SelectedTest?.ModuleId == "parties" || memoriesCandidate))
             {
                 PlatformServerBinding memories = servers.Single(server => server.ResourceId == "memories");
                 string operatorComponent = PlatformMemoriesTestProvisioning.WriteComponent(options.RunPlan, rendered, memories.AppId, DateTimeOffset.UtcNow);
@@ -530,7 +547,7 @@ public static class PlatformAppModel
                     new DaprComponentOptions { LocalPath = operatorComponent });
                 builder.Services.AddSingleton<ICompositionRunPreparation>(_ => new PlatformNativeTestPreparation(options.RunPlan, catalog.Directory,
                     servers.Single(server => server.ResourceId == "eventstore").Environment["Authentication__JwtBearer__SigningKey"], catalog.TenantBootstrapAccess,
-                    memories, catalog.ExpectedHosts, options));
+                    memories, catalog.ExpectedHosts, options, candidateCredentials));
             }
             options.RetentionProfile?.Prepare(rendered, localPorts.Redis);
             if (options.RetentionProfile is { } preparedRetention)
@@ -589,7 +606,7 @@ public static class PlatformAppModel
                     string signingKey = servers.Single(server => server.ResourceId == "eventstore").Environment.GetValueOrDefault("Authentication__JwtBearer__SigningKey") ?? string.Empty;
                     if (signingKey.Length == 0 || access.Issuer.Length == 0)
                         throw new InvalidDataException($"tenants: operator task '{PlatformOperatorTaskBinding.TaskName}' without the generated realm requires the run signing key and Tenants issuer.");
-                    credentials = new PlatformRunnerOperatorCredentials(signingKey, "g4-operator-" + relayPlan.RunId, access.Issuer, access.AppId);
+                    credentials = candidateCredentials ?? new PlatformRunnerOperatorCredentials(signingKey, "g4-operator-" + relayPlan.RunId, access.Issuer, access.AppId);
                 }
 
                 // The relay writes the task's private invocation and serves it on loopback before readiness.json is written.
@@ -744,11 +761,31 @@ public static class PlatformAppModel
                     ConfigureEnvironment(project, server, options, clockKey);
                     catalog?.Configure(project, server);
                     realm?.ConfigureDevelopment(project, server, builder.Configuration);
+                    if (workloadRealm is not null && catalog?.Participates(server) == true)
+                    {
+                        workloadRealm.ConfigureValidator(project, builder.Configuration, PlatformRealmContract.GatewayUserAudience,
+                            server.AppId, workloadOnly: true);
+                        if (server.ResourceId == "eventstore")
+                            workloadRealm.ConfigureWorkloadIssuer(project, "eventstore", workloadRealm.BoundClients.Contains("eventstore"));
+                        if (server.ResourceId == "memories")
+                        {
+                            if (!workloadRealm.BoundClients.Contains("memories"))
+                                throw new InvalidDataException("Missing bound Memories workload.");
+                            workloadRealm.ConfigureWorkloadIssuer(project, "memories", allowBindings: true);
+                            project.WithEnvironment("Authentication__WorkloadIssuer__LifetimeSeconds", "120")
+                                .WithEnvironment("Authentication__JwtBearer__Audience", "memories-api")
+                                .WithEnvironment("EventStore__Gateway__AppId", "eventstore")
+                                .WithEnvironment("EventStore__CommandGateway__AppId", "eventstore")
+                                .WithEnvironment("EventStore__CommandGateway__Audience", "eventstore")
+                                .WithEnvironment("Candidate__Tenant", options.RunPlan!.TenantNamespace)
+                                .WithEnvironment("Candidate__Isolation", options.RunPlan.ResourceNamespace);
+                        }
+                    }
                     if (server.ResourceId == "eventstore") project.WithEnvironment("ASPNETCORE_CONTENTROOT", gatewayContentRoot!);
                     if (PlatformDeclarationSet.Id(server.Module.Declaration) == "memories" && vectors is not null && graph is not null)
                         project.WithEnvironment("ConnectionStrings__redis", ReferenceExpression.Create($"{vectors.GetEndpoint("tcp").Property(EndpointProperty.Host)}:{vectors.GetEndpoint("tcp").Property(EndpointProperty.Port)}")).WithEnvironment("ConnectionStrings__falkordb", ReferenceExpression.Create($"{graph.GetEndpoint("tcp").Property(EndpointProperty.Host)}:{graph.GetEndpoint("tcp").Property(EndpointProperty.Port)}")).WaitFor(vectors).WaitFor(graph);
                     var imports = SourceMappingMaterializer.Environment(options.Mapping, options.CurrentOwnerProof is { } currentMapping && server.ResourceId == "parties" && options.RunPlan?.PreparedNativeBuild is null ? currentMapping.MappingWorkspace : mappingWorkspace);
-                    if (server.EventStoreHost is not null && PlatformRoutingCatalog.CandidateEnvironment(options) is { } candidateEnvironment)
+                    if ((server.EventStoreHost is not null || memoriesCandidate && server.ResourceId == "eventstore") && PlatformRoutingCatalog.CandidateEnvironment(options) is { } candidateEnvironment)
                     {
                         // The composed host owns its internal Platform project edges. Import the run catalog and private feed.
                         imports = candidateEnvironment;
@@ -770,6 +807,13 @@ public static class PlatformAppModel
                     ConfigureEnvironment(container, server, options, clockKey);
                     catalog?.Configure(container, server);
                     realm?.ConfigureDevelopment(container, server, builder.Configuration);
+                    if (workloadRealm is not null && catalog?.Participates(server) == true)
+                    {
+                        workloadRealm.ConfigureValidator(container, builder.Configuration, PlatformRealmContract.GatewayUserAudience,
+                            server.AppId, workloadOnly: true);
+                        if (workloadRealm.Credentials.ContainsKey(server.AppId))
+                            workloadRealm.ConfigureWorkloadIssuer(container, server.AppId, workloadRealm.BoundClients.Contains(server.AppId));
+                    }
                     if (catalog?.Participates(server) == true)
                     {
                         string authorityComponent = Path.Combine(rendered, "routing-catalog.yaml");

@@ -28,6 +28,34 @@ public static class PlatformLocalProfile
         return environment;
     }
 
+    internal static void RequireMemoriesInputs(JsonElement extension, Func<string, bool> supplied)
+    {
+        Dictionary<string, (string Source, string Reference)> expected = new(StringComparer.Ordinal)
+        {
+            ["Authentication:BoundStreamRead:PrivateKey"] = ("secret", "memories-bound-stream-read-private-key"),
+            ["EventStore:CommandGateway:BoundCommand:PrivateKeyPkcs8Base64"] = ("secret", "memories-bound-command-private-key"),
+            ["Authentication:WorkloadIssuer:Workload"] = ("configuration", "workloadissuerworkload"),
+            ["Authentication:WorkloadIssuer:LifetimeSeconds"] = ("configuration", "workloadissuerlifetimeseconds"),
+            ["Authentication:WorkloadIssuer:AudienceScopePrefix"] = ("configuration", "workloadissueraudiencescopeprefix"),
+            ["Authentication:WorkloadIssuer:OperationScopePrefix"] = ("configuration", "workloadissueroperationscopeprefix"),
+            ["Authentication:WorkloadIssuer:ClientId"] = ("configuration", "workloadissuerclientid"),
+            ["Authentication:WorkloadIssuer:ClientSecret"] = ("secret", "workload-issuer-client-secret"),
+            ["Authentication:WorkloadIssuer:TokenEndpoint"] = ("configuration", "workloadissuertokenendpoint"),
+            ["EventStore:Gateway:AppId"] = ("configuration", "eventstore-gateway-appid"),
+            ["EventStore:CommandGateway:AppId"] = ("configuration", "eventstore-commandgateway-appid"),
+            ["EventStore:CommandGateway:Audience"] = ("configuration", "eventstore-commandgateway-audience"),
+        };
+        foreach (var input in extension.GetProperty("configurationInputs").EnumerateArray())
+        {
+            string key = input.GetProperty("key").GetString()!;
+            if (!expected.Remove(key, out var binding) || supplied(key)
+                || input.GetProperty("source").GetString() != binding.Source
+                || input.GetProperty("reference").GetString() != binding.Reference)
+                throw new InvalidDataException("Hexalith.Memories.Server requires its run-owned input bindings.");
+        }
+        if (expected.Count != 0) throw new InvalidDataException("Missing Hexalith.Memories.Server input binding.");
+    }
+
     internal static Dictionary<string, string> Bind(PlatformCompositionOptions options, PlatformModuleDeclaration module, string server, Dictionary<string, string> secretValues, IReadOnlyDictionary<string, string>? runnerConfiguration = null,
         bool hasMemoriesReadDeclaration = false)
     {
@@ -42,9 +70,19 @@ public static class PlatformLocalProfile
         HashSet<string> catalogInputs = new(StringComparer.Ordinal);
         string? clockSources = null;
         string? clockTokens = null;
-        foreach (JsonElement extension in module.Declaration.GetProperty("runtime").GetProperty("extensions").EnumerateArray())
+        var extensions = module.Declaration.GetProperty("runtime").GetProperty("extensions").EnumerateArray();
+        bool candidate = id == "memories" && options.CandidateProof?.Memories == true;
+        if (candidate && server == "server")
+        {
+            var owner = extensions.Single(extension => extension.GetProperty("packageId").GetString() == "Hexalith.Memories.Server");
+            RequireMemoriesInputs(owner, key => options.Configuration.ContainsKey("memories/server/" + key)
+                || defaults.ContainsKey("memories/server/" + key) || runnerConfiguration?.ContainsKey("memories/server/" + key) == true);
+        }
+        foreach (JsonElement extension in extensions)
         foreach (JsonElement input in extension.GetProperty("configurationInputs").EnumerateArray())
         {
+            // These inputs are supplied exclusively to the server by the routing catalog and workload realm.
+            if (candidate && extension.GetProperty("packageId").GetString() == "Hexalith.Memories.Server") continue;
             if (id == "conversations" && extension.GetProperty("packageId").GetString() !=
                 (server == "api" ? "Hexalith.Conversations.Api" : "Hexalith.Conversations.Server")) continue;
             string key = input.GetProperty("key").GetString()!;

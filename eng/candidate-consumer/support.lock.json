@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "catalogCommit": "4abb324547789db4f304f0a56fda67b3f90f1866",
+  "packages": [
+    {
+      "id": "Hexalith.Commons.UniqueIds",
+      "version": "3.0.10",
+      "contentHash": "3YOp3u/cK0oU3ESqqr2FBT808pnRY8vTJBMrm4CJYP1cuktXqYrSl9QMQYAI4yZZHeNSaMxrmKKVrD8+rYJOgA=="
+    }
+  ]
+}

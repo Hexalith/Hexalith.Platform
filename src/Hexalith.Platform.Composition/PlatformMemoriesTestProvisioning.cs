@@ -1,22 +1,46 @@
 namespace Hexalith.Platform.Composition;
 
 using System.Text.Json;
+using System.Text;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using Hexalith.Builds.Tooling.Runtime;
 
-/// <summary>Provides the disposable Parties test run with a single-purpose Memories provisioning identity.</summary>
+/// <summary>Provides the disposable native test run with a single-purpose Memories provisioning identity.</summary>
 internal static class PlatformMemoriesTestProvisioning
 {
     internal const string Store = "operator-secrets";
     internal const string StoreType = "secretstores.local.file";
 
     internal static CompositionTokenRequest Identity(CompositionRunPlan plan, TimeSpan remaining) =>
-        new("parties-provisioner-" + plan.RunId, [], [], [], false, remaining);
+        new((PlatformCandidateProof.IsMemories(plan) ? "memories-provisioner-" : "parties-provisioner-") + plan.RunId, [], [], [], false, remaining);
+
+    internal static string RestToken(CompositionRunPlan plan, string key, DateTimeOffset now, TimeSpan remaining, bool provision)
+    {
+        if (!PlatformCandidateProof.IsMemories(plan) || remaining <= TimeSpan.Zero) throw new InvalidOperationException();
+        var claims = new Dictionary<string, object>
+        {
+            ["sub"] = provision ? Identity(plan, remaining).Subject : "g4-native-tests",
+            ["jti"] = Guid.NewGuid().ToString("N"),
+        };
+        if (!provision) claims["tenants"] = plan.TenantNamespace;
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = CompositionEnvironment.TokenIssuer,
+            Audience = "memories-api",
+            Claims = claims,
+            IssuedAt = now.UtcDateTime,
+            NotBefore = now.UtcDateTime,
+            Expires = now.Add(remaining).UtcDateTime,
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256),
+        });
+    }
 
     /// <summary>Writes the Memories operator fixture in the private run directory, scoped to its server sidecar.</summary>
     internal static string WriteComponent(CompositionRunPlan plan, string directory, string appId, DateTimeOffset now)
     {
-        if (plan.SelectedTest?.ModuleId != "parties" || plan.PlatformActiveModule != "parties")
-            throw new InvalidOperationException("The Memories provisioning fixture requires a Parties test run.");
+        if (!PlatformCandidateProof.IsMemories(plan) && (plan.SelectedTest?.ModuleId != "parties" || plan.PlatformActiveModule != "parties"))
+            throw new InvalidOperationException("The Memories provisioning fixture requires a supported owner test run.");
 
         TimeSpan remaining = CompositionStartupClock.Remaining(plan.StartupDeadlineUtc, now);
         if (remaining <= TimeSpan.Zero)

@@ -24,13 +24,13 @@ using Hexalith.Tenants.Contracts.Identity;
 using Hexalith.Tenants.Contracts.Routing;
 
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 /// <summary>Prepares synthetic owner state through the real native APIs before the runner publishes readiness.</summary>
 internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, string catalogDirectory, string signingKey,
-    PlatformTenantBootstrapAccess tenantBootstrap, PlatformServerBinding memoriesBinding, IReadOnlyDictionary<string, string> expectedCatalogHosts, PlatformCompositionOptions? composition = null) : ICompositionRunPreparation
+    PlatformTenantBootstrapAccess tenantBootstrap, PlatformServerBinding memoriesBinding, IReadOnlyDictionary<string, string> expectedCatalogHosts, PlatformCompositionOptions? composition = null,
+    IPlatformOperatorCredentials? tenantCredentials = null) : ICompositionRunPreparation
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -182,7 +182,10 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
         PlatformNativeInvocationAccess memoriesAccess = await MemoriesInvocationAsync(services, cancellationToken).ConfigureAwait(false);
         CompositionNativeHttpEndpoint memoriesEndpoint = memoriesAccess.Endpoint;
         string daprToken = memoriesAccess.ApiToken;
-        string provisioningToken = CompositionTokenFactory.Create(signingKey, PlatformMemoriesTestProvisioning.Identity(plan, remaining), now);
+        bool candidate = composition?.CandidateProof?.Memories == true;
+        string provisioningToken = candidate
+            ? PlatformMemoriesTestProvisioning.RestToken(plan, signingKey, now, remaining, provision: true)
+            : CompositionTokenFactory.Create(signingKey, PlatformMemoriesTestProvisioning.Identity(plan, remaining), now);
         using var provisioner = Client(memoriesEndpoint.Uri, provisioningToken);
         provisioner.DefaultRequestHeaders.Add("dapr-api-token", daprToken);
         await WriteProgressAsync("memories-submit-started", null, cancellationToken).ConfigureAwait(false);
@@ -194,7 +197,9 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
             if (response.StatusCode != HttpStatusCode.Accepted)
                 throw new InvalidOperationException("The real Memories tenant provisioning workflow was not accepted: " + (int)response.StatusCode);
         }
-        using var memories = Client(memoriesEndpoint.Uri, nativeProbe);
+        using var memories = Client(memoriesEndpoint.Uri, candidate
+            ? PlatformMemoriesTestProvisioning.RestToken(plan, signingKey, now, remaining, provision: false)
+            : nativeProbe);
         memories.DefaultRequestHeaders.Add("dapr-api-token", daprToken);
         await WriteProgressAsync("memories-active-observing", null, cancellationToken).ConfigureAwait(false);
         await PollAsync("memories-active-observing", memories, "tenants/" + Uri.EscapeDataString(plan.TenantNamespace), element =>
@@ -203,11 +208,20 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
             return tenant?.Id == plan.TenantNamespace && tenant.Status == Hexalith.Memories.Contracts.V1.TenantStatus.Active;
         }, cancellationToken).ConfigureAwait(false);
         await WriteProgressAsync("memories-active-observed", null, cancellationToken).ConfigureAwait(false);
+        if (candidate)
+        {
+            string name = "candidate-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(plan.ResourceNamespace)))[..16];
+            await PollAsync("memories-case-observing", memories, $"tenants/{plan.TenantNamespace}/cases?name={name}", element =>
+                element.Deserialize<Case[]>(JsonOptions) is [{ Status: CaseStatus.Active } active]
+                    && active.TenantId == plan.TenantNamespace && active.Name == name, cancellationToken).ConfigureAwait(false);
+            scope = scope with { Domains = ["memories-api"], Tenants = [plan.TenantNamespace] };
+        }
         await File.WriteAllBytesAsync(Path.Combine(catalogDirectory, "preparation.json"), JsonSerializer.SerializeToUtf8Bytes(new
         {
             plan.RunId, scope.RoutingCatalogRoot, tenant = plan.TenantNamespace, nativeSubject = "g4-native-tests",
             nativeGlobalAdministrator = false, nativeRole = nameof(TenantRole.TenantReader),
-            nativeSurface = "agent", consumedTenantsQuery = tenantQuery.RouteId, nativeDomains = scope.Domains,
+            nativeSurface = candidate ? "memories-api" : "agent", consumedTenantsQuery = tenantQuery.RouteId, nativeDomains = scope.Domains,
             commands = receipts.Select(receipt => new { receipt.MessageId, receipt.Domain, receipt.AggregateId, receipt.Status, receipt.CommittedEventSequence, receipt.EventCount }).ToArray(),
             routingCatalogMetadataObserved = true,
             tenantsNativeQueryObserved = true, memoriesRegistryObserved = nameof(Hexalith.Memories.Contracts.V1.TenantStatus.Active), observedAtUtc = DateTimeOffset.UtcNow,
@@ -247,26 +261,9 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
         int port = sidecar.Annotations.OfType<DaprSidecarOptionsAnnotation>().Single().Options.DaprHttpPort
             ?? throw new InvalidOperationException("The actual owned Tenants sidecar endpoint is unavailable.");
         string audience = model.Resources.Single(resource => resource.Name == "eventstore").Annotations.OfType<PlatformServerAnnotation>().Single().Binding.AppId;
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["Authentication:JwtBearer:SigningKey"] = signingKey,
-            ["Authentication:JwtBearer:Issuer"] = tenantBootstrap.Issuer,
-            ["Authentication:JwtBearer:Audience"] = CompositionEnvironment.TokenAudience,
-            ["Authentication:JwtBearer:ValidAudiences:0"] = CompositionEnvironment.TokenAudience,
-            ["Authentication:JwtBearer:AllowedAlgorithms:0"] = "HS256",
-        }).Build();
-        var credentialServices = new ServiceCollection();
-        credentialServices.AddSingleton<IHostEnvironment>(services.GetRequiredService<IHostEnvironment>());
-        credentialServices.AddLogging();
-        credentialServices.AddEventStoreWorkloadAssertionIssuer(configuration, options => options.Workload = tenantBootstrap.AppId);
-        var credentials = credentialServices.BuildServiceProvider();
-        await using var credentialsLifetime = credentials.ConfigureAwait(false);
-        string? assertion = await credentials.GetRequiredService<IWorkloadAssertionIssuer>().IssueAsync(new(audience,
-            EventStoreGatewayWorkloadOperations.CommandSubmit, new Dictionary<string, string>
-            {
-                [EventStoreWorkloadAuthenticationDefaults.TenantBindingClaimType] = TenantIdentity.DefaultTenantId,
-                [EventStoreWorkloadAuthenticationDefaults.DomainBindingClaimType] = declaration.Domain,
-            }), token).ConfigureAwait(false);
+        var credentials = tenantCredentials ?? new PlatformRunnerOperatorCredentials(signingKey, operatorSubject, tenantBootstrap.Issuer, tenantBootstrap.AppId);
+        string? assertion = await credentials.WorkloadAssertionAsync(services.GetRequiredService<IHostEnvironment>(),
+            audience, declaration.Domain, token).ConfigureAwait(false);
         if (string.IsNullOrEmpty(assertion)) throw new InvalidOperationException("The actual owner " + T.CommandType + " workload assertion is unavailable.");
         string messageId = UniqueIdHelper.GenerateSortableUniqueStringId();
 #if HEXALITH_PLATFORM_CANONICAL_SCOPES
@@ -425,7 +422,7 @@ internal sealed class PlatformNativeTestPreparation(CompositionRunPlan plan, str
         if (step is not ("source-validated" or "bootstrap-submitting" or "bootstrap-committed"
             or "tenant-submitting" or "tenant-committed" or "member-submitting" or "member-committed"
             or "tenants-native-observing" or "tenants-native-observed" or "memories-sidecar-observing" or "memories-sidecar-observed" or "memories-submit-started"
-            or "memories-submit-accepted" or "memories-submit-refused" or "memories-active-observing" or "memories-active-observed"))
+            or "memories-submit-accepted" or "memories-submit-refused" or "memories-active-observing" or "memories-active-observed" or "memories-case-observing"))
             throw new ArgumentOutOfRangeException(nameof(step));
         if (httpStatus is < 100 or > 599) throw new ArgumentOutOfRangeException(nameof(httpStatus));
         string path = Path.Combine(catalogDirectory, "preparation-progress.json");

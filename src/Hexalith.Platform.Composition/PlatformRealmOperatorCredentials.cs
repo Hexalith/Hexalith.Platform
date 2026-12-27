@@ -24,7 +24,11 @@ internal sealed class PlatformRealmOperatorCredentials(PlatformRealmOperator rea
         realmOperator.TokenAsync(grants, cancellationToken);
 
     /// <inheritdoc />
-    public async Task<string?> WorkloadAssertionAsync(IHostEnvironment environment, string audience, string domain, CancellationToken cancellationToken)
+    public Task<string?> WorkloadAssertionAsync(IHostEnvironment environment, string audience, string domain, CancellationToken cancellationToken) =>
+        IssueAssertionAsync(environment, audience, authority, workload, workloadSecret, userAudience, handler, cancellationToken);
+
+    internal static async Task<string?> IssueAssertionAsync(IHostEnvironment environment, string audience, string authority,
+        string workload, string workloadSecret, string userAudience, Func<HttpMessageHandler>? handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(environment);
         string contract = EventStoreWorkloadAuthenticationDefaults.JwtContractSection + ":";

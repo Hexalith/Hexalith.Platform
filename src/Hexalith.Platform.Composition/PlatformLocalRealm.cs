@@ -138,9 +138,10 @@ internal static class PlatformLocalRealm
     /// <param name="operatorGrants">The single grants the local operator may request; null renders no operator.</param>
     /// <param name="containerRunId">The owning Development package run when the realm also serves containers.</param>
     /// <param name="foldersProbe">The run-only human enrollment, if explicitly enabled.</param>
+    /// <param name="memoriesCandidate">Enable only the candidate's tenant-bound owner operations.</param>
     internal static PreparedRealm PrepareDevelopment(IReadOnlyList<PlatformModuleDeclaration> declarations, int port, string syntheticTenantId,
         IReadOnlyDictionary<string, string[]>? gatewayQueryDomains = null, IReadOnlyList<PlatformOperatorGrant>? operatorGrants = null,
-        string? containerRunId = null, FoldersProbeEnrollment? foldersProbe = null)
+        string? containerRunId = null, FoldersProbeEnrollment? foldersProbe = null, bool memoriesCandidate = false)
     {
         var contract = PlatformRealmContract.Load();
         var clients = contract.SelectClients(SelectDevelopmentDeclarations(contract, declarations));
@@ -148,6 +149,8 @@ internal static class PlatformLocalRealm
         {
             "eventstore" when gatewayQueryDomains is { Count: > 0 } =>
                 client with { BoundOperations = [EventStoreWorkloadOperations.DomainServiceQuery] },
+            "memories" when memoriesCandidate =>
+                client with { BoundOperations = [EventStoreWorkloadOperations.GatewayStreamRead, EventStoreWorkloadOperations.GatewayCommandSubmit] },
             "folders" or "folders-workers" =>
                 client with { BoundOperations = [EventStoreWorkloadOperations.GatewayStreamRead, EventStoreWorkloadOperations.GatewayNativeSourceScan] },
             _ => client,
@@ -723,6 +726,15 @@ internal static class PlatformLocalRealm
                     grants.Add(Grant(client.Id, "works-bound-gateway", gateway, boundOperations, Bindings(["work", "work-tree"], syntheticTenantId), allowUnbound: false));
                     grants.Add(Grant(client.Id, "works-trusted-effect", gateway, [EventStoreWorkloadOperations.TrustedEffect], new JsonObject(), allowUnbound: true));
                 }
+                else if (client.Id == "memories")
+                {
+                    if (client.Audiences is not ["eventstore"] || boundOperations.Except(client.Operations).Any())
+                        throw new InvalidDataException("Memories workload operations differ from the gateway contract.");
+                    grants.Add(Grant(client.Id, "memories-bound-gateway", "eventstore", boundOperations,
+                        Bindings(["memories-cases", "memories-memory-units", "memories-tenants"], syntheticTenantId), allowUnbound: false));
+                    grants.Add(Grant(client.Id, "memories-command-status", "eventstore", [EventStoreWorkloadOperations.GatewayCommandStatus],
+                        Bindings(["memories-memory-units"], syntheticTenantId), allowUnbound: false));
+                }
                 else if (client.Id is "folders" or "folders-workers")
                 {
                     string gateway = client.Audiences.Single();
@@ -924,10 +936,15 @@ internal static class PlatformLocalRealm
         }
 
         internal IResourceBuilder<T> ConfigureValidator<T>(IResourceBuilder<T> resource, IConfiguration configuration,
-            string userAudience, string workloadAudience)
+            string userAudience, string workloadAudience, bool workloadOnly = false)
             where T : IResourceWithEnvironment, IResourceWithWaitSupport
         {
-            ConfigureSection(EventStoreWorkloadAuthenticationDefaults.JwtContractSection, userAudience);
+            if (workloadOnly && new Uri(Authority).Host == PlatformRealmTransport.Host)
+            {
+                string bypass = PlatformRealmTransport.BypassProxy(Environment.GetEnvironmentVariable("no_proxy"), Environment.GetEnvironmentVariable("NO_PROXY"));
+                resource.WithEnvironment("no_proxy", bypass).WithEnvironment("NO_PROXY", bypass);
+            }
+            if (!workloadOnly) ConfigureSection(EventStoreWorkloadAuthenticationDefaults.JwtContractSection, userAudience);
             ConfigureSection(EventStoreWorkloadAuthenticationDefaults.DedicatedJwtContractSection, workloadAudience);
             return resource.WaitFor(Keycloak)
                 .WithEnvironment("Authentication__WorkloadIssuer__TokenEndpoint", Authority + "/protocol/openid-connect/token");

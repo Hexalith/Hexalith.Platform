@@ -1,4 +1,6 @@
 """Disposable offline feasibility experiment. Never starts an environment or issues evidence."""
+import argparse
+import shutil
 import base64
 import hashlib
 import json
@@ -51,14 +53,16 @@ def package_edges(path):
     tree.write(path)
 
 
-def exercise(work, plan):
+def exercise(work, plan, implementation=False, signed=None):
     owner = work / "Hexalith.Memories"
     feed, cache, out = work / "feed", work / "cache", work / "outputs"
     feed.mkdir()
     builds = owner / "references/Hexalith.Builds"
     version = plan["version"]
     candidate = plan["memories"]
-    export("references/Hexalith.Memories", candidate, owner, "Directory.Build.props", "Directory.Build.targets",
+    if implementation:
+        candidate = "a276183a4dcd3d92202ba6265d991620ff904448"
+    export("../memories" if implementation else "references/Hexalith.Memories", candidate, owner, "Directory.Build.props", "Directory.Build.targets",
            "Directory.Packages.props", "global.json", "module", "deploy/dapr/components/conversation-llm.yaml", "tools/verify-access-telemetry-lifecycle.py",
            "tests/Directory.Build.props", "tests/Directory.Packages.props",
            *["src/" + row["id"] for row in plan["candidate"] if row["kind"] != "test"])
@@ -90,20 +94,36 @@ def exercise(work, plan):
             run("dotnet", "pack", *args, "--no-build", "--output", feed, cwd=path.parent)
         return out / "bin" / path.stem / "release" / (path.stem + ".dll")
 
-    # Append only the new entry. The two intentionally failing facts test native identity transport.
-    entry = project(owner, TEST)
-    entry.parent.mkdir(parents=True)
-    entry.write_text("""<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><IsTestProject>true</IsTestProject>
-    <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner></PropertyGroup>
-  <ItemGroup><PackageReference Include="xunit.v3"/><PackageReference Include="Hexalith.Memories.Contracts"/>
-    <PackageReference Include="Hexalith.Memories.AccessTelemetry.Contracts"/></ItemGroup>
-</Project>""")
-    entry.with_suffix(".cs").write_text("""namespace Hexalith.Memories.Platform.CandidateTests;
+    if implementation:
+        source = ROOT.parent / "memories"
+        for row in plan["candidate"]:
+            path = Path(row["project"])
+            if row["kind"] == "test":
+                (owner / path.parent).mkdir()
+                for file in (source / path.parent).glob("*.cs"):
+                    shutil.copy(file, owner / path.parent)
+            shutil.copy(source / path, owner / path)
+        for path in ("src/Hexalith.Memories.Server/Program.cs", "src/Hexalith.Memories.Server/Actors/TenantConfigurationActor.cs", "src/Hexalith.Memories.Server/Hosting/CandidateCaseFixture.cs"):
+            shutil.copy(source / path, owner / path)
+        shutil.copy(source / MANIFEST, owner / MANIFEST)
+        require((source / ".config/dotnet-tools.json").read_bytes() == (ROOT / ".config/dotnet-tools.json").read_bytes(), "tool")
+        declaration = json.loads((owner / MANIFEST).read_bytes())
+        require(declaration["modules"][0]["tests"].pop() == plan["profile"], "package profile")
+    else:
+        # Append only the new entry. The two intentionally failing facts test native identity transport.
+        entry = project(owner, TEST)
+        entry.parent.mkdir(parents=True)
+        entry.write_text("""<Project Sdk="Microsoft.NET.Sdk">
+      <PropertyGroup><OutputType>Exe</OutputType><IsTestProject>true</IsTestProject>
+        <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner></PropertyGroup>
+      <ItemGroup><PackageReference Include="xunit.v3"/><PackageReference Include="Hexalith.Memories.Contracts"/>
+        <PackageReference Include="Hexalith.Memories.AccessTelemetry.Contracts"/></ItemGroup>
+    </Project>""")
+        entry.with_suffix(".cs").write_text("""namespace Hexalith.Memories.Platform.CandidateTests;
 public sealed class IngestSearch
 {
     [Fact] public void FindsAcceptedItem()
-    {
+        {
         string nonce = new AccessTelemetry.Contracts.MonotonicRecordIdGenerator().NewId();
         var input = new Contracts.V1.IngestionInput {
             TenantId = "offline", CaseId = nonce, SourceUri = "file:///" + nonce + ".txt",
@@ -111,16 +131,18 @@ public sealed class IngestSearch
             IdempotencyToken = nonce, ContentBytes = System.Text.Encoding.UTF8.GetBytes(nonce) };
         Assert.Equal(nonce, input.IdempotencyToken);
         Assert.Fail("offline probe - no environment");
-    }
+        }
     [Fact] public void RejectsAnonymousSearch() => Assert.Fail("offline probe - no environment");
 }
 """)
-    declaration = json.loads((owner / MANIFEST).read_bytes())
-    (owner / MANIFEST).write_bytes(suite(plan, declaration["modules"][0]))
-    for row in plan["candidate"]:
-        if row["kind"] != "test":
-            package_edges(project(owner, row["id"]))
+        declaration = json.loads((owner / MANIFEST).read_bytes())
+        (owner / MANIFEST).write_bytes(suite(plan, declaration["modules"][0]))
+        for row in plan["candidate"]:
+            if row["kind"] != "test":
+                package_edges(project(owner, row["id"]))
     # The disposable private catalog derives the missing leaf from the selected family version.
+    if signed is not None:
+        return signed(owner, resolve(work, owner, plan, fixture=True))
     tree = ET.parse(owner / "Directory.Packages.props")
     group = ET.SubElement(tree.getroot(), "ItemGroup")
     ET.SubElement(group, "PackageVersion", Include=MEM+"AccessTelemetry.Contracts", Version="$(HexalithMemoriesVersion)")
@@ -159,7 +181,7 @@ public sealed class IngestSearch
         path = project(owner, name)
         run("git", "ls-files", "--error-unmatch", str(path.relative_to(owner)))
         pack = row["kind"] in {"contracts", "server", "extension"}
-        body = build(path, f"-p:Hexalith1BuildPackageProps={catalog}", "-p:HexalithUsePublishedSdkForHostedTests=true",
+        body = build(path, f"-p:Hexalith1BuildPackageProps={catalog}", f"-p:HexalithCandidatePackages={implementation}", "-p:HexalithUsePublishedSdkForHostedTests=true",
                      f"-p:Version={version}", f"-p:PackageVersion={version}", f"-p:RepositoryCommit={revision}",
                      "-p:RepositoryUrl=https://github.com/Hexalith/Hexalith.Memories", pack=pack)
         outputs[name] = body
@@ -193,6 +215,10 @@ public sealed class IngestSearch
                 hashlib.sha512(archive.read_bytes()).digest()).decode())
     require(not run("git", "status", "--porcelain", "--ignored=matching"), "candidate inputs changed")
 
+    if implementation:
+        from isolation import verify
+        verify(work, feed, version, packages[MEM + "Contracts"]["contentHash"])
+
     hook = helper("Observe", "Observe.cs.txt")
 
     def observed(key, dll, *args, expected=0):
@@ -217,7 +243,12 @@ public sealed class IngestSearch
     test_dll = outputs[TEST]
     observed("suite", test_dll, "--results-directory", result, "--report-xunit-trx", "--report-xunit-trx-filename",
              "native.trx", expected=2)
-    check_report(ET.parse(result / "native.trx"), plan["requiredTestIds"], test_dll)
+    if implementation:
+        report = ET.parse(result / "native.trx")
+        require(sorted(r.get("testName") for r in report.findall("./{*}Results/{*}UnitTestResult") if r.get("outcome") == "Failed" and
+                       "Invalid private candidate handoff" in r.findtext("{*}Output/{*}ErrorInfo/{*}Message")) == plan["requiredTestIds"], "missing descriptor refusal")
+    else:
+        check_report(ET.parse(result / "native.trx"), plan["requiredTestIds"], test_dll)
 
     # Build the actual mapped tool and inspect the real discovery process.
     client = work / "client"
@@ -225,19 +256,27 @@ public sealed class IngestSearch
     (client / "Directory.Build.props").write_text("""<Project><PropertyGroup><TargetFramework>net11.0</TargetFramework>
       <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>""")
     core = project(client, CLIENT + ".Core")
-    core.write_text(core.read_text().replace('<ProjectReference Include="../Hexalith.McpCli.Abstractions/Hexalith.McpCli.Abstractions.csproj"',
-                                             '<PackageReference Include="Hexalith.McpCli.Abstractions"'))
     tool = project(client, CLIENT)
-    tree = ET.parse(tool)
-    for suffix in ["Contracts", "AccessTelemetry.Contracts"]:
-        ET.SubElement(ET.SubElement(tree.getroot(), "ItemGroup"), "PackageReference", Include=MEM+suffix, HexalithContracts="true")
-    tree.write(tool)
+    if implementation:
+        for path in (core, tool, tool.parent / "Build/CandidateContracts.props"):
+            shutil.copy(ROOT.parent / "mcpcli" / path.relative_to(client), path)
+    else:
+        core.write_text(core.read_text().replace('<ProjectReference Include="../Hexalith.McpCli.Abstractions/Hexalith.McpCli.Abstractions.csproj"',
+                                                 '<PackageReference Include="Hexalith.McpCli.Abstractions"'))
+        tool = project(client, CLIENT)
+        tree = ET.parse(tool)
+        for suffix in ["Contracts", "AccessTelemetry.Contracts"]:
+            ET.SubElement(ET.SubElement(tree.getroot(), "ItemGroup"), "PackageReference", Include=MEM+suffix, HexalithContracts="true")
+        tree.write(tool)
     projection = client / "Directory.Packages.props"
     projection.write_text(f"""<Project><Import Project="{catalog}"/><ItemGroup>
         <PackageVersion Include="{MEM}AccessTelemetry.Contracts" Version="{version}"/>
         </ItemGroup></Project>""")
     shared = [f"-p:DirectoryPackagesPropsPath={projection}", "-p:ManagePackageVersionsCentrally=true"]
-    dll = build(tool, *shared)
+    client_props = ["-p:HexalithCandidatePackages=true", ] if implementation else []
+    if implementation:
+        env["HexalithCandidateContracts"] = f"{MEM}Contracts;{MEM}AccessTelemetry.Contracts"
+    dll = build(tool, *shared, *client_props)
     output = observed("client", dll, "modules", "--strict")
     require("memories" not in output.lower(), "generic discovery")
     reader = work / "reader"
@@ -268,5 +307,9 @@ public sealed class IngestSearch
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as scratch:
         design = read_plan()
-        select(design)
-        exercise(Path(scratch), design)
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--implementation", action="store_true")
+        current = parser.parse_args().implementation
+        if not current:
+            select(design)
+        exercise(Path(scratch), design, current)

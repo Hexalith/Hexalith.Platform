@@ -1,0 +1,107 @@
+// <copyright file="SignedMemoriesTests.cs" company="ITANEO">
+// Copyright (c) ITANEO (https://www.itaneo.com). All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Hexalith.Builds.ModuleTool.Tests;
+
+using System.Text.Json;
+
+using Hexalith.Builds.ModuleHosts.AppHost;
+using Hexalith.Builds.Tooling.CandidatePolicy;
+using Hexalith.Builds.Tooling.Manifest;
+using Hexalith.Builds.Tooling.Runtime;
+using Hexalith.Builds.Tooling.TestEnvironment;
+using Hexalith.Builds.Tooling.Workspace;
+
+using Shouldly;
+
+using Xunit;
+
+/// <summary>Cross-repository test compiled only inside the disposable Builds test project.</summary>
+public sealed class SignedMemoriesTests
+{
+    /// <summary>Authenticates both fixture proofs and replays the same three owners.</summary>
+    /// <returns>Fixture completion.</returns>
+    [Fact]
+    public async Task ReplaysCandidateAsync()
+    {
+        CancellationToken token = TestContext.Current.CancellationToken;
+        string root = Environment.GetEnvironmentVariable("FIXTURE_ROOT")!;
+        string manifest = Path.Combine(root, "module/hexalith.module-manifest.v2.json");
+        CandidateArtifact[] inventory = JsonSerializer.Deserialize<CandidateArtifact[]>(Environment.GetEnvironmentVariable("FIXTURE_INVENTORY")!)!;
+        using CandidateGateFixture fixture = new("Hexalith/Hexalith.Memories", "memories", inventory);
+        fixture.BindCandidate(Environment.GetEnvironmentVariable("FIXTURE_HEAD")!, CandidateGateFixture.Head, CandidateGateFixture.Base);
+        CandidatePolicyBinding authority = await fixture.Gate.ResolveAsync(fixture.Sign(), token).ConfigureAwait(true);
+        await fixture.Gate.VerifyExecutionAsync(authority, fixture.Context, token).ConfigureAwait(true);
+        SourceMapping plain = await WorkspaceRootResolver.ResolveAsync(manifest, WorkspaceMode.Package, token).ConfigureAwait(true);
+        ModuleTestSelection suite = ModuleTestSelection.Select(PlatformManifestValidator.Validate([manifest], token).Declarations!, "platform-candidate", manifest, DateTimeOffset.UtcNow).ShouldNotBeNull();
+        CompositionRunPlan plan = CompositionTestFiles.CreatePlan(Path.GetDirectoryName(root)!, authority.RunId);
+        CandidateArtifactMap map = new(Path.Combine(plan.Workspace, "candidate"), plain.ActiveModule, inventory)
+        {
+            DeclarationBinding = MemoriesCandidate.Bind(plain, authority, suite, inventory),
+        };
+        SourceMapping mapping = plain with { Candidate = map };
+        CompositionDeclarationOptions options = new(mapping, [manifest])
+        {
+            ActiveModule = "memories",
+            Authority = authority,
+            Suite = suite,
+            ConsumerProjectName = CompositionDeclarationOptions.PlatformCompositionProjectName,
+        };
+        IReadOnlyList<PlatformModuleDeclaration> closure = await CompositionDeclarationClosure.LoadForConsumerAsync(options, token).ConfigureAwait(true);
+        closure.Select(row => CompositionDeclarationClosure.Id(row.Declaration)).Order(StringComparer.Ordinal).ShouldBe(["eventstore", "memories", "tenants"]);
+        string identity = TestEnvironmentDescriptorWriter.CompositionIdentity(closure, suite);
+        CompositionWorkspace.CreatePrivateDirectory(plan.Workspace);
+        await SourceMappingMaterializer.WriteAsync(mapping, plan.Workspace, token).ConfigureAwait(true);
+        IReadOnlyList<PlatformModuleDeclaration> prepared = CompositionDeclarationClosure.Load(options with { Workspace = plan.Workspace });
+        TestEnvironmentDescriptorWriter.CompositionIdentity(prepared, suite).ShouldBe(identity);
+        plan = plan with
+        {
+            PlatformDeclarationPaths = options.DeclarationPaths,
+            PlatformActiveModule = "memories",
+            PlatformDeclarationHash = suite.ManifestHash,
+            SourceMapping = mapping,
+            SelectedTest = suite,
+            SelectedTests = [suite],
+            CandidatePolicy = authority,
+            AttemptId = authority.AttemptId,
+            CompositionContentIdentity = identity,
+        };
+        IReadOnlyList<PlatformModuleDeclaration> replay = RunTopology.VerifyPlatformDeclaration(plan).ShouldNotBeNull();
+        CompositionDeclarationClosure.ComposeVerifiedModel(plan, replay, () =>
+            CompositionDeclarationClosure.Load(options with { Workspace = plan.Workspace, Authority = null, Suite = null }).ShouldBeSameAs(replay));
+        _ = Should.Throw<InvalidDataException>(() => RunTopology.VerifyPlatformDeclaration(plan with { CandidatePolicy = null }));
+        _ = Should.Throw<InvalidDataException>(() => RunTopology.VerifyPlatformDeclaration(plan with { AttemptId = authority.RunId }));
+        _ = Should.Throw<InvalidDataException>(() => CompositionDeclarationClosure.Load(options with { Workspace = plan.Workspace, Authority = null }));
+        foreach (string file in new[] { manifest, Path.Combine(root, suite.Entry), replay.Single(row => CompositionDeclarationClosure.Id(row.Declaration) == "tenants").Source })
+        {
+            byte[] original = await File.ReadAllBytesAsync(file, token).ConfigureAwait(true);
+            try
+            {
+                await File.AppendAllTextAsync(file, " ", token).ConfigureAwait(true);
+                _ = Should.Throw<InvalidDataException>(() => RunTopology.VerifyPlatformDeclaration(plan));
+            }
+            finally
+            {
+                await File.WriteAllBytesAsync(file, original, token).ConfigureAwait(true);
+            }
+        }
+
+        CatalogVersionSnapshot catalog = CatalogVersionMaterializer.ReadVerifiedSnapshot(mapping, mapping.ContentHash, Path.Combine(plan.Workspace, "source-mapping/catalog-versions.json"));
+        catalog.Versions[MemoriesCandidate.Telemetry].ShouldBe("4.3.0");
+        JsonElement expected = await CandidateRelease.PrepareAsync(authority, mapping, catalog.Versions, plan.Workspace, token).ConfigureAwait(true);
+        expected.GetProperty("items").GetArrayLength().ShouldBe(inventory.Length);
+        map.Archives.Count.ShouldBe(6);
+        CandidateLoadObserver observer = new(map);
+        await using (observer.ConfigureAwait(true))
+        {
+            _ = await PlatformManifestCommand.BuildMcpCliAsync(mapping, plan.Workspace, DateTimeOffset.UtcNow.AddMinutes(4), true, token).ConfigureAwait(true);
+            JsonElement loaded = map.Observe(expected).GetProperty("loaded").GetProperty("items");
+            foreach (CandidateArtifact item in inventory.Where(item => item.Consumers.ContainsKey("Hexalith.McpCli")))
+            {
+                loaded.EnumerateArray().ShouldContain(row => row.GetProperty("artifactId").GetString() == item.Id);
+            }
+        }
+    }
+}

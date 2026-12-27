@@ -16,7 +16,7 @@ def export(repo, revision, dest, *paths):
         archive.extractall(dest, filter="data")
 
 
-def resolve(work, root, plan):
+def resolve(work, root, plan, *, fixture=False):
     platform = root / "references/Hexalith.Platform"
     builds = root / "references/Hexalith.Builds"
     env = dict(PATH=os.environ["PATH"], HOME=str(work), TMPDIR=str(work), TMP=str(work), TEMP=str(work),
@@ -45,11 +45,38 @@ def resolve(work, root, plan):
     git(root, "clone", "-qn", "--shared", str(ROOT), str(platform))
     git(platform, "sparse-checkout", "set", "eng", ".config", "src", "module")
     git(platform, "checkout", "-q", "--detach", composition)
-    export(".", plan["platform"], root, ".config/dotnet-tools.json")
+    release = "v2.33.0"
+    if fixture:
+        # Temporary local test objects only. Never move a real release tag or write to the source clones.
+        from replay import CLIENT_OBJECTS
+        import shutil
+        client = root / "references/Hexalith.McpCli"
+        git(root, "clone", "-qn", "--shared", str(CLIENT_OBJECTS), str(client))
+        git(client, "checkout", "-q", "--detach", plan["client"])
+        for path in ("src/Hexalith.McpCli.Core/Hexalith.McpCli.Core.csproj", "src/Hexalith.McpCli/Hexalith.McpCli.csproj",
+                     "src/Hexalith.McpCli/Build/CandidateContracts.props"):
+            shutil.copy(ROOT.parent / "mcpcli" / path, client / path)
+        git(client, "add", "src")
+        git(client, "commit", "-qm", "Synthetic private client fixture")
+        supplement = "eng/candidate-consumer/support.lock.json"
+        (platform / supplement).parent.mkdir(exist_ok=True)
+        shutil.copy(ROOT / supplement, platform / supplement)
+        git(platform, "add", supplement)
+        git(platform, "commit", "-qm", "Synthetic support lock fixture")
+        composition = git(platform, "rev-parse", "HEAD")
+        release = "v2.33.0-fixture.314"
+        git(platform, "tag", release)
+        (root / ".config").mkdir()
+        shutil.copy(ROOT.parent / "memories/.config/dotnet-tools.json", root / ".config")
+    else:
+        export(".", plan["platform"], root, ".config/dotnet-tools.json")
     git(root, "clone", "-qn", "--shared", str(ROOT / "references/Hexalith.Builds"), str(builds))
     git(builds, "sparse-checkout", "set", "Props")
     git(builds, "checkout", "-q", "--detach", plan["builds"])
     links = {"Hexalith." + name: revision for name, revision in plan["ownerDirect"].items()}
+    if fixture:
+        links["Hexalith.Platform"] = composition
+        links["Hexalith.McpCli"] = git(client, "rev-parse", "HEAD")
     candidate = commit(root, links)
     cli = CACHE / "hexalith.builds.module.cli/6.25.0/tools/net11.0/any/Hexalith.Builds.Module.Cli.dll"
 
@@ -66,7 +93,7 @@ def resolve(work, root, plan):
             and mapping["ActiveModule"] == root.name and git(root, "rev-parse", "HEAD") == candidate,
             "Memories package root")
     require(all(identity[key] == composition for key in ("Commit", "CompositionCommit", "CheckoutCommit"))
-            and identity["ReleaseTag"] == "v2.33.0" and identity["CatalogCommit"] == plan["builds"] and not identity["IsPlatformRepository"],
+            and identity["ReleaseTag"] == release and identity["CatalogCommit"] == plan["builds"] and not identity["IsPlatformRepository"],
             "Platform composition identity")
     require({x["Identity"]: x["Origin"] for x in mapping["Entries"]} ==
             {**dict.fromkeys(links, "package"), root.name: "source"}, "direct references")
@@ -74,7 +101,7 @@ def resolve(work, root, plan):
         + ",references/Hexalith.Platform")
     drift = prepare("drift")
     require(drift.returncode and "HXW008" in drift.stdout, "Platform drift " + drift.stdout)
-    print("Disposable package root aligned to v2.33.0. Rejected a changed Platform identity.")
+    print("Disposable package root aligned to", release, "Rejected a changed Platform identity.", flush=True)
     git(root, "restore", "--staged", "--", "references/Hexalith.Platform")
     require(not git(root, "status", "--porcelain", "--ignored=matching"), "dirty fixture")
     return candidate

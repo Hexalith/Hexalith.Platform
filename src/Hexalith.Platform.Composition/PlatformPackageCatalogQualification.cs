@@ -220,7 +220,7 @@ internal static class PlatformPackageCatalogQualification
         else
         {
             names.Add("Hexalith.Tenants.Server");
-            if (PlatformFixturePackageQualification.Selects(options)) names.Add("Hexalith.Memories.Contracts");
+            if (PlatformFixturePackageQualification.Selects(options) || options.CandidateProof?.Memories == true) names.Add("Hexalith.Memories.Contracts");
         }
 
         IReadOnlyList<string> folders = options.RunPlan?.PreparedNativeBuild is { } prepared
