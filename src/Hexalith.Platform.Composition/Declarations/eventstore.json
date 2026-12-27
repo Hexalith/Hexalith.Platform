@@ -158,6 +158,26 @@
                 "reference": "daprinternalmaximumlifetimeseconds"
               },
               {
+                "key": "Authentication:BoundStreamRead:PublicKeys:memories",
+                "source": "configuration",
+                "reference": "memories-bound-stream-read-public-key"
+              },
+              {
+                "key": "Authentication:BoundStreamRead:AllowedDomains:memories",
+                "source": "configuration",
+                "reference": "memories-bound-stream-read-allowed-domains"
+              },
+              {
+                "key": "Authentication:BoundStreamRead:RequireProof:memories",
+                "source": "configuration",
+                "reference": "memories-bound-stream-read-require-proof"
+              },
+              {
+                "key": "Authentication:BoundCommand:AllowedDomains:memories",
+                "source": "configuration",
+                "reference": "memories-bound-command-allowed-domains"
+              },
+              {
                 "key": "EventStore:Projections",
                 "source": "configuration",
                 "reference": "projections"
@@ -426,6 +446,13 @@
               {
                 "caller": "memories",
                 "path": "/api/v1/commands/bound/workload",
+                "verbs": [
+                  "POST"
+                ]
+              },
+              {
+                "caller": "memories",
+                "path": "/api/v1/streams/read/workload",
                 "verbs": [
                   "POST"
                 ]

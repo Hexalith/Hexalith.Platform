@@ -2,21 +2,21 @@
   "schema": "hexalith.platform.current-tuple-source.v1",
   "ownerSources": {
     "eventstore": {
-      "sourceRevision": "da3f8ac975d63163b68ec90eb1a037c28b29cadc",
+      "sourceRevision": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
       "declarationSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53"
     },
     "parties": {
-      "sourceRevision": "205316559c1527b1e679c745b4379cdee0a0856a",
+      "sourceRevision": "86cb1bad0f8b8b3096e9faa7bf498d4967a58f9c",
       "declarationSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625"
     },
     "tenants": {
-      "sourceRevision": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6",
-      "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
+      "sourceRevision": "c7302259150adb9c9507e6b29d8e28fb8a19658a",
+      "declarationSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3"
     },
     "memories": {
-      "sourceRevision": "a198050c4f156db13a00b48a42026e6cb59ccb2f",
-      "declarationSha256": "56f6dc8134d3f7cea06910e923a4736a450e00241e8e4a565ac9226897881840"
+      "sourceRevision": "410ac28a8a70ce110a7a097b8df3a3fa9fa9d3f9",
+      "declarationSha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65"
     }
   },
-  "packageProvenanceSha256": "8eaba8d419936798def655473c825302b47bea2e967eb280d93c51f55c567cc5"
+  "packageProvenanceSha256": "fffe66b93b50317ab3f0804a90b52269b21baa93642f8bf2b361793c4bf3fa50"
 }
