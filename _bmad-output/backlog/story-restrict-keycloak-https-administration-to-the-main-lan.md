@@ -105,3 +105,14 @@ Verify: Once separately authorized, compare the two pilots' sign-in destinations
 The Administrator as Network owner should reconcile the summary with any existing post-activation denial records for the console, API and master realm by applicable source and address family. The records do not show that an excluded source gained access. Retain the accepted route and [shared comparison](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#comparison-of-the-saved-records).
 
 **Change comparison.** The isolated restore (`6c5e865e676deaee`) has equal aggregate counts before and after startup. The production digest in the storage summary (`df9e3cf883cbb5f2`) covers the bucket policy. The Administrator still needs matching before and after records of the realm set and production authorization policy digests for Codex to check for unrelated changes.
+
+### Application continuity and recovery
+
+**27 December · Saved records only.** The Administrator can reuse the following observations under the [private access procedure](../../eng/admin-exposure/keycloak-https.md#evidence-for-story-434). Both acceptance checks remain open.
+
+| Requirement | Evidence from 26 December UTC | Missing evidence |
+| --- | --- | --- |
+| REQ-12 | Public discovery returned 200 at 19:39:57 and 19:40:07. The public issuer matched at both observations and at 20:33:32. | Application owners need completed sign-in results before and after the change for each approved application. |
+| REQ-13 | The isolated restore recorded Keycloak readiness, master discovery and cleanup. | The Administrator needs an existing independent recovery sign-in record with ordinary access unavailable to that isolated client. |
+
+**Restore scope.** The release observation references the restore manifest and summary. The replayed transaction age at measurement rounds up to 116 seconds. In the saved program, the count of 213 and final segment name come from the selected input list. The reported position comes from `pg_current_wal_lsn()` after promotion. The DBA needs separate evidence that replay reached the [required log boundary](../../docs/contracts/recovery-point-v1.md#single-operator-restore-evidence). Keep the expired point historical. The [review references](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#recovery-and-provider-evidence) confer no new authority.

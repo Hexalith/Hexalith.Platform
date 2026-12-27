@@ -205,6 +205,12 @@ Match the full-visibility attestation and inventory to the same installation and
 - **Issuer mapping.** The observed private master and public application issuers match their respective origins. The [proposed staging issuer](#proposed-registrations-for-owner-review) uses a third host. Neither observation establishes where that host routes. The saved LAN DNS change covered the private name. Its certificate has only that name. Keep the staging mapping open without reopening check 1.
 - **Configured image.** The 26 December deployment template (`5418c9b79e48efbc`) matches the initial resource version in the backend summary (`3c92bf24284f83e1`) and the [previously identified 26.7.4 image digest](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md#what-the-records-establish). The resource version changed. The 19:39:57 UTC summary records two ready replicas and two ready HTTPS endpoints without identifying the running image on each replica.
 
+### Recovery and provider evidence
+
+**27 December · Offline review.** The release observation (`d3c07c11f2caaba3`) links its audit field to certificate signing controls (`d9acbb17fbfe492d`). Check 3 still needs the Administrator’s Keycloak session audit. Keep [application sign-in, independent recovery and the database replay boundary](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#application-continuity-and-recovery) with the respective owners. Private report `Story-4.34-reprise-et-compatibilite-2026-12-27.md`, SHA-256 prefix `74d42be1b62e3d81`.
+
+The saved deployment template declares no explicit provider mount. Loaded extensions remain unknown. Both the [source fixture](../../../../infrastructure/identity-event-source/evidence/report.json) and its [v3 report](../../../../infrastructure/identity-event-source/v3/evidence/report.json) use the 26.6.4 image. The [staging comparator](../../../../infrastructure/identity-event-exporter/evidence/staging-intended.json) describes 26.6.4 but pins the historical 26.7.4 image. Its loaded provider digest and retention are unset. Keep the fixture pins intact and require the [per-replica comparison](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md#compatibility-decision) before claiming equivalence for 4.39.
+
 ### Remaining owner evidence
 
 Use dated, authenticated records already held by each owner. Link the private references or record the gap and owner. No additional read follows from the checklist.

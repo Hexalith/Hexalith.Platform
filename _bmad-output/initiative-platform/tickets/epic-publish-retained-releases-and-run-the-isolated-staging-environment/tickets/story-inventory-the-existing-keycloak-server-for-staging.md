@@ -79,6 +79,7 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 - Decision: 2026-12-27. Apply the [sole-contributor review procedure](../staging-sequence.md#sole-contributor-review) to saved evidence. The Administrator retains final acceptance.
 - Decision: 2026-12-27. The Administrator accepted the [check 1 finding and residual risk](../staging-sequence.md#sole-contributor-review) for the private route only. Keep the 25 December absence attestation. No live authorization follows.
 - 2026-12-27. The [offline comparison](../staging-sequence.md#comparison-of-the-saved-records) identifies the configured image before activation. Running images remain unverified. Codex still needs owner records to determine whether the private TLS origin and the proposed staging issuer reach the same installation. Keep this comparison separate from the accepted private route.
+- 2026-12-27. The [release audit and provider comparison](../staging-sequence.md#recovery-and-provider-evidence) leaves the human sign-in audit, effective exchange policies and loaded extensions open. Use the existing owner request for these gaps.
 
 ## Request for the Administrator
 
