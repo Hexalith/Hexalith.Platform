@@ -1,4 +1,4 @@
-"""One request inside a disposable Keycloak network namespace. No proxy or redirects."""
+"""Fresh TLS connections inside a disposable Keycloak network namespace. No proxy or redirects."""
 import http.client
 import json
 import socket
@@ -36,4 +36,5 @@ def request(method, path, token=None, body=None, form=None):
     return [response.status, json.loads(content) if content else None]
 
 
-print(json.dumps(request(**json.load(sys.stdin))))
+for line in sys.stdin:
+    print(json.dumps(request(**json.loads(line))), flush=True)

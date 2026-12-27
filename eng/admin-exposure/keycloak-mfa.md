@@ -80,19 +80,49 @@ exit without a receipt means the run did not complete.
   `server.lan.test` as the verified backend TLS name. This measures the
   fixture settings only. It cannot determine the actual Service ports,
   backend certificates or listener settings after 26 December.
-- A deliberately unrelated RP breaks fresh human sign-in. Only the
-  synthetic recovery service account performs the timed rebind. It has
-  the fixture's master admin role. The rehearsal checks the original
-  executions, client flag, new browser login and replacement secret on
-  both nodes. Keycloak accepts a partial RP-only PUT without applying
-  that change. The lab sends the full policy, verifies the changed RP,
-  and requires a browser SecurityError with the enrolled key present.
-  It retains TOTP for the rollback test. Keep the recovered baseline browser
-  open while verifying a new binding on both nodes, primary and backup
-  sessions and both denial cases. Only then close that browser, revoke the
-  old sessions, remove OTP and repeat the primary login and both reads.
-  Failure aborts the disposable run. This does not rehearse recovery after
-  OTP deletion. No real recovery credentials or custody material are involved.
+- The [recovery checks](mfa_recovery.py) have a separate decision for each
+  phase. Treat each outcome as HOLD. Reuse the [accepted P2 receipt](../../_bmad-output/initiative-platform/decision-record-s434-administrator-mfa-record-d-result.md)
+  for Record D. Acceptance applies to that run alone.
+
+### Recovery order and write limits
+
+Seed an empty disposable installation, including event capture, a second
+realm, synthetic people and the service account. Start the before-state
+comparison here. Use fixture-only authority, expiry and distinct staging
+and production fences. Never acquire real locks.
+
+| Stage | Allowed fixture changes and checks | Stop rule |
+| --- | --- | --- |
+| Tier 0 | Compare both replicas around independent omissions of recovery, alert, authority, time or either fence. Dispatch no writes in these cases. | Record the gate and equal digests. Count an uncertain dispatch as a possible mutation. |
+| Independent proof | Before policy preparation, use only the recovery client on loopback. Verify the fixture master admin role, management reads and actual client updates. Check an unrelated synthetic sign-in, discovery issuer, realm list, other-realm digest, public ping and closures. | Require all local notices, withdrawal, rotation and simulated reseal before the first policy write. A partial custody write also requires reconciliation. |
+| Preparation | Configure the fixture origin, WebAuthn policy, copied flows, mapper, required action and registrations. Temporarily bind the already enabled account console. Check the actual enrolled primary assertion and native UV. Clear the override and read it back. | Missing UV or proof blocks both switches. Preserve the built-in flows. Uncertain preparation or unexplained drift goes to containment. |
+| Early Tier 1 | Freeze the prepared state. Disable the CLI grant and bind the copies. Break the RP and require a browser SecurityError. Restore the original bindings, prepared WebAuthn policy and client flag with the recovery service. Compare both nodes and require a fresh password and TOTP login. | This target retains OTP, enrolled keys, audit configuration and the unbound copies. It cannot restore a deleted factor. |
+| Cleanup | Keep that exact session and profile A open across the new switch, fresh V1 and V2, V3–V5, temporary caller deletion and audit checks. Then close A, revoke sessions, remove OTP and repeat V1. | Any missing prerequisite withholds cleanup. Never use an OTP rollback after removal. |
+| Late Tier 1 | Freeze the working post-removal policy on both nodes. Inject only an unrelated RP. Use only the service to restore the full frozen WebAuthn policy. Leave the protected bindings, closed grants and original flows untouched. | Require fresh primary UV, both same-token GETs, password-only challenge cancellation and grant denial on each node, both policy comparisons and unrelated controls in **less than 300 seconds** from detection. A successful PUT alone cannot pass. |
+| Tier 2 | Freeze dispatch and retain the private receipt. Check public closures and ping. Escalate to the Administrator. For suspected exposure identify only the private route for separately authorized withdrawal. | No blind retry, database rewind, automatic restore, deletion or reimport. The fixture always tears down its own resources. No route withdrawal or notification is executed. |
+
+The service has broad synthetic admin rights. It can change realm policy,
+flows, required actions, user sessions, credentials and client settings.
+Only the phase-specific writes above are exercised. The setup identity
+seeds the fixture, drives planned changes and injects faults. Its audit
+export after service withdrawal cannot authorize restoration. The recovery
+path needs no human factor, profile A, workstation configuration, LAN DNS,
+private proxy, public OIDC or Rancher. A fresh browser and an unrelated
+synthetic client independently test the result. The application control
+is a fixture token grant with an ID token and issuer comparison. Real
+application owners still owe completed sign-ins.
+
+For each service use, collect a local simulated unseal, successful and
+failed client logins and native mutation events. Compare each notice by
+event reference and UTC time within 60 seconds. Advance only the recovery
+client's `notBefore` cutoff and check the issued tokens return 401 on
+**each** replica. Obtain a fresh rotation token, rotate once, require
+retired secret 401 and replacement 200 with a privileged read per node.
+Withdraw the rotation and probe tokens too. Simulated reseal retains only
+the new synthetic secret in process until the next exercise or teardown.
+No live custody, independent alert acknowledgment or recovery GET audit
+exception follows. The [Story 4.41 packet](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md)
+records the measured bounds and owners.
 
 ### Review a completed receipt
 
@@ -144,3 +174,31 @@ use this rehearsal to mark a live delivery successful.
 Run the browser-boundary tests with `node --test eng/admin-exposure/keycloak-lab/mfa.test.cjs`.
 Run the offline Python tests with
 `TMPDIR="$HOME" run-with-temp python3 -B -m unittest discover -s eng/admin-exposure`.
+
+### Review the recovery supplement
+
+Compare the saved SHA-256 with the private receipt before evaluating
+individual fields. Verify the source digests, all image pins and cleanup.
+For each of `preflight`, `recovery` and `late.recovery`, join the recovery
+audit projections to the final timeline and each `noticeRef` to exactly
+one outbox receipt. Check event types, UTC times, actor and target,
+the one-minute bound, both withdrawal matrices and the rotation order.
+Confirm both baseline hashes agree before each fault and match after repair.
+For the fourth sign-in under `late`, use the new rebind and convergence
+time in the policy and read checks. Compare with the detection timestamp
+through confirmation on the second node. Keep the final custody timestamps
+separate from the restoration clock.
+
+The six Tier 0 cases use the seeded before and after hashes. The nine
+Tier 2 cases simulate the first write locally and exercise the real guard
+and public fixture checks. An actual failed run retains a HOLD result
+with its stop code, dispatch count and available partial evidence when
+the launcher can complete teardown and write the receipt. An absent
+receipt, failed public verification or incomplete recovery is a gap.
+Never infer restoration from a successful containment check.
+
+On 27 December 2026 receipt `7bbf81b9e5e51caa` measured 20.687 seconds
+with OTP intact and **12.858 seconds after removal**, including the fresh
+sign-in, both reads, denials and continuity. The latter reached simulated
+reseal in 16.541 seconds from detection. The slowest of 42 local notices
+took 19.245 seconds. These timings apply only to this fixture.

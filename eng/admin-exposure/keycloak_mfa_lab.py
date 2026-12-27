@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 import keycloak_https_lab as fixture
 from lab import DOCKER, KEYCLOAK, POSTGRES, TRAEFIK, cleanup, docker, wait_for
@@ -32,6 +33,53 @@ def invoke(container, command, payload):
     return json.loads(result.stdout)
 
 
+def exchange(stdin, stdout, request, timeout=30):
+    """Bound the entire pipe exchange, including partial reads and writes."""
+    deadline = time.monotonic() + timeout
+    pending = memoryview(json.dumps(request).encode() + b'\n')
+    os.set_blocking(stdin.fileno(), False)
+    while pending:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not select.select([], [stdin], [], remaining)[1]:
+            raise TimeoutError
+        pending = pending[os.write(stdin.fileno(), pending):]
+    reply = bytearray()
+    while not reply.endswith(b'\n'):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0 or not select.select([stdout], [], [], remaining)[0]:
+            raise TimeoutError
+        chunk = os.read(stdout.fileno(), 65536)
+        require(chunk and len(reply) + len(chunk) <= 16_777_216, 'loopback framing')
+        reply.extend(chunk)
+    return json.loads(reply)
+
+
+@contextmanager
+def loopback(clients):
+    """Dedicated pipes for setup and recovery. Each request opens a fresh TLS connection."""
+    children = {}
+
+    def send(node, request, *, isolated=False):
+        key = (node, isolated)
+        if key not in children:
+            children[key] = subprocess.Popen(
+                [*DOCKER, 'exec', '-i', clients[node], 'python3', '-IB', '/loopback.py'],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                env={'PATH': os.environ['PATH'], 'DOCKER_CONFIG': os.environ['TMPDIR']})
+        child = children[key]
+        return exchange(child.stdin, child.stdout, request)
+
+    try:
+        yield send
+    finally:
+        for child in children.values():
+            try:
+                child.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.communicate()
+
+
 @contextmanager
 def profiles(pilot):
     """Keep A open after recovery. All other browser profiles are single-use."""
@@ -43,18 +91,15 @@ def profiles(pilot):
         if data['mode'] != 'baseline':
             return invoke(pilot, command, data)
         require(active is None, 'duplicate baseline')
-        active = subprocess.Popen([*DOCKER, 'exec', '-i', pilot, *command], text=True,
+        active = subprocess.Popen([*DOCKER, 'exec', '-i', pilot, *command],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                   env={'PATH': os.environ['PATH'], 'DOCKER_CONFIG': os.environ['TMPDIR']})
-        active.stdin.write(json.dumps(data) + '\n')
-        active.stdin.flush()
-        require(select.select([active.stdout], [], [], 60)[0], 'baseline timeout')
-        return json.loads(active.stdout.readline())
+        return exchange(active.stdin, active.stdout, data, timeout=60)
 
     def close():
         nonlocal active
         require(active is not None and active.poll() is None, 'missing profile A')
-        output, _ = active.communicate('finish\n', timeout=20)
+        output, _ = active.communicate(b'finish\n', timeout=20)
         require(active.returncode == 0 and json.loads(output) == {'closed': True}, 'profile A closed early')
         active = None
 
@@ -160,8 +205,10 @@ def laboratory(root, core):
         docker('exec', pilot, 'python3', '-B', '/checks/shared.py', *hashes)
         routes = [digest(canonical([http['routers'][name], http['services'][name], http['middlewares'][name]]))
                   for name in ('node0', 'node1')]
-        yield clients, pilot, bootstrap, routes
-        docker('exec', pilot, 'python3', '-B', '/checks/shared.py', *hashes)
+        def public():
+            docker('exec', pilot, 'python3', '-B', '/checks/shared.py', *hashes)
+
+        yield clients, pilot, bootstrap, routes, public
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         signal.signal(signal.SIGINT, signal.SIG_IGN)
@@ -170,7 +217,8 @@ def laboratory(root, core):
 
 def capture_hashes():
     return {name: digest((HERE / name).read_bytes()) for name in
-            ('keycloak-lab/mfa.cjs', 'mfa_scenario.py', 'keycloak_mfa_lab.py')}
+            ('keycloak-lab/mfa.cjs', 'mfa_scenario.py', 'keycloak_mfa_lab.py',
+             'mfa_recovery.py', 'recovery_watcher.py', 'keycloak-lab/loopback.py', 'keycloak-lab/shared.py')}
 
 
 def main():
@@ -191,10 +239,10 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     with tempfile.TemporaryDirectory(dir=scratch) as directory:
         root = Path(directory)
-        with laboratory(root, core) as (clients, pilot, bootstrap, routes), profiles(pilot) as (browse, close):
+        with laboratory(root, core) as (clients, pilot, bootstrap, routes, public), profiles(pilot) as (browse, close):
             from mfa_scenario import rehearse
-            report = rehearse(lambda i, data: invoke(clients[i], ['python3', '-IB', '/loopback.py'], data),
-                              browse, bootstrap, root, routes, close)
+            with loopback(clients) as send:
+                report = rehearse(send, browse, bootstrap, root, routes, close, public)
             require(capture == capture_hashes(), 'capture changed')
             report['captureSha256'] = capture
     report.update(images=IMAGES, disposition='HOLD', scope='disposable-only', cleanup=True)

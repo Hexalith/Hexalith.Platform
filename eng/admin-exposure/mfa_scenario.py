@@ -337,54 +337,6 @@ def negative_api(api, user, other):
     return dict(grant=400, error=error, anonymous=401, crossRealm=statuses)
 
 
-def recover(send, browse, user, root, client, secret, baseline, original, other_digest):
-    from recovery_watcher import poll
-    from prepare import write_new
-
-    outbox = root / 'notices'
-    outbox.mkdir(mode=0o700)
-    poll(None, outbox)
-    start = now()
-    recovery = API(send, 0, RECOVERY, secret)
-    recovery.grant(dict(client_id=RECOVERY, client_secret=secrets.token_hex(32), grant_type='client_credentials'), 401)
-    require(recovery.call()['browserFlow'] == BROWSER, 'missing lockout')
-    require(recovery.call()['webAuthnPolicyRpId'] == 'unrelated.lan.test', 'broken RP not observed')
-    recovery.put('', baseline)
-    recovery.put('/clients/' + recovery.client('admin-cli')['id'], dict(directAccessGrantsEnabled=True))
-    for replica in range(2):
-        recovery.replica = replica
-        realm = recovery.call()
-        require(all(realm[k] == v for k, v in baseline.items()) and recovery.client('admin-cli')['directAccessGrantsEnabled']
-                and [recovery.flow(k) for k in baseline.values()] == original
-                and recovery.flow(BROWSER) and digest(canonical(recovery.call(base='/admin/realms/fixture-other'))) == other_digest,
-                'rollback drift')
-    active = ceremony(browse, user, 'baseline')['session']
-    elapsed = now() - start
-    require(elapsed < 300000, 'Tier 1 timeout')
-    replacement = recovery.post('/clients/' + client + '/client-secret', {}, 200)['value']
-    require(replacement and replacement != secret, 'rotation')
-    for replica in range(2):
-        recovery.replica = replica
-        recovery.grant(dict(client_id=RECOVERY, client_secret=secret, grant_type='client_credentials'), 401)
-        rotated = API(send, replica, RECOVERY, replacement)
-        require(rotated.call()['browserFlow'] == baseline['browserFlow'], 'rotated client')
-    users, admins = events(rotated)
-    updates = [x for x in admins if x['authDetails']['clientId'] == client and x['time'] >= start
-               and x['operationType'] == 'UPDATE' and x['resourceType'] == 'REALM']
-    require(json.loads(one(updates)['representation']) == baseline, 'recovery audit')
-    export = root / 'events.json'
-    write_new(export, canonical(dict(realm='master', realmId=realm['id'], recoveryClientUuid=client,
-                                     events=users, adminEvents=admins)))
-    poll(export, outbox)
-    notices = [json.loads(p.read_bytes()) for p in outbox.glob('*.json')]
-    kinds = [notice['type'] for notice in notices]
-    require(kinds.count('CLIENT_LOGIN') == 3 and kinds.count('CLIENT_LOGIN_ERROR') == 3
-            and kinds.count('ADMIN_EVENT') >= 3 and kinds.count('CUSTODY_UNSEAL') == 1, 'alert coverage')
-    require(all(0 <= n['receivedTimeMs'] - n['eventTimeMs'] <= 60000 for n in notices), 'alert latency')
-    return active, dict(rollbackMs=elapsed, oldSecret=[401, 401], newSecret=[200, 200], wrongSecret=401,
-                delivery='private local outbox', simulatedUnseal=True, notices=notices)
-
-
 def key_bytes(value):
     return base64.b64decode(value + '=' * (-len(value) % 4), altchars=b'-_', validate=True)
 
@@ -473,8 +425,8 @@ def verify_complete(report):
 
 def cleanup_credentials(report, api, path, credentials, active, close_profile):
     verify_pair(report['signIns'], report)
-    require(report['cancelMs'] and len(report['denials']) == 2 and report['reader']['deleted'] == 404,
-            'missing denial evidence')
+    from mfa_recovery import verify_cleanup_inputs
+    verify_cleanup_inputs(report)
     confirm_profile(active, api.call(path + '/sessions'))
     report['profileA'] = dict(sessionRef=reference(report['run'], active), checkedMs=now())
     close_profile()
@@ -487,16 +439,100 @@ def cleanup_credentials(report, api, path, credentials, active, close_profile):
     report['revocation'] = dict(completedMs=now(), remainingSessions=0, remainingOtp=0)
 
 
-def rehearse(send, browse, bootstrap, root, routes, close_profile):
+def switch(window, api, actor, cli, realm, payload, run):
+    window.check(switch=True)
+    audit_settings(api)
+    start = now()
+    api.put('/clients/' + cli, dict(directAccessGrantsEnabled=False))
+    api.put('', payload)
+    users, admins = events(api)
+    return users, binding_events(admins, realm, actor, cli, payload, start, run)
+
+
+def missing_binding_stops_cleanup(admins, realm, actor, cli, payload, since, run):
+    # Withhold the applicable realm event from a copy only. Preserve the actual timeline.
+    missing = [event for event in admins if event['resourceType'] != 'REALM']
+    try:
+        binding_events(missing, realm, actor, cli, payload, since, run)
+    except ValueError:
+        return True
+    raise ValueError('missing audit accepted')
+
+
+def rehearse(send, browse, bootstrap, root, routes, close_profile, public):
+    from mfa_recovery import Stop, Window
+    window = Window(send)
+    report = dict(gaps=[], policy=POLICY, authenticator='virtual CTAP2 USB', aal='unclassified',
+                  run=secrets.token_hex(16), routes=routes, rule='session-bound-get-v1')
+    try:
+        exercise(window, browse, bootstrap, root, close_profile, public, report)
+    except Exception as error:
+        import traceback
+        cause = str(error) if isinstance(error, Stop) else 'verification failure'
+        report['containment'] = window.hold(cause, public)
+        report['gaps'].append(cause)
+        service = window.service
+        if service and service.partial:
+            report['incompleteRecovery'] = service.partial
+            if service.timeline:
+                report['native'] = service.timeline
+        for frame in traceback.extract_tb(error.__traceback__):
+            print(frame.name, frame.lineno, flush=True)
+    return report
+
+
+def exercise(window, browse, bootstrap, root, close_profile, public, report):
+    import mfa_recovery as recovery
+    run, routes = report['run'], report['routes']
+    send = window.send
+
     def setup(i=0):
         return API(send, i, 'lab-setup', bootstrap)
 
-    report = dict(gaps=[], policy=POLICY, authenticator='virtual CTAP2 USB', aal='unclassified')
     for replica in range(2):
         require(send(replica, dict(method='probe', path='/')) == [0, 'refused'], 'HTTP open')
     api = setup()
     api.put('/events/config', dict(eventsEnabled=True, adminEventsEnabled=True, adminEventsDetailsEnabled=True,
                                    enabledEventTypes=EVENTS, eventsExpiration=86400))
+    # Seed the empty fixture before measuring the pre-change baseline.
+    client, secret = setup_recovery(api)
+    other, other_digest = cross_realm(api)
+    user = create_person(api, 'operator', True)
+    reader = create_person(api, 'reader')
+    actor_id = api.call('/clients/' + client + '/service-account-user')['id']
+
+    def isolated(replica, request):
+        return window(replica, request, isolated=True)
+
+    service = recovery.Recovery(isolated, root, client, secret, api.call()['id'], actor_id, run)
+    window.service = service
+    del secret
+    audit_settings(api)
+
+    def before():
+        return [recovery.baseline_digest(setup(i)) for i in range(2)]
+
+    original = [api.flow(k) for k in ('browser', 'direct grant')]
+    report['stopCases'] = recovery.stop_cases(before, public)
+    send = window
+    window.custody = MASTER + service.path
+    window.check()
+    controls = []
+    for node in service.open('preflight'):
+        audit_settings(node)
+        require(node.call('/authentication/flows') and node.call('/users/' + user['id'])['enabled'],
+                'recovery permissions')
+        controls.append(recovery.continuity(node, other, other_digest, window))
+    require(controls[0] == controls[1], 'control disagreement')
+    report['controls'] = controls
+    public()
+    report['preflight'] = service.close(lambda: events(setup()), [])
+    window.custody = None
+    window.proven = window.alerts = True
+    window.check()
+    print('Independent recovery, withdrawal, rotation and alerts verified.', flush=True)
+    api = setup()
+    report['preparationMs'] = now()
     api.put('', dict(attributes={'frontendUrl': ORIGIN}, sslRequired='all', **POLICY))
     api = setup()
     realm = api.call()
@@ -506,11 +542,7 @@ def rehearse(send, browse, bootstrap, root, routes, close_profile):
     baseline = dict(browserFlow='browser', directGrantFlow='direct grant')
     require(all(realm[k] == v for k, v in baseline.items()) and api.client('admin-cli')['directAccessGrantsEnabled'],
             'baseline')
-    original = [api.flow(k) for k in baseline.values()]
-    client, secret = setup_recovery(api)
-    other, other_digest = cross_realm(api)
-    user = create_person(api, 'operator', True)
-    reader = create_person(api, 'reader')
+    require(original == [api.flow(k) for k in baseline.values()], 'original baseline drift')
     user['lastStep'] = int(time.time() // 30)
     require(api.grant(password_form(user))['access_token'], 'positive control')
     print('Baseline password + TOTP accepted. Preparing flows and virtual keys.', flush=True)
@@ -520,11 +552,15 @@ def rehearse(send, browse, bootstrap, root, routes, close_profile):
     api.call(roles, 'DELETE', api.call(roles), 204)
     require(not api.call(roles + '/composite') and not api.call(reader_path + '/role-mappings').get('clientMappings'),
             'reader privileges')
+    def enroll(data):
+        window.check()
+        return browse(data)
+
     keys = {}
     for person, key in [(reader, 'reader'), (user, 'primary'), (user, 'backup')]:
         api = setup()
         api.put('/users/' + person['id'], dict(requiredActions=['webauthn-register']))
-        registration = ceremony(browse, person, 'enroll', key)
+        registration = ceremony(enroll, person, 'enroll', key)
         if person is user:
             keys[key] = key_bytes(registration['assertedKey'])
         print('Enrolled', key, flush=True)
@@ -537,26 +573,25 @@ def rehearse(send, browse, bootstrap, root, routes, close_profile):
     flow_id = one(f for f in api.call('/authentication/flows') if f['alias'] == BROWSER)['id']
     api.put('/clients/' + account['id'], dict(authenticationFlowBindingOverrides={'browser': flow_id}))
     canary = ceremony(browse, user, 'canary')
-    require(api.call()['browserFlow'] == 'browser' and any(x.get('sessionId') == canary['session']
-            and x['clientId'] == 'account-console' for x in api.call('/events?type=LOGIN')), 'canary login')
+    login = one(x for x in api.call('/events?type=LOGIN') if x.get('sessionId') == canary['session'])
+    require(api.call()['browserFlow'] == 'browser' and login['clientId'] == 'account-console'
+            and login['userId'] == user['id'] and login['realmId'] == realm['id'] and 'error' not in login
+            and login['details']['web_authn_authenticator_user_verification_checked'] == 'true'
+            and canary.get('uv') is True and key_bytes(canary['assertedKey']) == keys['primary']
+            and key_bytes(login['details']['public_key_credential_id']) == keys['primary'], 'canary login')
+    window.uv = True
+    report['canary'] = native_evidence(run, [login], [])['users'][0]
     # The client update merges overrides. Explicitly clear the canary binding and read it back.
     api.put('/clients/' + account['id'], dict(authenticationFlowBindingOverrides={'browser': ''}))
     require(not api.client('account-console').get('authenticationFlowBindingOverrides'), 'canary override remains')
     cli = api.client('admin-cli')['id']
     actor = api.client('lab-setup')['id']
     binding = dict(browserFlow=BROWSER, directGrantFlow=DENY)
-    run = secrets.token_hex(16)
-    report.update(run=run, routes=routes, rule='session-bound-get-v1')
+    prepared = {**baseline, **POLICY}
+    before_switch = [recovery.original_state(setup(i), original, prepared, cli) for i in range(2)]
 
-    def switch(payload):
-        audit_settings(api)
-        start = now()
-        api.put('/clients/' + cli, dict(directAccessGrantsEnabled=False))
-        api.put('', payload)
-        users, admins = events(api)
-        return users, binding_events(admins, realm['id'], actor, cli, payload, start, run)
-
-    users, report['trialBinding'] = switch(binding)
+    recovery.agree(before_switch)
+    users, report['trialBinding'] = switch(window, api, actor, cli, realm['id'], binding, run)
     registrations = [x for x in users if x['type'] == 'UPDATE_CREDENTIAL' and x['userId'] == user['id']
                      and x['details']['credential_type'] == 'webauthn']
     require(len(registrations) == 2 and all(x['realmId'] == realm['id'] and 'error' not in x
@@ -570,13 +605,36 @@ def rehearse(send, browse, bootstrap, root, routes, close_profile):
 
     # Finish the destructive rollback trial first. V1–V5 must all describe the switch used for cleanup.
     print('Enrollment verified. Simulating broken RP binding.', flush=True)
+    trial = [recovery.baseline_digest(setup(i)) for i in range(2)]
+    recovery.agree(trial)
+    recovery.agree([policy_snapshot(setup(i), references) for i in range(2)])
     api.put('', dict(POLICY, webAuthnPolicyRpId='unrelated.lan.test'))
     require(api.call()['webAuthnPolicyRpId'] == 'unrelated.lan.test', 'lockout not applied')
     report['lockoutMs'] = denied(api, browse, user, 'locked')
-    active, report['recovery'] = recover(send, browse, user, root, client, secret, baseline, original, other_digest)
+    window.start(report['lockoutMs'])
+    report['missingAuditStop'] = missing_binding_stops_cleanup(
+        events(api)[1], realm['id'], actor, cli, binding, report['trialBinding']['disabledMs'], run)
+    require(any(c['type'] == 'otp' for c in api.call('/users/' + user['id'] + '/credentials')), 'early OTP')
+    nodes = service.open('early')
+    recovery.check_fault(nodes, trial, POLICY['webAuthnPolicyRpId'])
+    require([recovery.continuity(node, other, other_digest, window) for node in nodes] == controls, 'early drift')
+    nodes[0].put('', prepared)
+    nodes[0].put('/clients/' + cli, dict(directAccessGrantsEnabled=True))
+    rebind = recovery.confirm_rebind(nodes[0], service.start, client, prepared, run)
+    after = [recovery.original_state(node, original, prepared, cli) for node in nodes]
+    require(before_switch == after and [recovery.continuity(node, other, other_digest, window) for node in nodes] == controls,
+            'rollback drift')
+    public()
+    active = ceremony(browse, user, 'baseline')['session']
+    elapsed = window.finish()
+    report['recovery'] = service.close(lambda: events(setup()), [
+        ('UPDATE', 'REALM', ''), ('UPDATE', 'CLIENT', 'clients/' + cli)])
+    report['recovery'].update(rollbackMs=elapsed, before=before_switch, after=after, rebind=rebind)
     print('Tier 1 and rotation verified. Checking fresh binding.', flush=True)
     api = setup()
-    _, report['binding'] = switch({**binding, **POLICY})
+    require([recovery.original_state(setup(i), original, prepared, cli) for i in range(2)] == before_switch,
+            'pre-switch drift')
+    _, report['binding'] = switch(window, api, actor, cli, realm['id'], {**binding, **POLICY}, run)
 
     def converged():
         snapshot = policy_snapshot(setup(), references)
@@ -620,10 +678,77 @@ def rehearse(send, browse, bootstrap, root, routes, close_profile):
                             userRef=reference(run, reader['id']), effectiveRealmRoles=[], clientMappings=[])
     require(converged() == snapshot, 'pre-cleanup policy drift')
     api = setup()
-    cleanup_credentials(report, api, path, credentials, active, close_profile)
+
+    def guarded_close():
+        window.check(switch=True)
+        close_profile()
+
+    cleanup_credentials(report, api, path, credentials, active, guarded_close)
     require(converged() == snapshot, 'post-cleanup policy drift')
     report['postRemoval'] = sign_in('primary')
     report['native'] = native_evidence(run, *events(setup()))
     verify_complete(report)
+    user.pop('seed')
+    print('Freezing working post-removal policy on both replicas.', flush=True)
+    public()
+    require(converged() == snapshot, 'freeze drift')
+    frozen = [recovery.baseline_digest(setup(i)) for i in range(2)]
+    recovery.agree(frozen)
+    for i in range(2):
+        require([setup(i).flow(k) for k in baseline.values()] == original, 'original drift')
+    observer = setup()
+    fault = dict(POLICY, webAuthnPolicyRpId='unrelated.lan.test')
+    observer.put('', fault)
+    detected = denied(observer, browse, user, 'locked')
+    late = report['late'] = dict(detectedMs=detected, before=frozen, target=report['policySha256'])
+    window.start(detected)
+    nodes = service.open('late')
+    recovery.check_fault(nodes, frozen, POLICY['webAuthnPolicyRpId'])
+    require([recovery.continuity(node, other, other_digest, window) for node in nodes] == controls, 'late drift')
+    window.check()
+    nodes[0].put('', POLICY)
+    late['rebind'] = recovery.confirm_rebind(nodes[0], service.start, client, POLICY, run)
+    for node in nodes:
+        require(policy_snapshot(node, references) == snapshot, 'policy drift')
+    ready = now()
+    fresh = ceremony(browse, user, 'login')
+    finish = now()
+    require(fresh['session'] not in sessions and key_bytes(fresh['assertedKey']) == keys['primary'], 'stale login')
+    users, admins = events(nodes[0])
+    require(not any(x['time'] > late['rebind']['timeMs'] and x['operationType'] != 'READ'
+                    for x in admins), 'intervening mutation')
+    restored = dict(proof, readyMs=ready, policySha256=digest(canonical([snapshot, late['rebind']])))
+    credential = enrolled[keys['primary']]['details']['public_key_credential_id']
+    late['signIn'] = audit_login(users, admins, restored, fresh, credential, finish)
+    verify_sign_in(late['signIn'], restored)
+    late['readyMs'] = ready
+    late['denials'] = []
+    for node in nodes:
+        def pinned(data):
+            return browse(dict(data, replica=node.replica))
+
+        failure = denied(node, pinned, user, 'cancel')
+        status, result = window(node.replica, dict(method='POST', path='/realms/master/protocol/openid-connect/token',
+            form=dict(grant_type='password', client_id='admin-cli', username=user['username'], password=user['password'])))
+        require(status == 400 and 'access_token' not in result and result['error'] == 'unauthorized_client',
+                'grant denial')
+        factors = node.call(path + '/credentials')
+        require(not any(c['type'] == 'otp' for c in factors)
+                and {key_bytes(json.loads(c['credentialData'])['credentialId']) for c in factors
+                     if c['type'] == 'webauthn'} == inventory, 'factor drift')
+        late['denials'].append(dict(replica=node.replica, cancelMs=failure, grant=400, remainingOtp=0))
+    late['after'] = [recovery.baseline_digest(node) for node in nodes]
+    late['controls'] = [recovery.continuity(node, other, other_digest, window) for node in nodes]
+    recovery.check_state(True, late['after'], frozen[0], late['controls'] == controls,
+                         all(d['grant'] == 400 for d in late['denials']))
+    public()
+    late['confirmedMs'] = now()
+    late['rollbackMs'] = max(window.finish(), late['confirmedMs'] - detected)
+    require(0 < late['rollbackMs'] < recovery.LIMIT_MS, 'timeout')
+    late['recovery'] = service.close(lambda: events(observer), [('UPDATE', 'REALM', '')])
+    report['native'] = service.timeline
+    window.check()
+    recovery.verify_recovery(report)
+    public()
     report['publicFixture'] = 'ping and private path closures before and after'
-    return report
+    print('Post-removal restoration and rotation verified.', flush=True)

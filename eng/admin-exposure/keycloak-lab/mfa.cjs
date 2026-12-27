@@ -112,7 +112,7 @@ async function replicaReads(page, token, reader) {
 }
 
 
-async function exercise({ username, password, totp, mode, key }) {
+async function exercise({ username, password, totp, mode, key, replica }) {
   const db = '/var/tmp/.local/share/pki/nssdb'
   if (!fs.existsSync(db)) {
     fs.cpSync('/nss', db, { recursive: true })
@@ -127,6 +127,10 @@ async function exercise({ username, password, totp, mode, key }) {
   try {
     const page = await browser.newPage({ serviceWorkers: 'block' })
     page.setDefaultTimeout(10000)
+    if (replica !== undefined) {
+      assert.ok(mode === 'cancel' && [0, 1].includes(replica))
+      await page.setExtraHTTPHeaders({ 'X-Fixture-Node': String(replica) })
+    }
     const errors = []
     page.on('pageerror', () => errors.push('script'))
     await page.route('**/*', route => {
@@ -181,7 +185,10 @@ async function exercise({ username, password, totp, mode, key }) {
     await page.goto(origin + (mode === 'canary' ? '/realms/master/account/' : '/admin/master/console/'))
     await page.fill('#username', username)
     await page.fill('#password', password)
+    const passwordResponse = replica === undefined ? null : page.waitForResponse(r =>
+      r.request().method() === 'POST' && r.url().includes('/login-actions/authenticate'))
     await page.click('#kc-login')
+    if (passwordResponse) assert.equal(await (await passwordResponse).headerValue('x-fixture-served'), String(replica))
     if (totp) {
       phase = 'totp'
       await page.fill('#otp', totp)
@@ -201,7 +208,8 @@ async function exercise({ username, password, totp, mode, key }) {
         const failed = page.waitForResponse(r => r.request().method() === 'POST' &&
           r.url().includes('/login-actions/authenticate'))
         await page.click('#authenticateWebAuthnButton')
-        await failed
+        const failure = await failed
+        if (replica !== undefined) assert.equal(await failure.headerValue('x-fixture-served'), String(replica))
         assert.deepEqual(rejected, [mode === 'cancel' ? 'AbortError' : 'SecurityError'])
         assert.equal(ceremonies.length, 0)
         assert.ok(!(await page.context().cookies()).some(c => c.name === 'KEYCLOAK_IDENTITY'))
