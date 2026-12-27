@@ -25,7 +25,7 @@ The Administrator supplies a current read-only assessment of the shared Keycloak
 
 ### Records review
 
-**27 December 2026 · HOLD at check 1 of 4.** The Administrator [confirmed route continuity since the Backlog 2 closeout](../staging-sequence.md#story-434-keycloak-inventory). The [independent review](#request-for-the-administrator) remains open. No redeployment is needed.
+**27 December 2026 · HOLD at check 1 of 4.** The Administrator confirmed route continuity since the Backlog 2 closeout. Codex completed the [offline technical review](../staging-sequence.md#sole-contributor-review). The [Administrator’s decision on the residual risk](#request-for-the-administrator) remains open. No redeployment is needed.
 
 The Administrator attested on 25 December that `hexalith-staging` was absent with disabled realms visible. Retain the 24 December console observation. Authenticated verification remains pending. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. No shared creation is authorized.
 
@@ -76,17 +76,18 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 
 - Decision: 2026-12-26. Continue the 24 December hold with the narrower [check 1 request](#request-for-the-administrator). Reuse [Backlog 2](../../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md) evidence for checks 1–3. This inventory alone owns the exact-name check. No inspection or change is authorized.
 - High risk because a stale origin could direct staging management to the wrong realm.
-- Additional check — have another reviewer compare the private TLS origin with the issuer origin and explain any difference.
+- Decision: 2026-12-27. Apply the [sole-contributor review procedure](../staging-sequence.md#sole-contributor-review) to saved evidence. The Administrator retains final acceptance.
+- Additional check — Codex compares the private TLS origin with the proposed staging issuer using owner records and explains any difference. This mapping remains separate from the master issuer finding.
 
 ## Request for the Administrator
 
-- [ ] **Check 1 · Private HTTPS.** The Administrator’s answer is recorded. Reuse the [closeout and 27 December confirmation](../staging-sequence.md#story-434-keycloak-inventory) for both tickets.
+- [ ] **Check 1 · Private HTTPS.** The [route confirmation and Codex review](../staging-sequence.md#sole-contributor-review) are recorded for both tickets. The Administrator approved the review method. The finding still needs a decision.
 
-> **Independent reviewer** — Use saved records to reconcile the master issuer reported as HTTP loopback at 19:40:07 UTC and private HTTPS at 20:33:32 UTC on 26 December. Both observations precede or coincide with the start of the Administrator’s continuity statement. That statement cannot explain the earlier difference.
+> **Administrator** — Record one decision in the [private reply](#private-reply). Cite the review, closeout and existing route attestation.
 >
-> In the [authenticated private reply](#private-reply), cite the redacted route history for the same installation, state the UTC interval the records support and record your conclusion. The release reviewer field alone cannot establish this sign-off.
+> **Accept for check 1 only** if the 26 December closeout at 20:33:32 UTC and subsequent route attestation are sufficient despite the unknown time and cause of the earlier master issuer change. Continue with saved records only. Do not extend the issuer finding beyond the observation.
 >
-> If the records cannot establish a consistent period for the inventory, or the discrepancy or review remains unresolved, return **HOLD** with the gap and owner. Confirm zero new reads and changes for this review. Do not sign in, refresh the realm list, probe the route or change infrastructure.
+> **HOLD** if the uncertainty is unacceptable or the evidence does not cover the needed period. Identify the gap and owner. No sign-in, lookup, route probe, infrastructure change or deployment is authorized by either decision.
 
 ### After a route match
 
@@ -108,4 +109,4 @@ Only within that new approval, use the already authenticated interactive Admin R
 
 ### Private reply
 
-For either path, return one authenticated, redacted receipt. Include decision reference, reader and reviewer, target, observation UTC and validity, drift, read ledger (zero new reads for existing records), disposition, any ownership comparison and zero-change confirmation. For each box cite the evidence or name the gap and owner. Keep private origins, IDs, other realms, user data, credentials, tokens, session details, screenshots, raw responses and logs out of the reply and Git. Stop here. Story 4.35 shared creation stays on hold.
+For either path, the Administrator returns one authenticated, redacted receipt. Identify Codex as the offline technical reviewer and record the Administrator’s decision on the finding and residual risk separately. Include decision reference, reader, target, observation UTC and validity, drift, read ledger (zero new reads for existing records), disposition, any ownership comparison and zero-change confirmation. For each box cite the evidence or name the gap and owner. Keep private origins, IDs, other realms, user data, credentials, tokens, session details, screenshots, raw responses and logs out of the reply and Git. Stop here. Story 4.35 shared creation stays on hold.

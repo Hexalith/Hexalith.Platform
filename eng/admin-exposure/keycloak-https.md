@@ -1,6 +1,6 @@
 # Private Keycloak HTTPS
 
-**HOLD for the shared installation.** [Backlog 2](../../_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md)
+**HOLD for new live actions.** [Backlog 2](../../_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md)
 covers the main wired and Wi-Fi LAN. These tools prepare a review packet and test a
 disposable example. They cannot authorize or activate a route. Keep the
 [existing private access and public closures](README.md#live-state-after-the-2026-10-0607-execution-and-kubesphere-retirement)
@@ -174,8 +174,10 @@ currency, completeness and absence of drift separately.
   record. Use lowercase DNS names, an optional decimal port and no path.
   Confirm the private name against the protected access brief v9. Bind the
   service and backend certificate to the existing public issuer's installation.
-  A second reviewer must reconcile the dated records. Supply the original
-  public origin separately. Never infer the listener from the DNS server.
+  A second reviewer must reconcile the dated records. For the two tickets
+  covered by the [offline review procedure](#evidence-for-story-434), Codex
+  performs that comparison. Supply the original public origin separately.
+  Never infer the listener from the DNS server.
 - **Network owner** supplies the selected IPv4 listener, the complete
   wired and Wi-Fi CIDRs (they may coincide), guest and VPN CIDRs and all private
   router, proxy and NAT exit addresses. Use `direct-preserved` only with evidence
@@ -359,8 +361,17 @@ historical public catch-all.
 
 ## Evidence for Story 4.34
 
-After separate authorization, reconcile these protected observations for the
-same installation and observation period.
+For the [27 December 2026 sole-contributor decision](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#sole-contributor-review),
+the Administrator also owns the network route. For saved evidence in Backlog 2
+and Story 4.34 only, Codex performs the technical comparison in place of a
+second human reviewer. Record the sources, observation period, findings and
+limitations. The Administrator authenticates the final decision on those
+findings and the residual risk. An automated comparison supplies no human
+signature. Keep the existing release checks, separate live authorizations,
+containment and shared realm creation requirements intact.
+
+Use saved records for the same installation and observation period.
+Any new observation requires separate authorization.
 
 1. Compare complete segment coverage and ordinary browser resolution from a
    wired and a Wi-Fi pilot. Compare both address families, the 46 original
@@ -379,7 +390,7 @@ same installation and observation period.
 
 Return one authenticated, redacted receipt privately to the
 [Administrator request](../../_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator).
-Use protected references for the decision, reader, independent reviewer, target,
+Use protected references for the Administrator decision, reader, technical review, target,
 observation UTC, validity, drift, change record, read ledger and each of checks
 1–3. Report each missing proof as **HOLD** with its owner and containment status.
 Separate the shared change ledger from the later records-only review with zero

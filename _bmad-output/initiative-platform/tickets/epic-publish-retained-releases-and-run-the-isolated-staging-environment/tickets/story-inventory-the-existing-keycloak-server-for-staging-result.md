@@ -6,7 +6,7 @@ interactive: true
 review: "medium"
 baseline_revision: "ac6c4963ec58719bc881c17103aab8e525a6a247"
 blocked_at: "2026-12-27"
-blocked_reason: "Check 1 of 4. Administrator confirmed unchanged routing on 27 Dec since the 26 Dec closeout. Await independent review of the master issuer change and evidence period. TLS trust, MFA, exact-name lookup and owner evidence remain open. No live authorization."
+blocked_reason: "Check 1 of 4. Route continuity confirmed and Codex offline review complete. Administrator to decide whether to accept the 26 Dec 20:33:32 UTC closeout despite the unexplained earlier issuer change. No live authorization."
 ---
 
 # Story 4.34 · Shared Keycloak inventory

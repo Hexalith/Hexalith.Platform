@@ -2,13 +2,13 @@
 
 ## Next story
 
-**[Story 4.34 Keycloak inventory](#story-434-keycloak-inventory) remains blocked at check 1 of 4.** The Administrator confirmed the route was unchanged since closeout. The [independent reviewer](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) now needs to reconcile the master issuer change and establish the period covered by the records. No redeployment is needed. Live inspection requires separate authorization. Keep the [Tenants Backlog 8 publisher](#tenants-backlog-8-zot-identity) disabled and the foundation on hold.
+**[Story 4.34 Keycloak inventory](#story-434-keycloak-inventory) remains blocked at check 1 of 4.** Codex completed the [offline issuer review](#sole-contributor-review). The Administrator can now [accept the closeout as the reference for check 1 or retain HOLD](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). No redeployment is needed. Live inspection requires separate authorization. Keep the [Tenants Backlog 8 publisher](#tenants-backlog-8-zot-identity) disabled and the foundation on hold.
 
 **4.28 Rancher is done on the board (`s428-closeout-20261208`). 4.14 staging foundation is in progress with Stage 1 held.** Private Rancher is deployed, the existing kubeadm cluster is registered, and all Story 4.28 acceptance criteria (`AC1–AC13`) are verified offline under Administrator-signed decisions (`2` predecessors + `19` Story 4.28 detached SSH signatures, `24` checksum ledgers). Administrator Story 4.28 acceptance, restored-manager reconnection, Story 4.14 execution, and G1 remain strictly separate decisions; Story 4.28 acceptance releases none of the downstream gates. [Signed AC9 closeout](../../../implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/summary.md) · [Closeout evidence review](../../../implementation-artifacts/evidence/epic-4/4-28/closeout-evidence-review.md) · [Rancher handoff](../../../../eng/cluster-management/RANCHER.md) · [Recovery runbook](../../../../eng/cluster-management/RANCHER-RECOVERY.md)
 
 ## Story 4.19 staging realm
 
-**27 December 2026 · Blocked for hosted acceptance.** Start with the [4.34 independent issuer review](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). The [4.36 EventStore admission evidence](tickets/story-obtain-the-eventstore-staging-admission-predicate.md) remains independent. This replan authorizes neither contact nor changes. The first possible staging realm write is a separately approved, closed realm on the existing server. A working staging application is a later milestone.
+**27 December 2026 · Blocked for hosted acceptance.** Start with the [4.34 Administrator decision](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). The [4.36 EventStore admission evidence](tickets/story-obtain-the-eventstore-staging-admission-predicate.md) remains independent. This replan authorizes neither contact nor changes. The first possible staging realm write is a separately approved, closed realm on the existing server. A working staging application is a later milestone.
 
 ### What the commit proves
 
@@ -114,7 +114,7 @@ Record approval or hold for each action separately. Keep exact private details w
 
 | When | Administrator decision required |
 | --- | --- |
-| **Now · 4.34** | Reuse the Administrator’s 27 December confirmation. Obtain the [independent conclusion on the master issuer and observation period](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) from saved records, or record HOLD with the gap and owner. |
+| **Now · 4.34** | Decide whether to [accept the check 1 finding](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) with the earlier issuer transition unexplained. Acceptance permits review of existing evidence for checks 2–4 only. |
 | **After readback · 4.35** | Confirm the server, exact realm name, issuer and ownership. Decide whether an empty closed reservation is independently permissible under the existing holds and lock rules, or defer it to the release-bound attempt. Approve the exact human bootstrap, manager enrollment, credential custody and expiry, isolation mechanism, recovery point, change scope, fences, window, audit and containment procedure. Return any conflict with the [architecture](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md) for owner resolution. |
 | **If the target lacks a prerequisite** | Hold that change or commission a separate shared-infrastructure procedure with a named owner, reviewed artifacts, recovery, both locks and verification. Realm approval does not authorize installing a provider, changing routes or restarting Keycloak. |
 | **Before publication and enrollment · 4.37–4.38** | With Tenants decide authorized positive administrator coverage and safe synthetic read scope. Approve the issuer and private HTTPS origins, exact callback and owner, synthetic tenant, registration and workload identities, narrow effective roles, custody, delivery, expiry, rotation and revocation. Authorize the exact release, definitions, manager operation set, lock-bound window, permitted verification and response to partial results. Withhold wider access. |
@@ -125,7 +125,17 @@ Record approval or hold for each action separately. Keep exact private details w
 
 ## Story 4.34 Keycloak inventory
 
-**27 December 2026 · Administrator confirmation received. Inventory on HOLD.** In the planning exchange, the Administrator acting as Network owner confirmed that the private HTTPS route continued to point to the same shared Keycloak installation without change from 26 December at 20:33:32 UTC through the reply on 27 December. This statement covers routing only. It supplies no precise UTC end time or independent sign-off. Use it once for both tickets in the [check 1 review](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator).
+**27 December 2026 · Inventory on HOLD.** The Administrator confirmed that the private HTTPS route continued to point to the same shared Keycloak installation without change from 26 December at 20:33:32 UTC through the reply on 27 December. This statement covers routing only. It supplies no precise UTC end time. Reuse it for both tickets.
+
+### Sole contributor review
+
+**Decision: 2026-12-27.** For Backlog 2 and Story 4.34, the sole contributor acts as Administrator and Network owner. Codex performs the independent technical comparison of saved records in place of a second human review. The Administrator alone accepts or rejects the findings and residual risk in the authenticated private record. The technical report supplies no human signature. This arrangement leaves live permissions, release controls and the [separate 4.35 prerequisites](../../../../docs/contracts/staging-realm-bootstrap.md#before-the-first-write) unchanged.
+
+**Codex finding · 27 December.** The activation and closeout checks used the same listener, port, TLS name, HTTP host and master discovery path. The activation check accepted any issuer ending in the master realm path. Each closeout required the complete private HTTPS issuer. That difference explains how activation passed with a loopback issuer. The records do not establish when or why Keycloak began returning the expected value.
+
+Use the **20:33:32 UTC final closeout** as the proposed point of reference. The earlier attempts below are supporting observations only. Neither continuous issuer correctness nor agreement across every replica is established. The [Administrator’s risk decision](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) remains pending. Private report `Story-4.34-revue-technique-Codex-2026-12-27.md`, SHA-256 prefix `adeb1a08dfdc9470`. Zero new target reads, sign-ins or changes.
+
+### Saved route evidence
 
 **26 December 2026 · Route matched at closeout.** The final [Backlog 2 private HTTPS](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md) receipt establishes HTTPS on port 443 to the shared installation at **20:33:32 UTC**. It supersedes the earlier activation hold and the evidence gap in reviews 1 and 2.
 
@@ -136,10 +146,11 @@ Record approval or hold for each action separately. Keep exact private details w
 | 19:39:57 | Two replicas and two HTTPS endpoints were ready. |
 | 19:40:07 | The activated route digest matched and the browser used HTTPS on 443. Master discovery returned an HTTP loopback issuer. |
 | 19:49:28 | LAN DNS selected the approved listener. TLS passed with the same leaf certificate seen at activation and closeout. |
-| 20:27:16 | The intermediate closeout was inconclusive. Deployment authority ended at 20:05:15. Closeout used separate authority. |
+| 19:53:08 | The first closeout rejected the loopback issuer. Its separate manifest `a54164fa9da3f944` is outside the final receipt. |
+| 20:27:16 | The report in manifest `2dccfca1af3bcd57` records an exact HTTPS issuer match. A later cleanup step failed. The automated summary was empty and this attempt remained on HOLD. |
 | 20:33:32 | Final closeout confirmed the private HTTPS master issuer and a consistent public application issuer. Anonymous administration returned 401 and the public admin path returned 404. |
 
-**Issuer discrepancy.** The records leave the time and cause of the master issuer change unknown. The change in discovery output alone does not establish a routing change. Keep the private administration origin distinct from the [proposed staging issuer](#proposed-registrations-for-owner-review). The release names a reviewer distinct from the operator. Independent human sign-off on this finding remains unverified.
+**Scope.** The change in discovery output alone does not establish a routing change. Keep the private administration origin distinct from the [proposed staging issuer](#proposed-registrations-for-owner-review). Deployment authority ended at 20:05:15. Closeout used separate authority. The release reviewer field supplies no approval of this later finding.
 
 **Source.** Private `Story-4.34-private-route-review-2026-12-26-v3.md` (SHA-256 prefix `038fde5067532e44`, companion JSON `360bd2dcb8b9cc79`). The unsigned review reports 30 matching manifest digests, 76 entries verified across nine selected manifests and a recomputed release comparison. Protected inventory receipt manifest `c224031cedfc7d67`, final closeout manifest `75f0bd1c4082181b`. These checks identify copies. They establish neither signatures nor uninterrupted history. The review made zero new target reads, sign-ins or changes.
 
@@ -181,7 +192,7 @@ Match the full-visibility attestation and inventory to the same installation and
 
 Use dated, authenticated records already held by each owner. Link the private references or record the gap and owner. No additional read follows from the checklist.
 
-- **Network, Identity and DNS** — document current public admin and master-route closure. Have a second reviewer map the private origin and [proposed issuer](#proposed-registrations-for-owner-review) to the same installation using ownership, DNS, TLS and routing records. Compare [tenant and callback ownership](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md#names-for-owner-comparison) separately.
+- **Network, Identity and DNS** — document current public admin and master-route closure. For 4.34, Codex must separately compare the evidence mapping the private origin and [proposed issuer](#proposed-registrations-for-owner-review) to the same installation using ownership, DNS, TLS and routing records. This mapping remains open. Compare [tenant and callback ownership](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md#names-for-owner-comparison) separately.
 - **Keycloak, DBA and export owners** — compare current replica digests, health and database topology with the 24 December record. Both Keycloak replicas matched the tested 26.7.4 image and both PostgreSQL 15.15 instances were ready. Reconcile the 26.6.4 exporter fixture separately. Cite [loaded providers and hashes on each replica, exchange policy, user and admin event storage, export and retention](tickets/story-inventory-the-existing-keycloak-server-for-staging-result.md#compatibility-decision). Distinguish server capabilities from future realm settings.
 - **Change owner** — retain references for recovery, verified restore, locks, fencing, audit and isolation with the later change decision. Human rehearsal, classification and execution approval remain separate. Do not acquire locks or start shared work.
 
