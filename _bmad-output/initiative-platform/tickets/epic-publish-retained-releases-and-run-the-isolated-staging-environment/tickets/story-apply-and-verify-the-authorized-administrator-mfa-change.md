@@ -32,6 +32,8 @@ Only under verified 4.45 authority, the named human proves independent recovery,
 
 **Planning only · HOLD.** No execution authority exists. Require separate acceptance of the policy, [offline qualification](story-qualify-both-administrator-mfa-methods-offline.md) and both owner reviews, then verify the exact signed attempt again at entry. Neither earlier approval nor the old §11 form qualifies.
 
+**Entry condition for owner review · HOLD.** The [4.42 review](story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review) found a circular dependency if “active” requires both methods usable before the planned enrollment. The owners must distinguish an adopted policy within its term, separately authorized preparation under compliant existing access and eligibility to use the exception. Keep exceptional use disabled through preparation until both methods, pre-switch UV and all enforcement conditions are proven. Without a compliant starting path or agreed interpretation, stop before entry.
+
 ## Requirements
 
 - **R3 · Gate.** IF either the policy exception or separate P9 authorization is absent, inactive or inconsistent with current P1–P8 or the D3 disposition, THEN the operator shall stop before the attempt.
@@ -80,6 +82,6 @@ Verify: Require recovery before preparation, V1–V5 before cleanup, both method
 
 ## Notes
 
-Unknown: An approved phase-specific recovery target, verified prerequisites and a valid signed P9 window are absent.
+Unknown: Owners must resolve the policy entry condition and identify compliant preparation access. Phase-specific recovery targets, verified prerequisites and a signed P9 window remain outstanding.
 
 - High risk because session revocation is irreversible. Independently check the time from failure detection through verified restoration. Tier 2 freezes writes, preserves evidence and public closures and escalates to the Administrator. Even private-route withdrawal for suspected exposure requires separate authority. No retries, rewind, automatic restore, deletion or reimport of a realm.

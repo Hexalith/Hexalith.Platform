@@ -134,11 +134,11 @@ done_checkpoint = true
 id = 42
 type = "story"
 title = "Prepare the Administrator key and witness decisions offline"
-description = "The same person accepted the proposed one-account AD-6 exception and residual phishing risk as Administrator and Identity owner. Story 4.42 still requires evidence of enforceability, private policy limits and a witness arrangement before the separate 4.47 qualification."
-verify = "Compare the two methods, a missing choice and withdrawal on paper. Reject any reliance on prior approval, absent owner evidence or an unsigned sole-operator exception for an attempt."
+description = "The Administrator and Identity owner accepted the proposed one-account AD-6 exception and phishing risk subject to technical verification. Before 4.47, both roles must establish how each replica stops existing privilege and review the evidence for both factors, safe enrollment, recovery and independent oversight."
+verify = "Trace loss of the unused factor and withdrawal during an active session on paper. Require the signal, denial and evidence on both replicas, or record the gap and retain HOLD."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
-unknown = "Factor proof, enforceability, safe enrollment, policy validity and withdrawal controls, remaining role assignments and D3 are open."
+unknown = "The records do not establish withdrawal on both replicas, factor independence and availability, account isolation, grant closure, safe preparation, recovery or role safeguards. The amendment needs review and formal acceptance."
 context = [
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md",
   "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
@@ -161,11 +161,11 @@ done_checkpoint = true
 id = 47
 type = "story"
 title = "Qualify both Administrator MFA methods offline"
-description = "After the 4.42 owner decision and separate offline authorization, the maintainer qualifies the changed behavior on a disposable two-replica installation. Both 4.43 and 4.44 require independent review and explicit Administrator and Identity acceptance of the new receipt."
+description = "Only after the reviewed and jointly accepted 4.42 amendment and separate offline authorization may the maintainer qualify both methods on a disposable two-replica installation. Both 4.43 and 4.44 require independent review and explicit Administrator and Identity acceptance of the new receipt."
 verify = "Check both methods on both replicas before and after cleanup, each audit chain, all denials, withdrawal and timed recovery. Reject missing cases, ambiguous evidence or reuse of the earlier rehearsal."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
-unknown = "Story 4.42 evidence, specialist review, separate offline commission, pinned cases, fixture evidence rule and private destination remain outstanding."
+unknown = "The reviewed 4.42 amendment, separate commission, pinned cases, application sign-in criteria, fixture evidence rules, capture limits and fresh private destination remain outstanding."
 context = [
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md",
   "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
@@ -276,7 +276,7 @@ description = "Only under verified 4.45 authority, the named human proves indepe
 verify = "Require recovery before preparation, V1–V5 before cleanup, both methods afterward on each replica and V6–V7. Reject missing proof or a staging lookup."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
-unknown = "An approved phase-specific recovery target, verified prerequisites and a valid signed P9 window are absent."
+unknown = "Owners must resolve the policy entry condition and identify compliant preparation access. Phase-specific recovery targets, verified prerequisites and a signed P9 window remain outstanding."
 context = [
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-qualify-both-administrator-mfa-methods-offline.md",

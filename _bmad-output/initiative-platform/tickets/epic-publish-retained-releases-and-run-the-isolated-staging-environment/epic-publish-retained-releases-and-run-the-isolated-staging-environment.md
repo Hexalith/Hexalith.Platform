@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-27. The [4.42 records review](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal) preserves the owner’s decisions and conditional D3 B choice. Ask Identity and the Administrator first for evidence that both replicas end existing privilege on withdrawal, including loss of the unused method. Return gaps to architecture. Keep [4.47 offline qualification](staging-sequence.md#targeted-offline-qualification) uncommissioned and 4.46 preparation subject to owner review. No change to standing AD-6, dependencies, accepted work or operational HOLD.
+
 - Decision: 2026-12-27. The same person confirmed the Administrator and Identity owner roles and [accepted the 4.42 exception and residual phishing risk in both capacities](staging-sequence.md#owner-review-record). This settles the policy choice. Enforcement evidence, private limits, specialist review and witness arrangements remain open. No independent review, offline exercise or live authority follows. All holds stand.
 
 - Decision: 2026-12-27. The Administrator separately accepted the [4.42 one-account AD-6 exception and residual phishing risk](staging-sequence.md#owner-review-record). At that point Identity acceptance and technical evidence were outstanding. Standing AD-6 remains in force pending joint formalization. Keep all six drafts on HOLD. No scope for an exercise, witness exception or live attempt follows.
