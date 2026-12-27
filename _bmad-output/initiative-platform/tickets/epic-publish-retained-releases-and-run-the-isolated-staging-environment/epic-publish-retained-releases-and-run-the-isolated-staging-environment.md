@@ -4,6 +4,7 @@ title: "Publish retained releases and run the isolated staging environment"
 parent: "initiative-platform"
 covers: ["R10", "R12", "R15"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
+companions: ["_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/solution-design-s442-archive-opening/solution-design-s442-archive-opening.md"]
 after: []
 risk: "medium"
 status: "in-progress"
@@ -73,6 +74,7 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## References
 
+- [Story 4.42 archive-opening assessment and handoff](solution-design-s442-archive-opening/solution-design-s442-archive-opening.md)
 - [Approved Rancher work order and execution boundaries](../../rancher-migration-approval.md)
 
 - parent — [initiative-platform.md](../../initiative-platform.md)
@@ -89,7 +91,7 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
-- Decision: 2026-12-27. Record the [4.42 sole-operator discussion](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#sole-operator-review) through answer 32. Key release alone cannot prove archive opening. Block 4.42 pending the [Administrator’s offline scope decision](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review) and recovery evidence. Keep absence coverage in force and the proposed exception unsigned. Preserve the [staging order and holds](staging-sequence.md#next-story). Neither parallel review is released.
+- Decision: 2026-12-27. The Administrator selected 33A and adopted [Winston’s archive-opening assessment](solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#executive-summary) for offline planning. Preserve [recovery answers 1–32](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#sole-operator-review). Recovery owns the first gap for [decision 34](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review). Existing records do not establish independent recording of every actual decryption or timely independent acknowledgment if the device fails before sign-in. Keep the archive sealed, 4.42 blocked and 4.43 and 4.44 on HOLD. Preserve [standing AD-6, absence duties and all operational holds](staging-sequence.md#next-story).
 
 - Decision: 2026-12-27. The Administrator and Identity owner authorized an [offline replan under standing AD-6](staging-sequence.md#administrator-mfa-policy-revision) after Winston’s final withdrawal disposition. This supersedes the earlier exception sequence only. Keep the proposal dormant and 4.47 explicitly blocked outside the active path. After accepted 4.41, [4.42](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review) checks independent recovery, then compliant preparation before the WebAuthn and witness decisions. Both 4.43 recovery and 4.44 baseline review depend on 4.42 alone and feed 4.45 with 4.0 and 4.7. Preserve 4.46, separate inventory and LAN acceptance, the [Tenants gates](staging-sequence.md#tenants-backlog-8-zot-identity), accepted evidence, original failures, unsigned §11 and all operational holds. No ticket started, closed or dropped. No purchase, enrollment, qualification or execution authorized.
 

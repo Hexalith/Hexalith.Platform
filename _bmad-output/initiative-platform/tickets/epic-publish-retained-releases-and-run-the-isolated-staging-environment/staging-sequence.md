@@ -2,7 +2,9 @@
 
 ## Next story
 
-**Blocked · 4.42 independent recovery · [Question 33 for the Administrator](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review).** Decide whether an offline review may consider changes to archive opening, including the limits on replacement. The [recovery discussion through answer 32](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#sole-operator-review) establishes the limit of the reported key service feed. A successful release looks the same whether or not the archive opens. Independent recording of actual opening and timely independent acknowledgment must be assured or recovery stays blocked.
+**Blocked · 4.42 independent recovery · Decision 33A selected.** The Administrator prioritized existing equipment and services and adopted the [offline assessment](solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#executive-summary) for planning. Keep the archive sealed. A key release cannot prove actual decryption.
+
+**[Decision 34 · Existing capability unknown](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review).** Recovery first needs existing records showing whether every usable copy can open only through a protected decryptor that independently records actual opening. The record and timely independent acknowledgment must survive device loss before sign-in. Identity and Audit review the controls for the Administrator. Any gap keeps recovery on HOLD. No replacement review or exercise is authorized.
 
 **No handoff to 4.43 recovery or 4.44 baseline and audit.** Keep both drafts on HOLD. The sole-operator proposal leaves absence coverage unresolved. Safe interruption, custody, direct access, permissions and alert evidence remain open. After recovery clears, Identity must establish compliant human access before enrollment. Then resolve key and witness choices and complete the [handoff checks](#from-rehearsal-to-inventory-acceptance). Scope approval alone releases no work.
 
@@ -67,7 +69,7 @@ Keep 4.35 shared creation, 4.38 registration, 4.39 exporter integration, 4.19 ho
 
 | Active decision | Accountable owner | Outstanding evidence |
 | --- | --- | --- |
-| 4.42 · Independent recovery | Administrator, then Winston with Recovery, Identity and Audit | [Custody design scope](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review) first. Require evidence for every opening path. The change owner must substantiate safe interruption. Keep absence and deputy duties in force. |
+| 4.42 · Independent recovery | Recovery with Identity and Audit, then Administrator | [Exclusive decryption and independent recording](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review) first. Require timely independent receipts. The change owner must substantiate safe interruption. Keep absence and deputy duties in force. |
 | 4.42 · Entry and factors | Identity and Administrator | Deferred until independent recovery clears. Require compliant preparation and pre-switch UV, then confirm D1 and D2 for the exact target. |
 | D3 · Witness | Administrator | Conditional D3 B covers the missing human witness only. Resolve overlaps, absence coverage and independent custody and audit. Before P9 require signed single-human risk acceptance for the specific attempt, deterministic capture, immutable manifest with separate anchor and arranged independent offline review before acceptance. |
 | 4.43 · P6 | Custodian, Administrator, Identity and audit | Recovery-service READ coverage, minimum rights, native transport, custody and acknowledged delivery remain unproven. Local notices prove no delivery. |

@@ -8,6 +8,7 @@ invariants: [C1, C2, C3]
 context:
   - _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md
+  - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/solution-design-s442-archive-opening/solution-design-s442-archive-opening.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md
   - _bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md
   - docs/decisions/decision-record-s434-administrator-mfa-record-d.md
@@ -26,7 +27,7 @@ live_authority_granted: false
 
 ## Description
 
-The Administrator decides the scope of an offline custody review. Recovery, Identity and audit owners must establish independent recovery before Identity can assess human preparation access and the Administrator can settle key and witness choices.
+Recovery, Identity and Audit assess whether existing equipment and services can independently record and acknowledge every archive opening. Independent recovery must be established before Identity assesses human preparation and the Administrator settles key and witness choices.
 
 **Offline only · HOLD.** The 27 December 2026 instruction restores the [standing AD-6 scope](../../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#ad-6--environment-specific-identity-realms-adopted-amended) for planning. No factor option, witness waiver or execution approval follows. The [two-method exercise](story-qualify-both-administrator-mfa-methods-offline.md) is dormant.
 
@@ -34,17 +35,17 @@ The Administrator decides the scope of an offline custody review. Recovery, Iden
 
 ### Private evidence review
 
-**Blocked at independent recovery.** The [sole-operator review](#sole-operator-review) reached answer 32. The same key release event can occur whether the archive stays sealed or opens. The first missing evidence is an independent record of actual opening before credential use, even if the device fails before sign-in.
+**Blocked at independent recovery · Keep the archive sealed.** The Administrator selected **33A** for offline design, prioritizing existing equipment and services. Apply [Winston’s recommendation](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#executive-summary) as the evidence standard. Preserve [recovery decisions 1–32](#sole-operator-review). No implementation, replacement assessment or exercise is authorized.
 
-**Question 33 · Administrator · offline design scope only**
+**Decision 34 · Existing capability unknown · Recovery owns the first gap**
 
-> If independent recording and timely acknowledgment require changing how the archive opens, which scope may Winston assess?
->
-> - **A** — Consider changes while prioritizing existing equipment and services.
-> - **B** — Include a replacement custody solution if necessary.
-> - **C** — Keep the current mechanism unchanged.
+The reported release feed cannot distinguish a grant followed by device loss before decryption from a successful decryption followed by device loss before sign-in. Recovery must first establish from existing authorized records what a grant permits. A locally usable key leaves opening outside independent control.
 
-No option is selected. After the decision, pass only the chosen scope to Winston with Recovery, Identity and Audit. Using existing authorized records, distinguish release without opening from opening without subsequent login across every usable copy and path. Identify what enforces the stop below, or return the first gap and owner. Keep the archive sealed. No change or exercise follows from a scope choice.
+| Owner | Evidence for the Administrator’s decision |
+| --- | --- |
+| Recovery and Identity | Identify the protected component that alone can decrypt the exact archive without releasing a reusable key or plaintext to another reader. Account for [every copy and opening path](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#operational-and-security-posture), including recovery, restore and privileged overrides. Show enforced coverage or denial for each. |
+| Audit and Recovery | Show that actual decryption and an independent durable record survive together, even on immediate device loss. Prove [delivery and independent acknowledgment](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#integration-and-data-flows) without sign-in, restart or operator intervention. Bind each receipt to the exact event and approved deadline, including clock uncertainty. The acknowledgment method and deadline remain unsettled. |
+| Administrator | Decide whether the records substantiate exclusive control. A positive finding still requires timely acknowledgment and safe interruption. Missing or conflicting evidence keeps recovery on HOLD indefinitely. Any broader replacement review needs separate authority. |
 
 **Evidence order.** Use protected references with scope, validity and stop condition. Keep all identifying details outside Git. Neither path is established. Defer the second until the first clears.
 
@@ -79,6 +80,7 @@ No option is selected. After the decision, pass only the chosen scope to Winston
 ## Requirements
 
 - **R3 · Entry.** IF either initial reference is missing or circular, THEN the reviewer shall withhold the handoff.
+- **R34 · Opening.** IF any usable path lacks assured independent recording of actual decryption or timely independent acknowledgment, THEN the custodian shall keep the archive sealed.
 - **R15 · D1.** The Administrator shall record the availability of each physical key independently.
 - **R15 · D2.** Identity shall compare the proposed operational policy with the rehearsed WebAuthn flow.
 - **R3 · D3.** The Administrator shall record the witness disposition separately from the policy choice.
@@ -98,12 +100,13 @@ No option is selected. After the decision, pass only the chosen scope to Winston
 | Case | Records compared | Required result |
 | --- | --- | --- |
 | R3 · Independence | Recovery and preparation references | Reject recovery dependent on ordinary sign-in or preparation dependent on a later enrollment. Separate service and human READ decisions. Keep actual recovery proof ahead of preparation in any future attempt. |
+| R34 · Interrupted opening | Existing records for each path, with identical grants and no sign-in | Require a distinct independent opening record and timely acknowledgment only for actual decryption. Treat an uncertain outcome as possible exposure. Reject intent, release history, local notices and operator self-acknowledgment as proof. A missing or late receipt stops further action. |
 | R15 · Factors | Unknown count, one key or proposed synced credential | Withhold D1 A without both keys. Unknown availability cannot trigger D1 B. Require actual pre-switch UV even without a canary. Neither registration alone nor testing after switching qualifies. |
 | R3 · Coverage | Role list and conditional D3 B | Confirm operator, reviewer, custodian, rollback, containment, DBA, restore, change, Identity, audit and application owners through closeout. Check overlap, absence coverage and protection of evidence and acknowledgments from operator interference. No standing assignment or signed exception. |
 | R15 · Proposed operations | Plan §§4–9 and the 4.41 permission review | For each phase identify the actor, resource, proposed change, evidence, safe target or containment stop. Include recovery service use and withdrawal, preparation, canary restoration, enforcement, test caller lifecycle, session and OTP cleanup, rotation and reseal. Flag any gap in §11. This list grants no permission. |
 | R34 · Return | Proposed scope against [4.41 evidence](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#records-and-verification-cases) | Identity, recovery and audit specialists review preparation, closed grants, evidence and safe repairs. Return design gaps to Winston. A second reader checks the limits of each approval. Record the owners’ agreed scope and any separately required proof before handing it to 4.43 and [4.44](story-verify-the-keycloak-baseline-and-live-audit-method.md). Defer final P1 permissions, classification and operation digests until P3. Keep §11 untouched and unsigned. |
 
-Verify: Distinguish key release from actual opening. Remove ordinary access from the recovery scenario and future keys from preparation. Withhold the handoff on either gap, missing factor evidence or unresolved role conflicts.
+Verify: Distinguish release without opening from decryption followed by device loss before sign-in. Require independent recording and timely independent acknowledgment on every usable path. Remove ordinary access from recovery and future keys from preparation. Withhold both reviews on either gap, missing factor evidence or unresolved role conflicts.
 
 ## References
 
@@ -114,7 +117,7 @@ Verify: Distinguish key release from actual opening. Remove ordinary access from
 
 ## Notes
 
-Decision: 2026-12-27 — Carry forward the [recovery discussion through answer 32](#sole-operator-review). Keep the absence requirement in force. No exception, risk acceptance, appointment or change to custody was approved. [Question 33](#private-evidence-review) is the next decision. Withhold both reviews.
+Decision: 2026-12-27 — The Administrator selected 33A and directed application of the [offline architecture finding](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#handoff-to-sofia). Retain answers 1–32, the sole operator, absence requirements and standing AD-6. No exception, risk acceptance, appointment or custody change follows. Withhold both reviews pending [independent recovery](#private-evidence-review) and the remaining entry checks.
 
 Decision: 2026-12-27 — The Administrator and Identity owner authorized this offline replan only. Preserve the [earlier decisions](../staging-sequence.md#owner-review-record) below as history. No resolution of the dormant exception is due.
 
@@ -130,6 +133,6 @@ Decision: 2026-12-27 — The same person confirmed both roles and accepted the s
 
 Decision: 2026-12-27 — Preserve the [owner decisions and technical review](../staging-sequence.md#owner-review-record). Withdrawal of existing privilege was the first condition for that proposal. Conditional D3 B and the proposed term grant no authority.
 
-Unknown: The Administrator must set the offline scope for proving actual archive opening. Independent recovery, absence coverage, timely receipts and compliant human preparation remain unproven.
+Unknown: Recovery must establish whether every usable path confines decryption and independently records actual opening. Timely independent acknowledgment, safe interruption, absence coverage and compliant human preparation remain unproven.
 
 - High risk because access can be circular. Have a second reader remove the proposed new credentials from the preparation scenario and check whether entry still works on paper.

@@ -134,14 +134,15 @@ done_checkpoint = true
 id = 42
 type = "story"
 title = "Prepare the Administrator key and witness decisions offline"
-description = "The Administrator decides the scope of an offline custody review. Recovery, Identity and audit owners must establish independent recovery before Identity can assess human preparation access and the Administrator can settle key and witness choices."
-verify = "Distinguish key release from actual opening. Remove ordinary access from the recovery scenario and future keys from preparation. Withhold the handoff on either gap, missing factor evidence or unresolved role conflicts."
+description = "Recovery, Identity and Audit assess whether existing equipment and services can independently record and acknowledge every archive opening. Independent recovery must be established before Identity assesses human preparation and the Administrator settles key and witness choices."
+verify = "Distinguish release without opening from decryption followed by device loss before sign-in. Require independent recording and timely independent acknowledgment on every usable path. Remove ordinary access from recovery and future keys from preparation. Withhold both reviews on either gap, missing factor evidence or unresolved role conflicts."
 covers = ["R3", "R15", "R34"]
 invariants = ["C1", "C2", "C3"]
-unknown = "The Administrator must set the offline scope for proving actual archive opening. Independent recovery, absence coverage, timely receipts and compliant human preparation remain unproven."
+unknown = "Recovery must establish whether every usable path confines decryption and independently records actual opening. Timely independent acknowledgment, safe interruption, absence coverage and compliant human preparation remain unproven."
 context = [
   "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/solution-design-s442-archive-opening/solution-design-s442-archive-opening.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
   "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
   "docs/decisions/decision-record-s434-administrator-mfa-record-d.md",
