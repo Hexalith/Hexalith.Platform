@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-27. Following Administrator acceptance of 4.41, [sequence the remaining MFA work](staging-sequence.md#from-rehearsal-to-inventory-acceptance) through offline hardware and witness decisions, parallel recovery and audit evidence, a separate Administrator decision and a gated human change. Defer expiring restore and fence evidence until the owner reviews converge. Keep [4.34 acceptance](staging-sequence.md#post-remediation-acceptance) separate so inventory review can continue offline. No original requirement, build, evidence, approval or hold changes.
+
 - Decision: 2026-12-27. Put [4.41 Administrator MFA remediation](tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak.md) before the blocked 4.34 inventory, using completed 4.2 private access as the common prerequisite. The [signed finding](staging-sequence.md#signed-administrator-reply) rules out closing check 3 from existing records. Reuse the [isolated rehearsal](plan-s434-administrator-mfa-execution-and-recovery-result.md) for recovery and audit work. Keep 4.34 and Backlog 2 on HOLD pending separate remediation and fresh authorized evidence. No change to their criteria, dependencies or live authority.
 
 - Decision: 2026-12-27. Adopt the [verified Administrator response](staging-sequence.md#signed-administrator-reply) in Story 4.34 and Backlog 2. Retain the dated passes for checks 1, 2 and 4. Check 3 failed. Withdraw the browser review. MFA remediation is a separate shared change with no execution authority.

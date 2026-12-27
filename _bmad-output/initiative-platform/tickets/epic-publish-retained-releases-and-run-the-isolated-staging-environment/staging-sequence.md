@@ -2,11 +2,49 @@
 
 ## Next story
 
+**Next · [4.42 key and witness decisions](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md) · offline only.** Prepare the [Administrator decision sheet](#offline-execution-prompt). No live work is ready.
+
 **[4.41 Administrator MFA remediation](tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak.md) is complete. The Administrator accepted the [offline recovery packet](tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#administrator-acceptance) on 27 December 2026.** The Administrator [accepted the reviewed P2 rerun](../../decision-record-s434-administrator-mfa-record-d-result.md#administrator-acceptance) on 27 December 2026 under the [approved offline Record D rule](../../../../docs/decisions/decision-record-s434-administrator-mfa-record-d.md#revised-acceptance-criteria). Record D remains closed for that run. The separate recovery supplement measured 12.858 seconds after session revocation and OTP removal and demonstrated simulated containment. All live access, enrollment, changes and deployment remain on HOLD.
 
 **[Story 4.34 Keycloak inventory](#story-434-keycloak-inventory) remains on HOLD.** The [signed Administrator reply](#signed-administrator-reply) passes checks 1, 2 and 4 for the recorded observation. Check 3 failed. Do not repeat the browser inspection or realm lookup. No route redeployment is needed. Keep the [Tenants Backlog 8 publisher](#tenants-backlog-8-zot-identity) disabled and the foundation on hold.
 
 **4.28 Rancher is done on the board (`s428-closeout-20261208`). 4.14 staging foundation is in progress with Stage 1 held.** Private Rancher is deployed, the existing kubeadm cluster is registered, and all Story 4.28 acceptance criteria (`AC1–AC13`) are verified offline under Administrator-signed decisions (`2` predecessors + `19` Story 4.28 detached SSH signatures, `24` checksum ledgers). Administrator Story 4.28 acceptance, restored-manager reconnection, Story 4.14 execution, and G1 remain strictly separate decisions; Story 4.28 acceptance releases none of the downstream gates. [Signed AC9 closeout](../../../implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/summary.md) · [Closeout evidence review](../../../implementation-artifacts/evidence/epic-4/4-28/closeout-evidence-review.md) · [Rancher handoff](../../../../eng/cluster-management/RANCHER.md) · [Recovery runbook](../../../../eng/cluster-management/RANCHER-RECOVERY.md)
+
+### From rehearsal to inventory acceptance
+
+**27 December 2026 · Planning only.** Use the [accepted packet](tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md#decision-and-owners) to interpret [Winston’s plan](plan-s434-administrator-mfa-execution-and-recovery.md). Its earlier requests for a copy of P8 and more offline recovery proof are superseded. Preserve the [original failed run](plan-s434-administrator-mfa-execution-and-recovery-result.md), the accepted P2 receipt `43b7095906adcca3`, recovery supplement `7bbf81b9e5e51caa` and signed observation `fb0661dd6d3e875c`. Do not repeat, recertify or extend them. The 42 notices reached only the local outbox. The fixture establishes neither physical custody nor human assurance.
+
+| Order | Work and owner | Exit to the next decision |
+| --- | --- | --- |
+| 1 · Offline only | [4.42 key and witness decisions](tickets/story-prepare-the-administrator-key-and-witness-decisions-offline.md) · maintainer prepares a single sheet for the Administrator and Identity | Confirm hardware availability and witness arrangements first. Identify the policy, named roles and authority gaps. No key handling. Return unresolved decisions as HOLD. |
+| 2 · Administrator | Decide D1–D3 for operations and each prerequisite scope separately | Use existing owner records first. For any missing action bind the person, target, purpose, permitted actions, UTC limits, evidence destination and stop rules privately. No implicit access from the earlier rehearsal or the scope decision. |
+| 3a · Custodian | [4.43 recovery custody and alert delivery](tickets/story-qualify-independent-recovery-custody-and-alert-delivery.md) · P6 | Establish independence, transport, permission coverage, recovery-read audit and actual alert delivery. Reserve the full attempt rehearsal for the signed window. |
+| 3b · Identity, DBA, audit and application owners | [4.44 current baseline and live audit](tickets/story-verify-the-keycloak-baseline-and-live-audit-method.md) · P3 and P7, in parallel with 3a | Supply the single current baseline for the joint review in 4.45. Resolve the live human read method and freeze completed application sign-ins. Missing evidence on either track prevents authorization. |
+| 4 · Change owner then Administrator | [4.45 execution decision](tickets/story-decide-whether-to-authorize-one-administrator-mfa-change.md) · finalize P1 against P3, reconcile both packets, obtain fresh P4 then P5 as late as practical | Backup, restore and lock work require prior authority of their own. Verify P1–P8 and §11 exclusions before a **separate private P9 decision**. No GO or UTC window exists. |
+| 5 · Named humans only | [4.46 authorized change and closeout](tickets/story-apply-and-verify-the-authorized-administrator-mfa-change.md) · only within independently verified signed authority | Recovery first, pre-switch UV, both-node verification, gated cleanup, fresh human V1, V6–V7, controlled closeout. A failed or inconclusive attempt stays on HOLD even after successful recovery. |
+| 6 · Separate acceptance | [4.34 read-only inventory](#post-remediation-acceptance) and [Backlog 2 private access](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#verification) | Reuse the change record once. Authorize fresh alignment separately. Decide each ticket independently. |
+
+**Scheduling.** The 4.34 owner comparisons below can proceed from saved records throughout. Keep its original 4.2 prerequisite and explicit block. Require a successful 4.46 closeout for acceptance. Neither board readiness nor a predecessor in review supplies evidence or operational authority.
+
+**Before requesting a window.** Require separate decisions for the human privileged read (§7.3) and recovery reads (§4.3). The approved fixture method covers neither. Reconcile the §11 closed write list with every required operation. If proof needs an unapproved change, a missing permission, or a route or service adjustment, stop for separate owner review. Keep pre-switch UV mandatory even when the canary is unavailable. Reserve time for recovery before expiry. Loss of authority or a fence prohibits further writes even during rollback.
+
+### Administrator MFA holds
+
+No live action follows from planning. Preserve public closures, `tache`, routes, certificates, images, DNS and unrelated access. No automated master authority, token export, shared fault injection, credential handling, external delivery, lock acquisition, registry operations, publication or deployment under this replan. Keep raw records, origins, identifiers, session and custody material outside Git in owner-only storage (0700 directories, 0600 files). Use only sanitized findings and references.
+
+Keep 4.35 shared creation, 4.38 registration, 4.39 exporter integration, 4.19 hosted acceptance, 4.14 Stage 1 and dependent work held. No staging lookup in the MFA window, Zot tests or Tenants operations. Keep `hexalith-tenants-api-backfill` disabled and the Tenants 8.2.0 API build request withheld. Registry Operations 2B remains independent. Preserve the [Tenants order](#tenants-backlog-8-zot-identity).
+
+### Offline execution prompt
+
+After approving the 4.42 criteria, use this prompt in a fresh chat.
+
+```text
+$bmad-agent-dev
+Work on Epic 4 Story 4.42 only, “Prepare the Administrator key and witness decisions offline”.
+Read its context and the accepted 27 December packet. Use existing records only.
+Produce one redacted decision sheet for physical key availability, D2 policy, D3 witness or separately signed exception, accountable roles and missing P1/P3–P7 evidence. Separate live human and recovery audit decisions. Record owners, validity, necessary future scopes and HOLD on missing answers. Test the missing-key and missing-witness cases on paper. Stop for Administrator review.
+Preserve existing changes and accepted evidence. Do not reopen or rerun 4.41, Record D, P2 or P8. No live access, contact, custody or credential handling, notifications, locks, registry operations, publication, deployment or GO. Keep all holds.
+```
 
 ## Story 4.19 staging realm
 
@@ -116,8 +154,8 @@ Record approval or hold for each action separately. Keep exact private details w
 
 | When | Administrator decision required |
 | --- | --- |
-| **Before any shared MFA change** | Resolve the [Administrator decisions](tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak.md#administrator-decisions) for recovery, physical key availability, flow and witness arrangements. Retain the accepted offline P2 and recovery evidence. The [signed reply](#signed-administrator-reply) is verified and privately archived. No replacement reply, browser review or lookup is due. |
-| **After separately authorized remediation · 4.34** | Decide separately on fresh aligned access evidence for the inventory and Backlog 2. Keep any realm lookup outside the MFA window. |
+| **Before any shared MFA change** | Use [4.42–4.45](#from-rehearsal-to-inventory-acceptance) to resolve the [Administrator decisions](tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak.md#administrator-decisions) for recovery, physical key availability, flow and witness arrangements. Retain the accepted offline P2 and recovery evidence. The [signed reply](#signed-administrator-reply) is verified and privately archived. No replacement reply, browser review or lookup is due. |
+| **After separately authorized remediation · 4.34** | Decide separately on [fresh aligned access evidence](#post-remediation-acceptance) for the inventory and Backlog 2. Keep any realm lookup outside the MFA window. |
 | **After readback · 4.35** | Confirm the server, exact realm name, issuer and ownership. Decide whether an empty closed reservation is independently permissible under the existing holds and lock rules, or defer it to the release-bound attempt. Approve the exact human bootstrap, manager enrollment, credential custody and expiry, isolation mechanism, recovery point, change scope, fences, window, audit and containment procedure. Return any conflict with the [architecture](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md) for owner resolution. |
 | **If the target lacks a prerequisite** | Hold that change or commission a separate shared-infrastructure procedure with a named owner, reviewed artifacts, recovery, both locks and verification. Realm approval does not authorize installing a provider, changing routes or restarting Keycloak. |
 | **Before publication and enrollment · 4.37–4.38** | With Tenants decide authorized positive administrator coverage and safe synthetic read scope. Approve the issuer and private HTTPS origins, exact callback and owner, synthetic tenant, registration and workload identities, narrow effective roles, custody, delivery, expiry, rotation and revocation. Authorize the exact release, definitions, manager operation set, lock-bound window, permitted verification and response to partial results. Withhold wider access. |
@@ -231,6 +269,14 @@ Use dated, authenticated records already held by each owner. Link the private re
 - **Change owner** — retain references for recovery, verified restore, locks, fencing, audit and isolation with the later change decision. Human rehearsal, classification and execution approval remain separate. Do not acquire locks or start shared work.
 
 The name check alone cannot close 4.34. Keep [4.35 shared creation](tickets/story-create-a-closed-staging-realm-on-shared-keycloak.md) and [4.39 exporter integration](tickets/story-bind-the-exporter-and-independent-sink-for-measurement.md) on hold. The separate [Zot hold](#tenants-backlog-8-zot-identity) does not prevent returning the inventory.
+
+### Post-remediation acceptance
+
+1. **Separate decision after 4.46 closeout.** The Administrator reviews the change receipt and authorizes any missing fresh evidence separately. Preserve the [signed observation](#signed-administrator-reply) as history. Reuse ends at 2027-01-03 00:00 UTC or earlier on route, certificate, flow, mapper or image change. Do not renew the withdrawn inspection. Match all four checks to the same target, post-change policy and valid observation interval with no intervening drift.
+2. **Access checks 1–3.** Reconcile fresh private HTTPS and TLS evidence with the named human’s successful post-cleanup UV sign-in, same-session privileged access, policy classification, both replicas and both console/API denial cases (missing factor and authenticated non-admin). Use valid closeout evidence where aligned. Enrollment or OTP cannot pass. Any new sign-in or test requires its own approved scope.
+3. **Check 4 belongs only to 4.34.** Outside the MFA window, first require checks 1–3, an existing authorized session, same-session control and complete current visibility including disabled realms. These need their own evidence. If only the fresh lookup is missing, require a [separate bounded read decision](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#only-if-the-lookup-record-is-missing) for one exact-name GET. It excludes master inspection and inventory refresh. Apply the [classification rules](#how-to-classify-the-private-reply) without retry or broadening. Stop on conflict or uncertainty.
+4. **Administrator acceptance.** Reconcile the [remaining owner evidence](#remaining-owner-evidence), including issuer mapping, tenant and callback ownership, provider and exchange compatibility, bootstrap and registrar path, audit export and retention. Return [one authenticated private receipt](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#private-reply) separating the change from the read-only ledger, with findings, validity, drift, owners, gaps and residual risk. Require explicit Administrator disposition against every original 4.34 criterion. Supply the authenticated inventory to 4.35 and 4.39 without releasing either. Record the separate dated Zot verdict even if held.
+5. **Separate Backlog 2 acceptance.** Reuse checks 1–3 and applicable REQ-10–15 evidence, preserving change-specific gaps. Reconcile the route change comparison, actual recovery, sign-ins, denials, containment if triggered and receipt. The Network owner still owes wired and Wi-Fi resolution, browser trust and redirects plus guest, VPN and external exclusion evidence. Do not backdate the MFA baseline to the route change. Neither story closes the other.
 
 ## Story 4.14 archive qualification
 

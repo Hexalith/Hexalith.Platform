@@ -131,6 +131,126 @@ plan_checkpoint = true
 done_checkpoint = true
 
 [[entry]]
+id = 42
+type = "story"
+title = "Prepare the Administrator key and witness decisions offline"
+description = "The Administrator and Identity owner can settle hardware availability, witness arrangements and prerequisite scopes from one offline packet. It supplies the common decisions for recovery and audit review."
+verify = "Remove one key or the witness disposition from a paper example and check for HOLD with a named owner and no live action."
+covers = ["R3", "R15", "R34"]
+invariants = ["C1", "C2", "C3"]
+context = [
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
+  "docs/decisions/decision-record-s434-administrator-mfa-record-d.md",
+  "_bmad-output/initiative-platform/decision-record-s434-administrator-mfa-record-d-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md",
+  "_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md",
+]
+after = [41]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+done_checkpoint = true
+
+[[entry]]
+id = 43
+type = "story"
+title = "Qualify independent recovery custody and alert delivery"
+description = "Using the approved roles and scopes, the custodian supplies the execution reviewer with independent recovery, transport and acknowledged alert evidence."
+verify = "Trace one unseal and each recovery use to independent delivery and custody receipts. Reject a local outbox alone or an unsupported recovery read."
+covers = ["R3", "R15", "R34"]
+invariants = ["C1", "C2", "C3"]
+context = [
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
+  "docs/decisions/decision-record-s434-administrator-mfa-record-d.md",
+  "_bmad-output/initiative-platform/decision-record-s434-administrator-mfa-record-d-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md",
+  "_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md",
+]
+after = [42]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+done_checkpoint = true
+
+[[entry]]
+id = 44
+type = "story"
+title = "Verify the Keycloak baseline and live audit method"
+description = "Using the agreed policy and scopes, Identity and application owners supply the execution reviewer with a dated target, a live audit decision and completed sign-in baselines."
+verify = "Compare two replica records and each application sign-in and issuer. Withhold readiness if the only read evidence rule is the fixture exception."
+covers = ["R3", "R15", "R34"]
+invariants = ["C1", "C2", "C3"]
+context = [
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
+  "docs/decisions/decision-record-s434-administrator-mfa-record-d.md",
+  "_bmad-output/initiative-platform/decision-record-s434-administrator-mfa-record-d-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md",
+  "_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md",
+]
+after = [42]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+done_checkpoint = true
+
+[[entry]]
+id = 45
+type = "story"
+title = "Decide whether to authorize one Administrator MFA change"
+description = "The Administrator reviews both owner packets against the frozen change, current restore and both fences. Only a separate, signed and bounded decision can release the human operator for one attempt."
+verify = "Reject an expired restore, missing fence, uncovered write or unsigned decision independently. Confirm the decision itself makes no MFA change."
+covers = ["R3", "R15", "R34"]
+invariants = ["C1", "C2", "C3"]
+context = [
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
+  "docs/decisions/decision-record-s434-administrator-mfa-record-d.md",
+  "_bmad-output/initiative-platform/decision-record-s434-administrator-mfa-record-d-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md",
+  "_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md",
+]
+after = [43, 44, 0, 7]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+done_checkpoint = true
+
+[[entry]]
+id = 46
+type = "story"
+title = "Apply and verify the authorized Administrator MFA change"
+description = "The named human enforces MFA and verifies recovery, denials and continuity only under separate signed authority. The protected closeout supplies the read-only inventory and LAN acceptance reviews."
+verify = "Require the recovery gate before policy writes, V1–V5 before cleanup, a fresh human sign-in afterward and V6–V7. Reject missing proof or a staging realm lookup."
+covers = ["R3", "R15", "R34"]
+invariants = ["C1", "C2", "C3"]
+context = [
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/plan-s434-administrator-mfa-execution-and-recovery.md",
+  "docs/decisions/decision-record-s434-administrator-mfa-record-d.md",
+  "_bmad-output/initiative-platform/decision-record-s434-administrator-mfa-record-d-result.md",
+  "_bmad-output/initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md",
+  "_bmad-output/backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md",
+]
+after = [45]
+hitl = true
+risk = "high"
+refine = true
+plan_checkpoint = true
+done_checkpoint = true
+
+[[entry]]
 id = 34
 type = "story"
 title = "Inventory the existing Keycloak server for staging"
