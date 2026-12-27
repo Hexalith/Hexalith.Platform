@@ -6,7 +6,7 @@ interactive: true
 review: "medium"
 baseline_revision: "ac6c4963ec58719bc881c17103aab8e525a6a247"
 blocked_at: "2026-12-27"
-blocked_reason: "Check 1 accepted. TLS verified for recorded observations. Checks 3 and 4 await existing phishing-resistant Administrator MFA audit and authenticated exact-name receipt. Other owner evidence remains open. No live authorization."
+blocked_reason: "Check 1 accepted. TLS verified for recorded observations. Check 3 methods reported, sign-in audit and policy classification pending. Check 4 awaits the authenticated exact-name receipt. Other owner evidence remains open. No live authorization."
 ---
 
 # Story 4.34 · Shared Keycloak inventory

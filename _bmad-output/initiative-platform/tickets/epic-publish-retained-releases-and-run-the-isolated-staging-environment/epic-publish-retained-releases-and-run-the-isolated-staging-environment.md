@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-27. Use one existing sign-in audit for Story 4.34 check 3 and Backlog 2 REQ-10. The [Administrator’s method declaration](staging-sequence.md#access-checks-after-closeout) leaves both open pending verification of the successful factor and applicable policy.
+
 - Decision: 2026-12-27. The Administrator accepted the [private route closeout and residual risk](staging-sequence.md#sole-contributor-review) for check 1 of Story 4.34 only. Reuse it for Backlog 2. [Offline TLS verification](staging-sequence.md#access-checks-after-closeout) passed for the recorded observations. Keep both tickets open. Use saved evidence only for MFA and the exact realm name. No live authority or downstream release follows.
 
 - Decision: 2026-12-27. The Administrator approved [sole-contributor review](staging-sequence.md#sole-contributor-review) for the saved evidence in Backlog 2 and Story 4.34 only. Codex completed the offline technical review of the master issuer. The Administrator, also the Network owner, decides whether to accept the [check 1 finding and residual risk](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). Preserve all live action and downstream approval requirements.
