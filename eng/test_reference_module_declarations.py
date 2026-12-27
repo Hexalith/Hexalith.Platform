@@ -260,6 +260,54 @@ for name, mutated in cases["mutations"].items():
                 {"name": "unexpected-egress", "protocol": "https", "destination": "https://example.invalid"}
             ),
         )
+        for inventory, name in (
+            ("secrets", "memories-bound-stream-read-private-key"),
+            ("secrets", "memories-bound-command-private-key"),
+            ("secrets", "workload-issuer-client-secret"),
+            ("egress", "workload-issuer-explicit-token"),
+            ("egress", "workload-issuer-discovered-token"),
+        ):
+            for change in ("missing", "duplicate"):
+                variant = copy.deepcopy(baseline)
+                records = variant[1]["modules"][0]["integration"][inventory]
+                record = next(item for item in records if item["name"] == name)
+                if change == "missing":
+                    records.remove(record)
+                else:
+                    records.append(record)
+                mutations[f"{change} {name}"] = variant
+
+        def memories_server_case(label: str) -> tuple[list[dict], dict]:
+            variant = copy.deepcopy(baseline)
+            mutations[label] = variant
+            extensions = variant[1]["modules"][0]["runtime"]["extensions"]
+            return extensions, next(item for item in extensions if item["packageId"] == "Hexalith.Memories.Server")
+
+        for key, wrong_reference in (
+            ("Authentication:BoundStreamRead:PrivateKey", "memories-bound-command-private-key"),
+            ("Authentication:WorkloadIssuer:TokenEndpoint", "workloadissuerclientid"),
+        ):
+            _, server = memories_server_case(f"misbound {key}")
+            binding = next(item for item in server["configurationInputs"] if item["key"] == key)
+            binding["reference"] = wrong_reference
+
+        token_key = "Authentication:WorkloadIssuer:TokenEndpoint"
+        _, server = memories_server_case("conflicting duplicate issuer endpoint")
+        inputs = server["configurationInputs"]
+        binding = next(item for item in inputs if item["key"] == token_key)
+        inputs.append(dict(binding, reference="workloadissuerclientid"))
+
+        extensions, server = memories_server_case("issuer endpoint split across two server extensions")
+        inputs = server["configurationInputs"]
+        binding = next(item for item in inputs if item["key"] == token_key)
+        inputs.remove(binding)
+        extensions.append(dict(server, configurationInputs=[binding]))
+
+        variant = copy.deepcopy(baseline)
+        egress = variant[1]["modules"][0]["integration"]["egress"]
+        endpoint = next(item for item in egress if item["name"] == "workload-issuer-explicit-token")
+        endpoint["destination"] = "https://example.invalid"
+        mutations["changed issuer destination"] = variant
         add_mutation(
             "duplicate interface name",
             lambda docs: docs[2]["modules"][0]["surfaces"]["interfaces"].append(

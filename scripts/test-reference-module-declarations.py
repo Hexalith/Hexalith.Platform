@@ -25,6 +25,11 @@ APPROVED = {
 ACL = ROOT / "references/Hexalith.EventStore/deploy/dapr/accesscontrol.yaml"
 TENANTS_ACL = ROOT / "references/Hexalith.Tenants/deploy/dapr/accesscontrol.eventstore.yaml"
 EXPECTED_DEPENDENCIES = {"eventstore": [], "memories": ["eventstore"], "tenants": ["eventstore"]}
+MEMORIES_SERVER_SECRETS = [
+    {"name": "memories-bound-stream-read-private-key", "configurationKey": "Authentication:BoundStreamRead:PrivateKey"},
+    {"name": "memories-bound-command-private-key", "configurationKey": "EventStore:CommandGateway:BoundCommand:PrivateKeyPkcs8Base64"},
+    {"name": "workload-issuer-client-secret", "configurationKey": "Authentication:WorkloadIssuer:ClientSecret"},
+]
 EXPECTED_SECURITY_INVENTORY = {
     "eventstore": {
         "secrets": [
@@ -47,6 +52,7 @@ EXPECTED_SECURITY_INVENTORY = {
             {"name": "server-jwt-signing-key", "configurationKey": "Authentication:JwtBearer:SigningKey"},
             {"name": "app-channel-token", "configurationKey": "Memories:AppChannelToken"},
             {"name": "dapr-api-token", "configurationKey": "Memories:DaprApiToken"},
+            *MEMORIES_SERVER_SECRETS,
         ],
         "egress": [
             {"name": "authenticated-utc", "protocol": "https", "destination": "Clock:Sources:<index>:Endpoint"},
@@ -56,6 +62,8 @@ EXPECTED_SECURITY_INVENTORY = {
             {"name": "embedding-google-provider", "protocol": "tcp", "destination": "EmbeddingProviders:Google:ApiBaseUrl"},
             {"name": "embedding-ollama-provider", "protocol": "tcp", "destination": "EmbeddingProviders:Ollama:BaseUrl"},
             {"name": "embedding-ollama-oidc-token", "protocol": "https", "destination": "EmbeddingProviders:Ollama:OidcTokenEndpoint (OIDC client-credential mode only)"},
+            {"name": "workload-issuer-explicit-token", "protocol": "https", "destination": "Authentication:WorkloadIssuer:TokenEndpoint (when configured)"},
+            {"name": "workload-issuer-discovered-token", "protocol": "https", "destination": "Authentication:JwtBearer:Authority -> metadata.token_endpoint (when TokenEndpoint omitted)"},
         ],
     },
     "tenants": {
@@ -484,6 +492,19 @@ def inspect_inventory(documents: list[dict]) -> None:
                                               "disabledValue": False}}
                 for worker in eventstore["integration"]["workers"]))
     memories = by_name["memories"]
+    servers = [extension for extension in memories["runtime"]["extensions"]
+               if extension["packageId"] == "Hexalith.Memories.Server"]
+    require(len(servers) == 1, ("memories", "server extension"))
+    server_inputs = servers[0]["configurationInputs"]
+    require(len({item["key"] for item in server_inputs}) == len(server_inputs),
+            ("memories", "duplicate server input"))
+    require(exact_records(
+        [item for item in server_inputs if item["source"] == "secret"],
+        [{"key": secret["configurationKey"], "source": "secret", "reference": secret["name"]}
+         for secret in MEMORIES_SERVER_SECRETS],
+    ), ("memories", "server secret bindings"))
+    require({"key": "Authentication:WorkloadIssuer:TokenEndpoint", "source": "configuration",
+             "reference": "workloadissuertokenendpoint"} in server_inputs)
     require({(server["appId"], server["resourceId"]) for server in memories["identity"]["servers"]} == {
         ("memories", "memories"),
         ("memories-access-telemetry", "memories-access-telemetry"),
