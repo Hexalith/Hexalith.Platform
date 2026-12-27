@@ -199,8 +199,9 @@ manager or human login has been qualified.
 
 * The protected `release.json` has the signed source selection, the four
   stable package lock entries keyed by package ID, the catalog root, the
-  20 intent digests keyed by command type and the assembly hashes keyed by
-  package ID. Its canonical digest must match the source evidence. The
+  21 intent digests keyed by command type and the assembly hashes keyed by
+  package ID. Include `RecordChildConflict` as a denied caller control.
+  Its canonical digest must match the source evidence. The
   observer checks the writer and gateway processes in each scope before
   login and after the matrix. The disposable rehearsal cannot authorize them.
 * Use `WorksPreviewModel.ComposeStandalone` with its Release writer and

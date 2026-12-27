@@ -1215,7 +1215,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
                                    proof_manifest={'path': str(root / 'proof-runtime.json'), 'sha256': sha256(root / 'proof-runtime.json'),
                                        'document': json.loads((root / 'proof-runtime.json').read_bytes())})
 
-    def test_registry_callbacks_require_both_topics_in_one_bound_process(self):
+    def test_registry_callbacks_require_both_topics_in_each_bound_process(self):
         directory = self.directory() / "callbacks"
         directory.mkdir(mode=0o700)
         starts = [{"hostingStartups": {"works": {"pid": pid}}} for pid in (42, 43)]
@@ -1226,7 +1226,7 @@ class WorksEvidenceGateTests(unittest.TestCase):
 
         both = {"pid": 42, "tenant": tenant, "topics": ["work.events", "work-tree.events"],
                 "routes": ["/work/events", "/work-tree/events"]}
-        with self.assertRaisesRegex(ValueError, "No Works process"):
+        with self.assertRaisesRegex(ValueError, "Both Works starts"):
             verify()
         path = directory / "42.json"
         for field, invalid in (("pid", 43), ("tenant", "foreign"), ("topics", ["work.events"]),
@@ -1235,8 +1235,15 @@ class WorksEvidenceGateTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Unbound"):
                 verify()
         path.write_text(json.dumps(both))
-        self.assertEqual(verify(), [both])
-        (directory / "43.json").symlink_to(path)
+        with self.assertRaisesRegex(ValueError, "Both Works starts"):
+            verify()
+        second = directory / "43.json"
+        second.write_text(json.dumps(both | {"pid": 43}))
+        self.assertEqual(verify(), [both, both | {"pid": 43}])
+        with self.assertRaisesRegex(ValueError, "Unbound"):
+            verify_works_host.registry_callbacks(directory, [starts[0], starts[0]], tenant)
+        second.unlink()
+        second.symlink_to(path)
         with self.assertRaisesRegex(ValueError, "Unbound"):
             verify()
 

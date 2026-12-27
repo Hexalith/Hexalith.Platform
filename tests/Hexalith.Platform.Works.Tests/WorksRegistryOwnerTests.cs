@@ -206,7 +206,30 @@ public sealed class WorksRegistryActorHostTests
                 return reason;
             }
 
-            // Successful service resolution is exercised by WorksRegistryStartupTests without starting listeners.
+            // Independently verify the real child process reaches the end of registration.
+            // Withhold the sidecar credential so the SDK stops before opening any listener.
+            string acl = Path.Combine(directory, "acl.json");
+            File.WriteAllText(acl, """{"spec":{"accessControl":{"defaultAction":"deny","policies":[]}}}""");
+            await RequireRefusalAsync(new(environment)
+            {
+                [BootstrapPrefix + "AccessControlPath"] = acl,
+                ["Platform__Works__DelegationDirectory"] = directory,
+                ["Platform__Works__SyntheticTenantId"] = "sdk415-tree-startup",
+                ["ASPNETCORE_URLS"] = "http://127.0.0.1:0",
+            }, "The finite Development receiver requires a configured actual sidecar channel token.");
+            using var observation = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(directory, "registry-eventstore.json")));
+            var observed = observation.RootElement;
+            observed.GetProperty("startup").GetString().ShouldBe("");
+            observed.GetProperty("pid").GetInt32().ShouldNotBe(Environment.ProcessId);
+            observed.GetProperty("resource").GetString().ShouldBe("eventstore");
+            observed.GetProperty("tenant").GetString().ShouldBe("sdk415-tree-startup");
+            observed.GetProperty("catalogSha256").GetString().ShouldBe(Hash(Path.Combine(directory, "catalog.json")));
+            var assemblies = observed.GetProperty("assemblies");
+            foreach (string name in new[] { "Hexalith.Works", "Hexalith.Works.Server", "Hexalith.Works.Contracts" })
+                assemblies.GetProperty(name).GetString().ShouldBe(Hash(Path.Combine(prepared, name + ".dll")));
+            assemblies.GetProperty("Hexalith.EventStore.Server").GetString().ShouldBe(
+                Hash(Path.Combine(Path.GetDirectoryName(actor)!, "Hexalith.EventStore.Server.dll")));
+
             // Keep the full compiled adapter set, but give the actor a valid catalog lacking AdmitChild.
             string admission = catalog.Idempotency.Single(item => item.Domain == "work" && item.CommandType == nameof(AdmitChild)).RouteId;
             string partialDirectory = Directory.CreateDirectory(Path.Combine(directory, "incomplete")).FullName;
@@ -219,6 +242,15 @@ public sealed class WorksRegistryActorHostTests
             {
                 [WorksTrustedEffectPolicy.EventStoreRulesEnvironmentPrefix + "10__CommandType"] = "CreateWorkItem",
             }, "Works Registry actor host policy differs from the composed policy.");
+            string conflict = catalog.Idempotency.Single(item => item.Domain == "work" && item.CommandType == nameof(RecordChildConflict)).RouteId;
+            var (noConflict, reduced, _, _) = PrepareCatalog(
+                Directory.CreateDirectory(Path.Combine(directory, "no-conflict")).FullName, revision, conflict);
+            reduced.Idempotency.Count.ShouldBe(20);
+            string missingConflict = await RequireRefusalAsync(noConflict, incompleteCatalog);
+            string changedConflict = await RequireRefusalAsync(new(environment)
+            {
+                [WorksTrustedEffectPolicy.EventStoreRulesEnvironmentPrefix + "11__CommandType"] = "AdmitChild",
+            }, changedGrant);
             string corruptedRoot = await RequireRefusalAsync(new(environment)
             {
                 [BootstrapPrefix + "RootDigest"] = new string('0', 64),
@@ -235,7 +267,9 @@ public sealed class WorksRegistryActorHostTests
                     worksServerSha256 = Hash(server),
                     intentCount = catalog.Idempotency.Count, registryIntents,
                     incompleteIntentCount = incomplete.Idempotency.Count, incompleteRoot,
-                    refusals = new { incompleteCatalog, changedGrant, corruptedRoot },
+                    registration = new { assemblies, startup = observed.GetProperty("startup"),
+                        catalogSha256 = observed.GetProperty("catalogSha256"), pid = observed.GetProperty("pid") },
+                    refusals = new { incompleteCatalog, changedGrant, missingConflict, changedConflict, corruptedRoot },
                 };
                 await File.WriteAllBytesAsync(output, JsonSerializer.SerializeToUtf8Bytes(report), TestContext.Current.CancellationToken);
             }

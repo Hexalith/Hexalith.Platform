@@ -261,6 +261,7 @@ public sealed partial class WorksRegistryServerTests
                 rows.Count(r => r.Status == 202).ShouldBe(5);
                 rows.Count(r => r.Status == 200).ShouldBe(12);
                 rows.Count(r => r.Status == 403).ShouldBe(24);
+                rows.Single(r => r.CaseId == "RecordChildConflict").Status.ShouldBe(403);
                 rows.Count(r => r.Status == 401).ShouldBe(14);
                 rows.Count(r => r.Effects.Dispatches == 1).ShouldBe(5);
                 rows.Select(r => r.CaseId).Distinct().Count().ShouldBe(55);
@@ -300,11 +301,11 @@ public sealed partial class WorksRegistryServerTests
         });
         WorksRegistryUiGateway.Register(services, builder.Configuration);
         var proxies = Substitute.For<IActorProxyFactory>();
-        var mediator = Substitute.For<IRequestDispatcher>();
+        var dispatcher = Substitute.For<IRequestDispatcher>();
         services.AddSingleton(proxies);
         services.AddSingleton<Hexalith.EventStore.Authorization.ITenantValidator, ClaimsTenantValidator>();
         services.AddSingleton<IRbacValidator, ClaimsRbacValidator>();
-        services.AddSingleton(mediator);
+        services.AddSingleton(dispatcher);
         services.AddSingleton(FakeStorage());
         services.AddSingleton<ICommandArchiveStore, DaprCommandArchiveStore>();
         services.AddSingleton<ICommandStatusStore, DaprCommandStatusStore>();
@@ -320,7 +321,7 @@ public sealed partial class WorksRegistryServerTests
         var router = new CommandRouter(catalog, proxies, Options.Create(new EventStoreActorOptions()), NullLogger<CommandRouter>.Instance);
         var handler = new SubmitCommandHandler(catalog, status, archive, router, null, null,
             new NoOpProjectionUpdateOrchestrator(), NullLogger<SubmitCommandHandler>.Instance);
-        mediator.SendAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
+        dispatcher.SendAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
             .Returns(call => handler.Handle(call.Arg<SubmitCommand>(), call.Arg<CancellationToken>()));
         var events = new Dictionary<string, List<EventEnvelope>>();
         foreach (var (domain, aggregate) in authority.Streams)

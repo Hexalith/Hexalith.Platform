@@ -6,15 +6,17 @@ using Dapr.Actors.Client;
 
 using Hexalith.EventStore.Client.Reminders;
 using Hexalith.EventStore.Contracts.Effects;
+using Hexalith.EventStore.Contracts.Events;
 using Hexalith.EventStore.Contracts.Identity;
-using Hexalith.EventStore.Contracts.Security;
 using Hexalith.EventStore.Contracts.Serialization;
+using Hexalith.EventStore.Contracts.Security;
 using Hexalith.EventStore.Contracts.Streams;
 using Hexalith.EventStore.Server.Actors;
 using Hexalith.EventStore.Server.Configuration;
-using Hexalith.EventStore.Server.Events;
+using EventEnvelope = Hexalith.EventStore.Server.Events.EventEnvelope;
 using Hexalith.Works.Contracts.Events;
 using Hexalith.Works.Contracts.State;
+using Hexalith.Works.Contracts.ValueObjects;
 using Hexalith.Works.Server.Aggregates;
 
 using Microsoft.Extensions.Options;
@@ -22,6 +24,12 @@ using Microsoft.Extensions.Options;
 /// <summary>Reads the actor's complete committed stream, including the addressed occurrence, at every issuance.</summary>
 internal sealed class WorksDelegationSource(IActorProxyFactory proxies, IOptions<EventStoreActorOptions> options)
 {
+    // Resolve only concrete event types from the selected owner, never caller-supplied CLR names.
+    private static readonly IReadOnlyDictionary<string, Type> EventTypes = typeof(WorkItemCreated).Assembly
+        .GetTypes().Where(type => !type.IsAbstract && typeof(IEventPayload).IsAssignableFrom(type))
+        .SelectMany(type => new[] { type.Name, type.FullName! }.Select(name => (name, type)))
+        .ToDictionary(pair => pair.name, pair => pair.type, StringComparer.Ordinal);
+
     // Older pinned Works.Server versions lack this API. Bind solely from the already revision-checked assembly.
     private static readonly Func<StreamReadEvent, TrustedEffectSubmission, string, bool>? Match =
         typeof(RegistryChildCreationEvidenceAdapter).Assembly
@@ -54,79 +62,77 @@ internal sealed class WorksDelegationSource(IActorProxyFactory proxies, IOptions
             if (fact is null || fact.TenantId != id.Tenant || fact.Domain != id.SourceDomain
                 || fact.AggregateId != id.SourceAggregate || fact.SequenceNumber != ++expected
                 || fact.MetadataVersion != 1 || fact.PayloadVersion is not (null or 1)
-                || fact.Payload is null || !string.Equals(fact.SerializationFormat, "json", StringComparison.OrdinalIgnoreCase)
+                || string.IsNullOrWhiteSpace(fact.MessageId) || fact.Payload is null
+                || !string.Equals(fact.SerializationFormat, "json", StringComparison.OrdinalIgnoreCase)
                 || EventStorePayloadProtectionMetadataCarrier.Read(fact.Extensions).State != PayloadProtectionState.Unprotected)
                 return false;
         }
 
         var source = events[id.SourceEnvelopeSequence - 1];
-        return source.MessageId == request.CausationId
-            && ValidPrefix(events.AsSpan(0, (int)id.SourceEnvelopeSequence), request.Submission)
-            && Match(new StreamReadEvent(source.SequenceNumber,
-                source.EventTypeName, source.Payload, source.SerializationFormat, source.MetadataVersion,
-                source.MessageId, source.CorrelationId, source.CausationId, source.Timestamp, source.UserId)
-                { PayloadVersion = source.PayloadVersion, GlobalPosition = source.GlobalPosition },
-                request.Submission, request.CausationId);
-    }
-
-    // A single occurrence cannot establish the original request digest or the parent's captured Unit.
-    private static bool ValidPrefix(ReadOnlySpan<EventEnvelope> prefix, TrustedEffectSubmission submission)
-    {
-        if (submission.CommandType is not ("RecordChildConflict" or "ReserveWorkTreeEdge")) return true;
-        var id = submission.Identity;
-        var tree = new WorkTreeState();
-        var parent = new WorkItemState();
+        if (source.MessageId != request.CausationId) return false;
         try
         {
-            foreach (var envelope in prefix)
-            {
-                string? name = envelope.EventTypeName?.Split('.').Last();
-                if (id.SourceDomain == "work-tree")
-                {
-                    IWorkTreeEvent fact = name switch
-                    {
-                        nameof(ChildRequested) => Read<ChildRequested>(envelope),
-                        nameof(EdgeReserved) => Read<EdgeReserved>(envelope),
-                        nameof(ChildCreateAuthorized) => Read<ChildCreateAuthorized>(envelope),
-                        nameof(EdgeAttached) => Read<EdgeAttached>(envelope),
-                        nameof(EdgeRefused) => Read<EdgeRefused>(envelope),
-                        _ => throw new InvalidOperationException(),
-                    };
-                    if (fact.TenantId?.Value != id.Tenant) return false;
-                    tree.Replay(fact);
-                }
-                else if (name == nameof(WorkItemCreated))
-                {
-                    var created = Read<WorkItemCreated>(envelope);
-                    if (parent.WorkItemId is not null || created.TenantId?.Value != id.Tenant
-                        || created.AggregateId != id.SourceAggregate || created.WorkItemId?.Value != id.SourceAggregate)
-                        return false;
-                    parent.Apply(created);
-                }
-                else if (name == nameof(ReEstimated))
-                {
-                    var estimate = Read<ReEstimated>(envelope);
-                    if (estimate.TenantId != parent.TenantId || estimate.WorkItemId != parent.WorkItemId
-                        || estimate.AggregateId != id.SourceAggregate) return false;
-                    parent.Apply(estimate);
-                }
-                else if (name == nameof(ChildAdmitted)) parent.Apply(Read<ChildAdmitted>(envelope));
-                else if (name == nameof(ChildRequestConflicted)) parent.Apply(Read<ChildRequestConflicted>(envelope));
-            }
-            return true;
+            return ValidPrefix(events.AsSpan(0, (int)id.SourceEnvelopeSequence), id)
+                && Match(new StreamReadEvent(source.SequenceNumber,
+                    source.EventTypeName, source.Payload, source.SerializationFormat, source.MetadataVersion,
+                    source.MessageId, source.CorrelationId, source.CausationId, source.Timestamp, source.UserId)
+                    { PayloadVersion = source.PayloadVersion, GlobalPosition = source.GlobalPosition },
+                    request.Submission, request.CausationId);
         }
-        catch (Exception error) when (error is JsonException or InvalidOperationException or ArgumentException or OverflowException)
+        catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException or OverflowException)
         {
             return false;
         }
     }
 
-    private static T Read<T>(EventEnvelope envelope) where T : class
+    // Keep replay in the owner reducers. A digest over an isolated occurrence cannot establish
+    // either the caller's first request or the parent's Unit when it admitted the child.
+    private static bool ValidPrefix(ReadOnlySpan<EventEnvelope> prefix, EffectIdentity id)
     {
-        if (envelope.EventTypeName != typeof(T).Name && envelope.EventTypeName != typeof(T).FullName)
-            throw new InvalidOperationException();
-        return JsonSerializer.Deserialize<T>(envelope.Payload, EventStorePayloadSerialization.Options)
-            ?? throw new JsonException();
+        var registry = new WorkTreeState();
+        var parent = new WorkItemState();
+        foreach (var envelope in prefix)
+        {
+            if (string.IsNullOrEmpty(envelope.EventTypeName) || !EventTypes.TryGetValue(envelope.EventTypeName, out Type? type)
+                || JsonSerializer.Deserialize(envelope.Payload, type, EventStorePayloadSerialization.Options) is not IEventPayload fact
+                || type.GetProperty(nameof(TenantId))?.GetValue(fact) is not TenantId tenant || tenant.Value != id.Tenant
+                || type.GetProperty(nameof(WorkItemId))?.GetValue(fact) is not WorkItemId item || item.Value != id.SourceAggregate)
+                return false;
+
+            if (fact is IWorkTreeEvent tree)
+            {
+                if (id.SourceDomain != "work-tree") return false;
+                registry.Replay(tree);
+                continue;
+            }
+
+            if (id.SourceDomain != "work") return false;
+            if (fact is IRejectionEvent) continue;
+            if (type.GetProperty("AggregateId")?.GetValue(fact) as string != id.SourceAggregate
+                || type.GetProperty("Sequence")?.GetValue(fact) is not long sequence || sequence <= 0
+                || (fact is WorkItemCreated) != (parent.WorkItemId is null))
+                return false;
+
+            switch (fact)
+            {
+                case WorkItemCreated created when created.Obligation is not null: parent.Apply(created); break;
+                case WorkItemCreated: return false;
+                case ReEstimated estimate:
+                    // Missing Estimated deserializes as zero. Never establish an inherited
+                    // Unit from an incomplete re-estimation, even if its digest agrees.
+                    using (var raw = JsonDocument.Parse(envelope.Payload))
+                    {
+                        if (estimate.Unit is null || !raw.RootElement.EnumerateObject().Any(property =>
+                            property.Name.Equals(nameof(ReEstimated.Estimated), StringComparison.OrdinalIgnoreCase)))
+                            return false;
+                    }
+                    parent.Apply(estimate);
+                    break;
+                case ChildAdmitted admitted: parent.Apply(admitted); break;
+                case ChildRequestConflicted conflict: parent.Apply(conflict); break;
+            }
+        }
+        return true;
     }
 }
 #endif

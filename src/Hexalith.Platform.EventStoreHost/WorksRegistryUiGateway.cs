@@ -67,9 +67,10 @@ internal sealed class WorksRegistryUiGateway
             throw WorksRegistryEnrollment.Denied();
         services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
         {
-            // Constrain the human bearer without changing the separate workload scheme.
-            var previous = options.Events.OnTokenValidated;
-            options.Events.OnTokenValidated = context =>
+            // Reject the wrong listener before extracting a bearer. The SDK must see
+            // and bind the unchanged shared human validation callback.
+            var previous = options.Events.OnMessageReceived;
+            options.Events.OnMessageReceived = context =>
             {
                 var request = context.Request;
                 if (!WorksRegistryPeerTransport.Direct(request, origin))

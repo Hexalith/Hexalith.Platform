@@ -35,11 +35,13 @@ internal static class WorksRegistryActorServices
         IConfiguration configuration = builder.Configuration;
         string? revision = typeof(WorksRegistryActorServices).Assembly
             .GetCustomAttributes<AssemblyMetadataAttribute>().SingleOrDefault(a => a.Key == "WorksRegistryOwnerRevision")?.Value;
-        string? serverVersion = typeof(RegistryChildCreationEvidenceAdapter).Assembly
-            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        static bool FromRevision(Assembly assembly, string expected) =>
+            assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                .Split('+').Last().Split('.').Last() == expected;
         if (!enabled || !builder.Environment.IsDevelopment()
             || revision is not { Length: 40 } || !revision.All(char.IsAsciiHexDigitLower)
-            || serverVersion?.EndsWith(revision, StringComparison.Ordinal) != true
+            || !FromRevision(typeof(RegistryChildCreationEvidenceAdapter).Assembly, revision)
+            || !FromRevision(typeof(Hexalith.Works.Contracts.Events.WorkItemCreated).Assembly, revision)
             || configuration["Platform:Works:RegistryOwnerRevision"] != revision
             || string.IsNullOrEmpty(configuration["EventStore:RouteCatalog:DevelopmentBootstrap:CatalogPath"])
             || configuration["Platform:Works:RegistryAuditDirectory"] is not { Length: > 0 } directory
@@ -173,8 +175,28 @@ internal static class WorksRegistryActorServices
                 || provider.GetServices<WorksDelegationAuthority>().Count() != 1
                 || provider.GetServices<IHostedService>().OfType<WorksDelegationService>().Count() != 1)
                 throw new InvalidOperationException("DependencyNotAvailable: Works delegation authority.");
+            // The writer supplies the catalog. Require its exact server and contracts in
+            // this process, even when both builds advertise the same source revision.
+            static string Hash(string path) => Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
+            if (owner is null || !Path.IsPathFullyQualified(owner))
+                throw new InvalidOperationException("DependencyNotAvailable: Works Registry writer binding.");
+            var assemblies = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Hexalith.Works"] = Hash(owner),
+                ["Hexalith.EventStore.Server"] = Hash(typeof(TrustedRegistryCreationPolicy).Assembly.Location),
+            };
+            foreach (var assembly in new[] { typeof(RegistryChildCreationEvidenceAdapter).Assembly,
+                typeof(Hexalith.Works.Contracts.Events.WorkItemCreated).Assembly })
+            {
+                string name = assembly.GetName().Name!;
+                string writerCopy = Path.Combine(Path.GetDirectoryName(owner)!, name + ".dll");
+                string loaded = Hash(assembly.Location);
+                if (!File.Exists(writerCopy) || Hash(writerCopy) != loaded)
+                    throw new InvalidOperationException("DependencyNotAvailable: Works Registry writer binding.");
+                assemblies.Add(name, loaded);
+            }
             WorksRegistryObservation.Record("eventstore", configuration["Platform:Works:DelegationDirectory"]!,
-                configuration["Platform:Works:SyntheticTenantId"]!, configuration);
+                configuration["Platform:Works:SyntheticTenantId"]!, configuration, assemblies);
         }
         else if (provider.GetServices<ITrustedEffectDelegationVerifier>().Single() is not JwtTrustedEffectDelegationVerifier)
             throw new InvalidOperationException("DependencyNotAvailable: Works Registry SDK admission.");

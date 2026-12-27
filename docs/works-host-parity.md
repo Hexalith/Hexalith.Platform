@@ -64,11 +64,12 @@ The same-user pipe carries one bounded request per connection. Its name confers 
 authority. Each attempt, including a retained retry, reads the source actor again
 and checks its contiguous committed history. The deployed Works.Server reconstructs
 the command from the addressed envelope. Only a Registry `ChildRequested` can
-authorize `works.registry-admit` for the original parent and request.
-For `works.registry-conflict`, the issuer replays Registry history through the
-conflicting `EdgeRefused` to verify the original request digest and parent.
-Before granting a reservation it replays the parent's effort and admission
-history to verify the captured Unit. Ordinary callers cannot record conflicts.
+authorize `works.registry-admit` for the original parent and request. Conflict
+issuance also replays the Registry prefix through the addressed `EdgeRefused`.
+The original request, parent, request ID and both digests must agree. Parent
+admission uses the creation and re-estimation history at that position to
+verify the inherited Unit. Later changes cannot rewrite the original decision.
+Ordinary callers cannot record conflicts.
 
 EventStoreHost signs a fresh 60-second RS256 delegation for `eventstore-gateway`.
 Only the delegation verifier trusts this per-process key. The SDK checks the signed
@@ -76,7 +77,7 @@ effect, source, causation, target and canonical intent. Platform also verifies t
 exact command bytes and derived message and idempotency keys on all seven Registry
 commands. The effect identity survives retry. A restart requires fresh issuance.
 
-Before dispatch, the actor requires all twenty-one live intents, exactly one owner
+Before dispatch, the actor requires all 21 live intents, exactly one owner
 evidence adapter and the composed authority and retention services. Each start
 records the catalog file digest in both processes. Their digests must match.
 The race uses a single tenant with depth 32 and quota 1. The verifier compares
@@ -185,11 +186,12 @@ It creates no host, race, recovery XML or evidence. The offline
 using random markers and simulated owner decisions. The Identity suite
 uses ephemeral signatures and in-memory HTTP responses. Follow the
 [offline Registry rehearsal](package-catalog-qualification.md#works-registry-offline-rehearsal)
-to build Works IntegrationTests in Release, prepare the catalog and run
-the nine selected Identity tests in both source and package mode. The
-suite exercises JWT authentication, all four permitted and 17 excluded
-command types, ASP.NET routing and binding, polls and pages from both
-domains. The SDK handler uses substitute stores and actor transport.
+only on its historical Platform snapshot. Its fixed 20-intent owner and
+pre-dispatcher EventStore are incompatible with this 21-intent contract.
+The current caller supplies 24 inputs. Four command types are permitted,
+17 are excluded and both parented Create controls are denied. Each start
+has 55 observations including polls, pages and other denials. Ordinary
+`RecordChildConflict` and `SpawnChild` must produce no dispatch or append. The SDK handler uses substitute stores and actor transport.
 The source leg requires the selected EventStore projects and the prepared
 Works binaries. The package leg runs after the producer copies are removed.
 These checks do not qualify a live login or durable effects.
@@ -786,7 +788,7 @@ Platform's Works preview (`WorksPreviewModel`) composes tenant-partitioned `work
 
 - **Domain-service registration:** `EventStore__DomainServices__Registrations__wildcard_work-tree_v1` (exact hyphenated key matching EventStore's `DomainServiceResolver.CreateSanitizedWildcardKey("work-tree", "v1")`) routes `work-tree` v1 commands to `works`/`process`.
 - **Pub/sub & ACLs:** `EventStore__Publisher__TopicOverrides__work-tree` publishes to `work-tree.events` (`commanddeadletter.work-tree.events` for command dead letters). `DaprComponents/works/subscription.work-tree.events.yaml` binds `work-tree.events` -> `/work-tree/events` (`deadLetterTopic: deadletter.work-tree.events`, `scopes: [works]`). `DaprComponents/pubsub.yaml` keeps all publish, subscribe, allowed, and protected topics explicit without wildcards, and `DaprComponents/accesscontrol.works.yaml` grants `eventstore-operations` replay on `POST /work-tree/events` alongside `POST /work/events`.
-- **Trusted-effect authority:** `WorksTrustedEffectPolicy` projects twelve closed `EventStore__TrustedEffects__Authority__Rules__*` rules for `works`: the five recovery purposes (`works.date-resume`, `works.expiry`, `works.cascade-cancel`, `works.cascade-expire`, `works.child-completion-resume`), `works.registry-child-create` (`work`/`CreateWorkItem`), the four AD-21 Registry/bookkeeping legs (`works.registry-reserve`, `works.registry-authorize`, `works.registry-attach`, `works.registry-bookkeeping`), `works.registry-admit` (`work`/`AdmitChild`) at index 10, and `works.registry-conflict` (`work`/`RecordChildConflict`) at index 11. `PlatformLocalRealm` binds `works-bound-gateway` to `["work", "work-tree"]`.
+- **Trusted-effect authority:** `WorksTrustedEffectPolicy` projects twelve closed `EventStore__TrustedEffects__Authority__Rules__*` rules for `works`: the five recovery purposes (`works.date-resume`, `works.expiry`, `works.cascade-cancel`, `works.cascade-expire`, `works.child-completion-resume`), `works.registry-child-create` (`work`/`CreateWorkItem`), the four AD-21 Registry/bookkeeping legs (`works.registry-reserve`, `works.registry-authorize`, `works.registry-attach`, `works.registry-bookkeeping`), `works.registry-admit` (`work`/`AdmitChild`) at index 10 and `works.registry-conflict` (`work`/`RecordChildConflict`) at index 11. `PlatformLocalRealm` binds `works-bound-gateway` to `["work", "work-tree"]`.
 - **Per-tenant depth & quota policy:** `WorksWorkTreePolicy` binds `Platform:Works:WorkTree` (`DefaultMaxDepth = 32`, required positive per-tenant `TopologyQuota`, rejecting `__` and `:` in `TenantId` for lossless env round-trip), projects `Works__WorkTree__*` onto Works hosts, and fails closed before `EdgeReserved`. `WorksProductionProfile` and `config/works-production-profile.schema.json` require `workTreeMaxDepth` (`1..2147483647`) and `workTreeTenantQuotaPolicy`.
 - **Official hosted qualification vs local development feed:** `.github/workflows/works-registry-qualification.yml` invokes `eng/verify_works_registry.py` on GitHub-hosted Linux X64 runners, enforcing the exact stable EventStore release tag and commit selected by the lock and gitlink, `nuget.org` provenance on every restored `Hexalith.EventStore.*` package, pinned `references/Hexalith.Builds`, and qualified Dapr runtime hashes. Local `--development-feed` runs against unpublished candidate feeds (`7.2.0-works61.*`) are explicitly marked `officialRelease: false` and `development-feed-non-qualifying` and never satisfy hosted candidate acceptance.
 
@@ -797,6 +799,10 @@ The grant at rule 10 permits only the attested `works` workload to submit
 exact committed `ChildRequested` on the same tenant's `work-tree/registry`
 stream and delegate ordinal zero to the requested parent, binding its message,
 sequence, request and target. The grant alone cannot establish that relationship.
+
+Rule 11 permits only workload `works`, kind `works.registry.v1`, primary
+ordinal zero, and the same tenant's original parent in `work`. A historical
+refusal without its original digest grants no conflict effect.
 
 `Platform:Works:RegistryAdmission=true` selects the Platform EventStore actor
 host for a single Development writer. It requires the private profile, a clean
@@ -815,16 +821,19 @@ duplicate or unreadable evidence must leave no terminal receipt or child append.
 
 ### Joint owner handoff
 
-Platform pins Works `c64fd8387379d8ab3fe06978d135f79d5032e7f5` and checks
-its delivered configuration against CiCd `521297ea0e7869803f3c1c9707484cb9983c01b0`.
-Both owners select Builds 6.22.2 at `13b0e048675ee8e3aa2a97eaa9e322d87bad680c`
-and EventStore 7.4.0 at `713f7c77071133f39b4246d3fc15b7ec63d9880f`.
+Check the selected Platform tree with `git ls-tree HEAD:references`.
+Platform must pin the reviewed Works revision containing the conflict command,
+event and adapter. Verify the CiCd rendering, identical Builds and EventStore
+gitlinks across owners and the published package producer independently.
+The December 27 Platform pin `4a0fc563` predates the conflict command. Keep
+Registry UI, standalone access, production admission and cutover closed.
 The Works host enrolls both SDK subscriptions. The Registry producer checks
 the committed occurrence before requesting each delegation. An unavailable
 occurrence still fails closed.
 
 Keep competing writers disabled. Live qualification requires the ordinary
-Development caller described above, both callbacks in one process, matching
+Development caller described above, both callback routes in each of two
+independently observed Works processes, matching
 actor and writer catalogs, and persisted outcomes on that deployment. The
 Works coordinator must select the Platform revision that pins this owner.
 
@@ -846,13 +855,17 @@ checkout and temporary builds. The diagnostics consume the Release assemblies
 from SDK preparation and compare the loaded Works and actor-side Works.Server
 hashes with that output. Platform's CI reference checks apply to both builds.
 `actor-startup.json` identifies the actual Platform actor binary,
-compiled Works owner and SDK-generated 20-intent catalog. The service graph
-check requires exactly one evidence adapter and one delegation verifier.
-The executable must refuse a catalog missing AdmitChild, an altered grant
-and a corrupted root digest independently. `owner-diagnostic.json` records synthetic
-admission, refusals, evidence availability, persisted stream heads, dispatch
-counts and receipt hashes after attachment and restart. This separate Dapr and
-Redis exercise uses owner bytes, seeded history and synthetic delegation.
+compiled Works owner and SDK-generated 21-intent catalog. The executable
+records its loaded assemblies after verifying exactly one owner evidence
+adapter and one delegation verifier. Withholding the sidecar credential stops
+this probe before it serves traffic. Omit each parent command, change each
+grant and corrupt the catalog root in separate refusal checks.
+`owner-diagnostic.json` records synthetic admission, signed conflict replay,
+authority refusals and unavailable evidence. Separate Redis stores distinguish
+a stale first delivery after attachment from a successful receipt replay
+after restart. Compare both receipt and child hashes, dispatch counts and
+stream heads. This exercise uses the owner adapters, seeded history and
+synthetic delegation. Remote deployment still needs both real writer starts.
 
 The hosted workflow's `transport` scope runs just the five GH88 diagnostics.
 The default `deployment` scope additionally checks the published SDK and the

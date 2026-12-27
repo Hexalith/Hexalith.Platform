@@ -5,12 +5,11 @@ using System.Security.Cryptography;
 using Hexalith.EventStore.Authentication;
 using Hexalith.EventStore.Client.Reminders;
 using Hexalith.EventStore.Contracts.Effects;
+using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Hexalith.EventStore.Server.Commands;
 using Hexalith.EventStore.Server.Events;
 using Hexalith.EventStore.Server.Pipeline.Commands;
 using Hexalith.Platform.Works.Runtime;
-
-using Hexalith.EventStore.ServiceDefaults.Authentication;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
@@ -38,6 +37,8 @@ internal sealed class WorksDelegationAuthority : IOptionsMonitor<JwtBearerOption
         {
             ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(metadata),
         };
+        // The SDK reconstructs resource validation from this shared profile. The static
+        // manager above is the only key source and never performs network discovery.
         JwtBearerAuthenticationContract.Configure(_verification, new JwtBearerAuthenticationOptions
         {
             Authority = "https://works-delegation.invalid",

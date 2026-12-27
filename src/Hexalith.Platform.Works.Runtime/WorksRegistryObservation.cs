@@ -9,7 +9,8 @@ using Microsoft.Extensions.Configuration;
 public static class WorksRegistryObservation
 {
     /// <summary>Records startup in the private, disposable Platform workspace. Each resource may start once.</summary>
-    public static void Record(string resource, string directory, string tenant, IConfiguration configuration)
+    public static void Record(string resource, string directory, string tenant, IConfiguration configuration,
+        IReadOnlyDictionary<string, string>? assemblies = null)
     {
         ArgumentNullException.ThrowIfNull(configuration);
         if (resource is not ("works" or "eventstore") || !WorksWorkTreePolicy.IsValidTenantId(tenant)
@@ -63,6 +64,7 @@ public static class WorksRegistryObservation
             location,
             sha256 = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(location))),
             environment = settings,
+            assemblies,
         });
     }
 }

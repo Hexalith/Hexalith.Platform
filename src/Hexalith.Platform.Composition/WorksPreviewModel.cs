@@ -684,10 +684,11 @@ public static class WorksPreviewModel
     private static string RequireRegistryOwner(string platformRoot, string worksRoot)
     {
         const string dependency = "DependencyNotAvailable: Works Registry requires a jointly confirmed owner with " +
-            "RegistryChildCreationEvidenceAdapter, live Registry intents and occurrence-bound works.registry-admit delegation.";
+            "RegistryChildCreationEvidenceAdapter, live Registry intents and occurrence-bound works.registry-admit and works.registry-conflict delegation.";
         if (ResolveExistingLinks(worksRoot) != Path.Combine(platformRoot, "references", "Hexalith.Works")
             || !File.Exists(Path.Combine(worksRoot, "src", "Hexalith.Works.Server", "Aggregates", "RegistryChildCreationEvidenceAdapter.cs"))
-            || !File.Exists(Path.Combine(worksRoot, "src", "Hexalith.Works.Contracts", "Commands", "AdmitChild.cs")))
+            || !File.Exists(Path.Combine(worksRoot, "src", "Hexalith.Works.Contracts", "Commands", "AdmitChild.cs"))
+            || !File.Exists(Path.Combine(worksRoot, "src", "Hexalith.Works.Contracts", "Commands", "RecordChildConflict.cs")))
             throw new InvalidOperationException(dependency);
 
         string ReadGit(params string[] args)

@@ -181,5 +181,71 @@ public sealed class WorksDelegationTests : IIdempotencyIntentAdapterRegistry
         stream = [];
         (await Issue(request) is null).ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task IssuerFoldsTheOriginalRequestAndUnitBeforeSigningSelfConsistentBytes()
+    {
+        var requested = Read<ChildRequested>();
+        var created = Read<WorkItemCreated>() with { InitialEffort = null };
+        var estimate = Read<ReEstimated>();
+        var admitted = Read<ChildAdmitted>();
+        var conflict = Read<ChildRequestConflicted>();
+        var refusal = Read<EdgeRefused>() with
+        {
+            RequestId = requested.RequestId, OriginalDigest = conflict.OriginalDigest, RequestDigest = conflict.ConflictingDigest,
+            Sequence = 2,
+        };
+        using var authority = new WorksDelegationAuthority();
+        bool omitEstimated = false;
+        async Task<bool> Issued(object command, int position, params object[] history)
+        {
+            bool tree = command is RecordChildConflict;
+            string source = tree ? "registry" : "work-001";
+            string domain = tree ? "work-tree" : "work";
+            var id = new EffectIdentity(Tenant, domain, source, position, EffectKindCatalog.Registry,
+                tree ? "work" : "work-tree", tree ? "work-001" : "registry", 0);
+            string key = EffectIdentityCodec.ComputeMessageId(id);
+            var submission = new TrustedEffectSubmission(id, command.GetType().Name, JsonSerializer.SerializeToUtf8Bytes(command), key, key);
+            var request = new ReminderDelegationRequest(submission, "works",
+                tree ? "works.registry-conflict" : "works.registry-reserve", "message-" + position);
+            var stream = history.Select((fact, i) => new EventEnvelope("message-" + (i + 1), source, domain, Tenant,
+                domain, i + 1, i + 1, DateTimeOffset.UnixEpoch, "correlation", "cause", "user", "v1",
+                fact.GetType().FullName!, 1, "json", JsonSerializer.SerializeToUtf8Bytes(fact), null)).ToArray();
+            if (omitEstimated)
+            {
+                var raw = System.Text.Json.Nodes.JsonNode.Parse(stream[1].Payload)!.AsObject();
+                raw.Remove(nameof(ReEstimated.Estimated)).ShouldBeTrue();
+                stream[1] = stream[1] with { Payload = JsonSerializer.SerializeToUtf8Bytes(raw) };
+            }
+            return await authority.IssueAsync("works", Tenant, request, (_, _) => Task.FromResult(stream), this,
+                TestContext.Current.CancellationToken) is not null;
+        }
+
+        var reserve = new ReserveWorkTreeEdge(admitted.Admission, 3);
+        (await Issued(reserve, 3, created, estimate, admitted)).ShouldBeTrue();
+        omitEstimated = true;
+        (await Issued(reserve, 3, created, estimate, admitted)).ShouldBeFalse();
+        omitEstimated = false;
+        var wrong = new Unit("hour");
+        var bad = admitted.Admission with { ResolvedUnit = wrong,
+            Digest = ChildAdmission.ComputeDigest(requested.RequestId, requested.Request, wrong) };
+        bad.IsValid().ShouldBeTrue();
+        (await Issued(new ReserveWorkTreeEdge(bad, 3), 3, created, estimate, admitted with { Admission = bad })).ShouldBeFalse();
+        (await Issued(reserve, 3, created, estimate with { TenantId = new TenantId("other") }, admitted)).ShouldBeFalse();
+        (await Issued(reserve, 3, created, created, admitted)).ShouldBeFalse();
+        (await Issued(new ReserveWorkTreeEdge(admitted.Admission, 2), 2, created, admitted, estimate)).ShouldBeFalse();
+        var absent = admitted.Admission with { ResolvedUnit = null, Digest = conflict.OriginalDigest };
+        (await Issued(new ReserveWorkTreeEdge(absent, 2), 2, created, admitted with { Admission = absent }, estimate)).ShouldBeTrue();
+
+        RecordChildConflict Command(EdgeRefused fact) =>
+            new(fact.TenantId, fact.Parent, fact.RequestId, fact.OriginalDigest!, fact.RequestDigest);
+        (await Issued(Command(refusal), 2, requested, refusal)).ShouldBeTrue();
+        var forged = refusal with { OriginalDigest = admitted.Admission.Digest };
+        (await Issued(Command(forged), 2, requested, forged)).ShouldBeFalse();
+        (await Issued(Command(refusal), 1, refusal with { Sequence = 1 })).ShouldBeFalse();
+        (await Issued(Command(refusal), 2, requested with { RequestId = "different" }, refusal)).ShouldBeFalse();
+        (await Issued(Command(refusal), 2, requested, refusal with { OriginalDigest = null })).ShouldBeFalse();
+        (await Issued(Command(refusal), 2, requested, refusal with { RequestDigest = admitted.Admission.Digest })).ShouldBeFalse();
+    }
 }
 #endif

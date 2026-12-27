@@ -28,7 +28,7 @@ live_authority_granted: false
 
 ## Description
 
-After joint policy review in 4.42 and accepted offline qualification in 4.47, the custodian supplies independent recovery, transport and acknowledged alert evidence for the joint 4.45 review.
+After formal joint acceptance of the 4.42 amendment and acceptance in both roles of the independently reviewed 4.47 receipt, the custodian supplies independent recovery, transport and acknowledged alert evidence for the joint 4.45 review.
 
 **Planning only · HOLD.** Require the reviewed, jointly accepted [4.42 exception](story-prepare-the-administrator-key-and-witness-decisions-offline.md) and accepted [4.47 qualification](story-qualify-both-administrator-mfa-methods-offline.md) before this review. A board state grants no access. P6 is separate from the parallel P3/P7 review.
 
@@ -54,11 +54,12 @@ After joint policy review in 4.42 and accepted offline qualification in 4.47, th
 | R3 · Isolation | Current owner transport and permission records | Require named human control of the sealed service. Prove native Kubernetes transport with verified backend TLS to the intended nodes. Exclude the ordinary workstation, factors, sessions, browser, routine Kubernetes configuration, Direct Grant, LAN DNS, private proxy, public OIDC and Rancher. No inherited HTTP waiver, fixture admin role, new privilege or automated master authority. A service-only exchange must never issue human authority. |
 | R15 · Recovery | Phase-specific permission matrix | Cover reads of the realm list, `master`, flows and exact user. Check realm, client, flow and required-action repairs, withdrawal and rotation. Cover every partial state, including canary restoration and credential changes. Require proven two-choice repair targets with grants closed, factors intact and no session recreation. Supply dated evidence for comparison with the 4.44 baseline in 4.45. |
 | R15 · Service READ | Native management records per operation | Bind service identity, target, operation, node, UTC and result. Require native successful and refused use and native mutations. Resolve each missing READ explicitly before use. An alert, human READ decision, Record D or new fixture rule cannot fill a gap. |
-| R34 · Withdrawal | Existing evidence of the [independent cycle](../solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md#independent-recovery-cycle) | Prove effective withdrawal independently of rotation, including 401 after cutoff on each replica, retired secret 401, replacement 200 with a permitted read, withdrawal of rotation and probe tokens, verified reseal and cleanup. |
+| R15 · Loss reporting | Either ordinary method unavailable | Check that either owner role can still make an authenticated declaration under the [4.42 rule](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal). Keep the effective time independent of alert delivery or acknowledgment. Recovery access and the watcher grant no automated master authority. |
+| R34 · Service withdrawal | Existing evidence of the [independent cycle](../solution-design-s442-administrator-mfa-exception-and-recovery/solution-design-s442-administrator-mfa-exception-and-recovery.md#independent-recovery-cycle) | Prove effective withdrawal independently of rotation, including 401 after cutoff on each replica, retired secret 401, replacement 200 with a permitted read, withdrawal of rotation and probe tokens, verified reseal and cleanup. Service withdrawal cannot establish cessation of human privilege. |
 | R34 · Alerts | Timestamped source and receipt pairs for unseal, CLIENT_LOGIN, CLIENT_LOGIN_ERROR and ADMIN_EVENT | Verify the read-only watcher and separate unseal notice. Match each event to the private destination, delivery, independent acknowledgment and approved latency bound. Reject missing or late receipts. A file in the local outbox proves no delivery. |
 | R3 · Boundary | Preflight evidence versus an exercise requiring unseal, use or rotation | Confirm capability and delivery before requesting execution. Reserve the actual attempt’s full isolated rehearsal, withdrawal, rotation, reseal and cleanup for 4.46 Phase 1. Require separate authority and applicable change controls for any prior exercise or missing capability. |
 
-Verify: Check recovery with both ordinary methods unavailable. Trace unseal and each use to independent receipts and reject local notices alone.
+Verify: Check recovery without either ordinary method and authenticated loss reporting after either loss. Separate service withdrawal and acknowledged alerts from proof of human cutoff.
 
 ## References
 

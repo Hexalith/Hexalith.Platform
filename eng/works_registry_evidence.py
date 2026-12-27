@@ -81,6 +81,8 @@ def verify_fixture(report, run_id, rules, daprd):
 def owner_gaps(owner: Path):
     missing = []
     for path in ("src/Hexalith.Works.Contracts/Commands/AdmitChild.cs",
+                 "src/Hexalith.Works.Contracts/Commands/RecordChildConflict.cs",
+                 "src/Hexalith.Works.Contracts/Events/ChildRequestConflicted.cs",
                  "src/Hexalith.Works.Server/Aggregates/RegistryChildCreationEvidenceAdapter.cs"):
         if not (owner / path).is_file():
             missing.append(Path(path).stem)
@@ -88,6 +90,9 @@ def owner_gaps(owner: Path):
     source = owner / "src/Hexalith.Works"
     for relative, marker, label in (
         ("Routing/WorksCatalogDeclarations.cs", "AdmitChild", "live Registry intents"),
+        ("Routing/WorksCatalogDeclarations.cs", "RecordChildConflict", "live Registry conflict intent"),
+        ("Routing/WorksCatalogAdapters.cs", "RecordChildConflict", "Registry conflict adapter"),
+        ("Recovery/WorksEffectPurposes.cs", "works.registry-conflict", "works.registry-conflict delegation"),
         ("Recovery/WorksEffectPurposes.cs", "works.registry-admit", "works.registry-admit delegation"),
     ):
         path = source / relative
@@ -123,8 +128,19 @@ def verify_actor_catalog(actor, works_revision):
           refusals={
               "incompleteCatalog": "DependencyNotAvailable: Works Registry declared adapters differ from catalog.",
               "changedGrant": "Works Registry actor host policy differs from the composed policy.",
+              "missingConflict": "DependencyNotAvailable: Works Registry declared adapters differ from catalog.",
+              "changedConflict": "Works Registry actor host policy differs from the composed policy.",
               "corruptedRoot": "The catalog instance differs from this environment descriptor binding.",
           })
+    registration = actor.get("registration")
+    exact(registration, startup="")
+    require(type(registration.get("pid")) is int and registration["pid"] > 0
+            and registration.get("catalogSha256") == actor["catalogRoot"], "actor registration")
+    assemblies = registration.get("assemblies")
+    require(type(assemblies) is dict and set(assemblies) == {"Hexalith.Works", "Hexalith.Works.Server",
+            "Hexalith.Works.Contracts", "Hexalith.EventStore.Server"} and all(map(digest, assemblies.values()))
+            and assemblies["Hexalith.Works"] == actor["worksSha256"]
+            and assemblies["Hexalith.Works.Server"] == actor["worksServerSha256"], "registered owner assemblies")
     require(digest(actor.get("incompleteRoot")) and actor["incompleteRoot"] != actor["catalogRoot"],
             "incomplete catalog root")
 
@@ -141,12 +157,20 @@ def verify_owner_diagnostics(actor, owner, run_id, platform_revision, works_revi
           sourceSequence=1, parent="work-001", parentBefore=4, parentAfter=5, admission="ChildAdmitted",
           admissions=1, otherParentHead=4, adapterStatuses={"0": 503, "2": 503}, unreadableStatus=503,
           child="child-001", authorizationSequence=3, created="WorkItemCreated", childHead=1, creations=1,
-          attached="EdgeAttached", replayHead=1, replayed=True, **bindings)
+          attached="EdgeAttached", registryHead=4, parentHead=5, replayHead=1, replayed=True, **bindings)
     require(effect(owner.get("effectId")) and digest(owner.get("receiptSha256"))
             and owner["receiptSha256"] == owner.get("replayedReceiptSha256"), "owner receipt")
+    require(digest(owner.get("childSha256")) and owner["childSha256"] == owner.get("replayedChildSha256"),
+            "owner child")
+    exact(owner.get("conflictProof"), source=5, parentHead=6, conflicts=1, replayed=True)
+    stale = owner.get("stale")
+    exact(stale, effectId=owner["effectId"], authorizationSequence=3, registryHead=4,
+          disposition="Denied", replayed=False, childHead=0, creations=0)
+    require(digest(stale.get("receiptSha256")) and stale["receiptSha256"] != owner["receiptSha256"],
+            "stale first delivery")
     refused = owner.get("refusals")
     require(type(refused) is dict and set(refused) == {
-        "otherParent", "command", "domain", "tenant", "occurrence", "workload", "purpose"
+        "otherParent", "command", "domain", "tenant", "occurrence", "workload", "purpose", "source", "ordinal", "bytes", "token"
     } and all(type(value) is int and value in (401, 403) for value in refused.values()), "admission refusals")
 
 

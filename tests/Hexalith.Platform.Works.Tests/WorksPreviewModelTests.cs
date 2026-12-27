@@ -454,6 +454,11 @@ public sealed class WorksPreviewModelTests : IDisposable
         gatewayEnvironment[admission + "Purpose"].ShouldBe("works.registry-admit");
         gatewayEnvironment[admission + "TargetDomain"].ShouldBe("work");
         gatewayEnvironment[admission + "CommandType"].ShouldBe("AdmitChild");
+        const string conflict = "EventStore__TrustedEffects__Authority__Rules__11__";
+        gatewayEnvironment[conflict + "Workload"].ShouldBe("works");
+        gatewayEnvironment[conflict + "Purpose"].ShouldBe("works.registry-conflict");
+        gatewayEnvironment[conflict + "TargetDomain"].ShouldBe("work");
+        gatewayEnvironment[conflict + "CommandType"].ShouldBe("RecordChildConflict");
         gatewayEnvironment.Keys.Where(key => key.StartsWith(WorksTrustedEffectPolicy.EventStoreRulesEnvironmentPrefix, StringComparison.Ordinal))
             .Count().ShouldBe(WorksTrustedEffectPolicy.Rules.Count * 4);
 

@@ -31,7 +31,7 @@ Only after the reviewed and jointly accepted 4.42 amendment and separate offline
 
 **Draft for review · HOLD.** The Administrator and Identity owner accepted the policy proposal in both capacities. Final scope still awaits the remaining 4.42 evidence and specialist review. No implementation, run or receipt is authorized. An unresolved [4.42 prerequisite](story-prepare-the-administrator-key-and-witness-decisions-offline.md) stops this path. Preserve the original failure, accepted P2, Record D and 4.41 supplement without rerun or extension.
 
-**Before any commission.** The [4.42 review](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal) found no complete evidence of withdrawal on both nodes. Specify a permitted synthetic application sign-in and how V6 will prove completion. Only a separately commissioned exercise may supply that proof. A ping or a password grant cannot fill that case. Identity and audit must agree how to prove actual TOTP validation in the transaction and distinguish human reads by method from recovery-service reads. Return unsupported cases to architecture.
+**Before any commission.** Require substantiated controls for the [4.42 cutoff](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal). A synthetic indication can exercise refusal only. It cannot establish real detection or a trusted declaration path. Specify a permitted synthetic application sign-in and how V6 will prove completion. Only a separately commissioned exercise may supply that proof. A ping or a password grant cannot fill that case. Identity and audit must agree how to prove actual TOTP validation in the transaction and distinguish human reads by method from recovery-service reads. Return unsupported cases to architecture.
 
 ## Requirements
 
@@ -39,7 +39,8 @@ Only after the reviewed and jointly accepted 4.42 amendment and separate offline
 - **R34 · Evidence rule.** Identity and audit shall define how to prove actual TOTP validation under a new approved fixture-only rule separating human reads by method from recovery service reads.
 - **R15 · Choice.** The maintainer shall demonstrate password first and exactly one user-selected second factor for the eligible subject alone.
 - **R15 · Attribution.** The reviewer shall verify a complete A–E chain for every fresh session on the effective binding.
-- **R15 · Cleanup.** IF either method, any denial or any required evidence chain is incomplete, THEN the fixture shall withhold session cleanup.
+- **R15 · Withdrawal.** WHEN the first applicable stop occurs, the fixture shall demonstrate zero further exceptional effects on both replicas, including through profile A.
+- **R15 · Cleanup.** IF either method, any denial or any required evidence chain is incomplete, THEN the fixture shall withhold routine session cleanup.
 - **R3 · Recovery.** The reviewer shall evaluate each repair against the last proven safe state on both replicas.
 - **R34 · Return.** The maintainer shall supply one new immutable private receipt for independent technical review.
 - **R34 · Acceptance.** IF any required observation or either owner acceptance is missing, THEN the reviewer shall withhold both downstream handoffs.
@@ -64,7 +65,7 @@ Only after the reviewed and jointly accepted 4.42 amendment and separate offline
 | R15 · V3 | Neither validates, including cancellation, password alone, invalid or expired TOTP and failed WebAuthn | Require `LOGIN_ERROR`, no new authenticated cookie, session or token and no console or API privilege. Valid chosen TOTP belongs to V2. |
 | R15 · V4 | Password grant even with valid TOTP, then anonymous Admin REST | Require 400 without token and 401 respectively. Keep realm and every human client including `admin-cli` closed from entry through all repairs. Never enable a grant for a test. |
 | R15 · V5 | Authenticated WebAuthn zero-role `master` subject outside exception and separate second-realm non-admin | Show no effective administrative rights, console denial and zero operations. Require API 403 and cross-realm 401/403 respectively. If temporary, cover both rounds explicitly and prove deletion by 404 on both nodes immediately after last use. |
-| R15 · Cleanup and repeat | Withhold a link, denial or factor separately, then compare with a complete V1–V5 run | Missing proof keeps profile A and blocks cleanup. Never count A as fresh evidence. On complete proof only, close A and revoke old and test sessions. Reject stale cookies, refresh, old bearer and offline access. Retain the same TOTP and passkey. Repeat V1–V5 with new chains. Freeze the verified two-choice state before V6–V7. |
+| R15 · Cleanup and repeat | Withhold a link, denial or factor separately, then compare with a complete V1–V5 run | Missing proof blocks routine cleanup. Retaining profile A never preserves authority after withdrawal. Never count A as fresh evidence. On complete proof only, close A and revoke old and test sessions. Reject stale cookies, refresh, old bearer and offline access. Retain the same TOTP and passkey. Repeat V1–V5 with new chains. Freeze the verified two-choice state before V6–V7. |
 | R34 · V6 | Completed synthetic journeys before and after change and through recovery | Compare every issuer, realm set, unrelated and production-policy control digests, health and public admin and master closures. Reject discovery or ping alone. |
 | R3 · V7 | Both ordinary methods unavailable together to the isolated client | Prove the independent cycle before preparation, after enforcement and after recovery use. Preserve other clients. Apply the phase checks below. |
 
@@ -79,7 +80,7 @@ The [proposed positive matrix](../solution-design-s442-administrator-mfa-excepti
 | After | WebAuthn with UV | 1 and 2 | 1 and 2 | One per replica |
 | After | TOTP | 1 and 2 | 1 and 2 | One per replica |
 
-Count denials and recovery trials separately. Missing coverage means HOLD. These counts grant no extra requests and set no live sign-in budget. The later private evidence decision must address both nodes separately.
+Count withdrawal, denials and recovery trials separately. Missing coverage means HOLD. These counts grant no extra requests and set no live sign-in budget. The later private evidence decision must address both nodes separately.
 
 | Record | Independent comparison for each method and phase |
 | --- | --- |
@@ -91,19 +92,27 @@ Count denials and recovery trials separately. Missing coverage means HOLD. These
 
 Define trusted sources, exact coverage, conflicts, review and any substitute for absent native READ separately for human and service reads **before** the exercise. Preserve native mutations. No inferred READ from a login, alert, nearby response, change or witness PUT. Vary method, account, session, code, token continuity, node, binding, time, event coverage and manifest integrity independently. Each mismatch must fail.
 
+### Withdrawal on both replicas
+
+Apply the [4.42 cutoff](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal) in separate synthetic cases. Include each earlier stop and equality at exclusive expiry. For both login methods cover loss of the selected and unused method, detection first, declaration first by each role and simultaneous signals. Distinguish exposure before an indication from prohibited use afterward. Never count silent compromise or loss of separation as accepted exposure.
+
+1. Establish prior success on each distinct backend with original, still-valid authority. Keep one-use codes unused for the denial and provide matched positive controls. Cover same-node and cross-node use in both directions.
+2. Require automatic refusal at and after the cutoff across all listed surfaces, including in-flight releases and commits. Establish ordering independently through the last effect, including same-second events. An outage, timeout, later logout or samples bracketing the instant cannot establish timely refusal.
+3. Require refusal on stale or disputed state, uncertain clocks and isolation of a replica still serving requests. Verify no revival after rejoin, restart or restoration of stale state. Preserve unrelated controls. Neither the repair timer nor pending cleanup grants time to continue.
+
 ### Independent recovery and return
 
 | Case | Expected outcome |
 | --- | --- |
 | Service cycle | Under simulated custody, verify independent TLS, bounded service rights, read evidence and distinct timestamped local acknowledgments for unseal, successful and refused use and administrative action. Require issued tokens working before cutoff and rejected with 401 afterward on both nodes. Separately rotate, verify retired secret 401 and replacement 200 with a permitted read per node, withdraw rotation and probe tokens, verify rejection, reseal and clean up. |
 | Tier 0 and partial preparation | Missing gate before effect produces equal digests and zero mutations. A possible write counts as a change. Only a known, qualified delta permits forward repair. Reconcile custody effects. |
-| Tier 1 before and after cleanup | Use separate fault trials. After switch and before cleanup require a proven prepared two-choice target. After verified cleanup require the frozen working policy. Only independent service repair within authority and both fences qualifies. Preserve factors, closed grants and revocations. Prove both methods with fresh A–E, denials, policy and continuity on both nodes **strictly under 300 seconds** from detection through last confirmation including clock uncertainty. Track withdrawal through cleanup separately. Repaired attempts stay on HOLD. |
-| Withdrawal and Tier 2 | Cover [all loss-of-eligibility triggers](story-prepare-the-administrator-key-and-witness-decisions-offline.md#first-decision-on-withdrawal), including expiry, withdrawal by either role and loss of the unused method after each kind of login. Establish working privilege on both replicas before each cutoff and refusal on both at and after it. Include stale state, rejoin and in-flight effects. Prove denial of new exceptional sessions and invalidation of existing privilege and refresh on both replicas without relying on discretionary writes after expiry. Separately simulate lost authority or either fence, missing alert, uncertain dispatch, partial cleanup, drift, timeout and failed restoration. Freeze writes including rollback, preserve evidence and closures, escalate. Containment cannot pass as restoration. |
+| Tier 1 before and after cleanup | Use separate fault trials with continuing eligibility. Repair cannot reinstate withdrawn authority. After switch and before cleanup require a proven prepared two-choice target. After verified cleanup require the frozen working policy. Only independent service repair within authority and both fences qualifies. Preserve factors, closed grants and revocations. Prove both methods with fresh A–E, denials, policy and continuity on both nodes **strictly under 300 seconds** from detection through last confirmation including clock uncertainty. Track withdrawal through cleanup separately. Repaired attempts stay on HOLD. |
+| Tier 2 | Separately simulate lost authority or either fence, missing alert, uncertain dispatch, partial cleanup, drift, timeout and failed restoration. Freeze writes including rollback, preserve evidence and closures, escalate. Containment cannot pass as restoration. |
 | Return | Match pinned expected cases to actual outcomes, refusals, effects, timing, limitations and verified teardown in an ordered write-once SHA-256 manifest. Anchor its digest separately. Use opaque references and allowlisted projections outside Git. Exclude passwords, seeds, codes, tokens, cookies, assertion material and raw session evidence. Require independent recomputation and review, then explicit Administrator and Identity acceptance limited to this fixture. |
 
 **Handoff.** [4.43 recovery](story-qualify-independent-recovery-custody-and-alert-delivery.md) and [4.44 baseline and audit](story-verify-the-keycloak-baseline-and-live-audit-method.md) each need the accepted amendment and accepted receipt. Neither live READ decision follows. Partial or ambiguous evidence keeps both on HOLD.
 
-Verify: Check both methods on both replicas before and after cleanup, each audit chain, all denials, withdrawal and timed recovery. Reject missing cases, ambiguous evidence or reuse of the earlier rehearsal.
+Verify: Check both methods and audit chains on each replica before and after cleanup. Count zero-grace withdrawal, denials and timed repairs separately from the positive cases.
 
 ## References
 

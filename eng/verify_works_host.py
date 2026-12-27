@@ -678,10 +678,12 @@ def require_registry_start(record, platform, tenant, files, host_runtime):
 
 
 def registry_callbacks(directory, starts, tenant):
-    """Require both successful SDK callbacks in a single observed writer process."""
+    """Require both successful SDK callbacks in each distinct writer process."""
     expected = {}
     for start in starts:
         pid = start["hostingStartups"]["works"]["pid"]
+        if type(pid) is not int or pid <= 0 or str(pid) + ".json" in expected:
+            raise ValueError("Unbound Registry callback process")
         expected[str(pid) + ".json"] = {"pid": pid, "tenant": tenant,
             "topics": ["work.events", "work-tree.events"], "routes": ["/work/events", "/work-tree/events"]}
     records = []
@@ -692,8 +694,8 @@ def registry_callbacks(directory, starts, tenant):
                 or json.loads(path.read_bytes()) != expected[path.name]):
             raise ValueError("Unbound Registry callback evidence")
         records.append(expected[path.name])
-    if not records:
-        raise ValueError("No Works process completed both Registry subscriptions")
+    if len(expected) != 2 or len(records) != len(expected):
+        raise ValueError("Both Works starts must complete both Registry subscriptions")
     return records
 
 

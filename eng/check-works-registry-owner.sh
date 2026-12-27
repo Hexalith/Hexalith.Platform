@@ -32,6 +32,22 @@ python3 -B eng/run_tuple_ci.py --audit-only --suite current --evidence "$scratch
 cp "$scratch/audit/tuple-ci-result.json" "$output/"
 cp "$scratch/audit/builds/artifact-identity.json" "$output/"
 
+# Select the audited Platform SDK for the owner and its child builds. Works
+# independently compares this selection with its committed Builds catalog.
+HexalithEventStoreVersion="$(python3 -B - <<'PYTHON'
+import json
+from pathlib import Path
+from sys import path
+path.insert(0, "eng")
+from verify_works_registry import parse_stable_version
+packages = json.loads(Path("eng/owner-packages.lock.json").read_bytes())["packages"]
+version, = {item["version"] for item in packages if item["id"].startswith("Hexalith.EventStore.")}
+parse_stable_version(version)
+print(version)
+PYTHON
+)"
+export HexalithEventStoreVersion
+
 # Use only direct dependencies. Never initialize a nested submodule.
 # A normal Git object database lets Source Link stamp the loaded Works.Server
 # assembly with the actual revision. Alternates can leave the revision unset.
@@ -80,6 +96,8 @@ if [[ "${3:-}" == "--live-diagnostic" ]]; then
     dotnet build tests/Hexalith.Platform.Works.Tests/Hexalith.Platform.Works.Tests.csproj \
         -c Release --artifacts-path "$scratch/diagnostics" -p:HexalithWorksRegistryQualification=true
     dotnet "$scratch/diagnostics/bin/Hexalith.Platform.Works.Tests/release/Hexalith.Platform.Works.Tests.dll" \
+        -class Hexalith.Platform.Works.Tests.WorksDelegationTests \
+        -class Hexalith.Platform.Works.Tests.WorksDelegationRefusalTests \
         -class Hexalith.Platform.Works.Tests.WorksRegistryOwnerTests \
         -class Hexalith.Platform.Works.Tests.WorksRegistryStartupTests \
         -class Hexalith.Platform.Works.Tests.WorksRegistryActorHostTests \
@@ -101,12 +119,15 @@ verify_owner_diagnostics(load_report(Path(os.environ["WORKS_REGISTRY_HOST_REPORT
                          os.environ["WorksRegistryOwnerRevision"])
 tests = ET.parse(sys.argv[1]).findall(".//test")
 required = Counter({
+    "IssuerFoldsTheOriginalRequestAndUnitBeforeSigningSelfConsistentBytes",
     "OnlyTheRequestedParentInTheOriginalTenantCanAdmit",
     "ActorRegistrationReadsOwnerBytesAndRequiresCurrentCreating",
     "ActorHostValidatesRunScopedOwnerIntentsBeforeServing",
     "OwnerAdmissionAndFencedCreationPersistAcrossActorRestart",
 })
 required["ActorStartupRequiresOneOwnerAdapterAndOneDelegationVerifier"] = 5
+required["DelegationBindsTheOriginalOccurrenceAndRequiresNewEvidenceOnRetry"] = 7
+required["DeniesIndependentlySignedInvalidDelegation"] = 3
 if Counter(t.get("method") for t in tests) != required or any(t.get("result") != "Pass" for t in tests):
     raise SystemExit("Incomplete Works Registry owner diagnostics.")
 PYTHON

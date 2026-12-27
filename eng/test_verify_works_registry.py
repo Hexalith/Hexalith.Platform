@@ -404,10 +404,15 @@ class VerifyWorksRegistryTests(unittest.TestCase):
                      registryIntents=["work/CreateWorkItem", "work-tree/ReserveWorkTreeEdge",
                                       "work-tree/AuthorizeChildCreation", "work-tree/AttachWorkTreeEdge",
                                       "work/SpawnChild", "work/AdmitChild", "work/RecordChildConflict", "work-tree/RequestChild"],
+                     registration=dict(pid=123, startup="", catalogSha256="d"*64, assemblies={
+                         "Hexalith.Works": "b"*64, "Hexalith.Works.Server": "c"*64,
+                         "Hexalith.Works.Contracts": "5"*64, "Hexalith.EventStore.Server": "6"*64}),
                      incompleteIntentCount=20, incompleteRoot="f"*64,
                      refusals={
                          "incompleteCatalog": "DependencyNotAvailable: Works Registry declared adapters differ from catalog.",
                          "changedGrant": "Works Registry actor host policy differs from the composed policy.",
+                         "missingConflict": "DependencyNotAvailable: Works Registry declared adapters differ from catalog.",
+                         "changedConflict": "Works Registry actor host policy differs from the composed policy.",
                          "corruptedRoot": "The catalog instance differs from this environment descriptor binding.",
                      })
         owner = dict(**common, kind="synthetic-owner-diagnostic", tenant="tenant-alpha", source="ChildRequested",
@@ -415,20 +420,32 @@ class VerifyWorksRegistryTests(unittest.TestCase):
                      admissions=1, otherParentHead=4, adapterStatuses={"0": 503, "2": 503}, unreadableStatus=503,
                      child="child-001", authorizationSequence=3, created="WorkItemCreated", childHead=1, creations=1,
                      attached="EdgeAttached", replayHead=1, replayed=True, effectId="A"*51+"0", receiptSha256="a"*64,
-                     replayedReceiptSha256="a"*64,
-                     refusals=dict.fromkeys(("otherParent", "command", "domain", "tenant", "occurrence", "workload", "purpose"), 403))
+                     replayedReceiptSha256="a"*64, registryHead=4, parentHead=5, childSha256="c"*64, replayedChildSha256="c"*64,
+                     conflictProof=dict(source=5, parentHead=6, conflicts=1, replayed=True),
+                     stale=dict(effectId="A"*51+"0", authorizationSequence=3, registryHead=4, disposition="Denied",
+                                replayed=False, childHead=0, creations=0, receiptSha256="b"*64),
+                     refusals=dict.fromkeys(("otherParent", "command", "domain", "tenant", "occurrence", "workload",
+                                             "purpose", "source", "ordinal", "bytes", "token"), 403))
         args = ("run-1", SAMPLE_COMMIT, revision)
         evidence.verify_owner_diagnostics(actor, owner, *args)
         for key, value in (("otherParentHead", 5), ("creations", 2), ("refusals", {}), ("registryDeploymentQualified", True),
                            ("replayHead", True), ("replayedReceiptSha256", "d"*64), ("runId", "old"), ("adapterStatuses", {})):
             with self.assertRaises(ValueError, msg=key):
                 evidence.verify_owner_diagnostics(actor, {**owner, key: value}, *args)
+        for change in (dict(authorizationSequence=4), dict(replayed=True), dict(childHead=1), dict(creations=1),
+                       dict(receiptSha256=owner["receiptSha256"]), dict(effectId="B"*51+"0"), dict(disposition="Success")):
+            with self.assertRaises(ValueError):
+                evidence.verify_owner_diagnostics(actor, owner | dict(stale=owner["stale"] | change), *args)
+        for key in ("stale", "conflictProof", "childSha256", "replayedChildSha256", "registryHead", "parentHead"):
+            with self.assertRaises(ValueError):
+                evidence.verify_owner_diagnostics(actor, {k: v for k, v in owner.items() if k != key}, *args)
         for key in actor:
             bad = actor.copy()
             del bad[key]
             with self.assertRaises(ValueError, msg=key):
                 evidence.verify_owner_diagnostics(bad, owner, *args)
-        for key, value in (("intentCount", 15), ("intentCount", 20), ("intentCount", 21.0),
+        for key, value in (("registration", {}), ("worksServerSha256", "9"*64),
+                           ("intentCount", 15), ("intentCount", 20), ("intentCount", 21.0),
                            ("incompleteIntentCount", 21), ("incompleteRoot", actor["catalogRoot"]),
                            ("incompleteRoot", "invalid"), ("instance", 10**31), ("missing", None),
                            ("candidateAcceptance", True), ("registryDeploymentQualified", True),
@@ -508,6 +525,7 @@ class VerifyWorksRegistryTests(unittest.TestCase):
             root = Path(tmp)
             self.assertIn("RegistryChildCreationEvidenceAdapter", evidence.owner_gaps(root))
             self.assertIn("works.registry-admit delegation", evidence.owner_gaps(root))
+            self.assertIn("works.registry-conflict delegation", evidence.owner_gaps(root))
             proof = root / "proof.json"
             proof.write_text('{"runId": "old", "runId": "new"}')
             with self.assertRaises(ValueError):

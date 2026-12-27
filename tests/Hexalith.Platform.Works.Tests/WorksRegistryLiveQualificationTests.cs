@@ -1080,6 +1080,7 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
     {
         EffectIdentity identity = submission.Identity;
         DateTime now = DateTime.UtcNow;
+        IIdempotencyIntentAdapter adapter = RegistryIntents().Single(a => a.CommandType == submission.CommandType);
         var claims = new List<Claim>
         {
             new("effect_id", EffectIdentityCodec.ComputeEffectId(identity)),
@@ -1092,7 +1093,7 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
             new("target_aggregate", identity.TargetAggregate),
             new("effect_ordinal", identity.Ordinal.ToString(CultureInfo.InvariantCulture)),
             new("command_type", submission.CommandType),
-            new("command_digest", LiveWorksRegistryIntentAdapter.ComputeDigest(submission)),
+            new("command_digest", LiveWorksRegistryIntentAdapter.ComputeDigest(submission, adapter)),
             new("command_payload_digest", EffectIdentityCodec.RenderDigest(SHA256.HashData(submission.CommandPayload))),
             new("workload", workload),
             new("purpose", purpose),
@@ -1100,13 +1101,15 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
             new("iat", new DateTimeOffset(now).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
         };
 
-        return new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+        var token = new JwtSecurityToken(
             issuer: Issuer,
             audience: JwtTrustedEffectDelegationVerifier.Audience,
             claims: claims,
             notBefore: now.AddSeconds(-5),
             expires: now.AddMinutes(5),
-            signingCredentials: new SigningCredentials(_signingKey, SecurityAlgorithms.RsaSha256)));
+            signingCredentials: new SigningCredentials(_signingKey, SecurityAlgorithms.RsaSha256));
+        token.Header["typ"] = "WorkloadDelegation";
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
     /// <summary>Reads a persisted actor state entry directly from Redis.</summary>
@@ -1414,12 +1417,23 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
         builder.Services.AddSingleton<ITrustedEffectSourceFloorProvider, ActorTrustedEffectSourceFloorProvider>();
         builder.Services.AddSingleton<ITrustedEffectJointRetentionPolicy, ActorTrustedEffectJointRetentionPolicy>();
         builder.Services.AddSingleton<ITrustedEffectAuditSink>(new RecordingTrustedEffectAuditSink(_auditRecords));
-        builder.Services.AddSingleton<ITrustedEffectDelegationVerifier, JwtTrustedEffectDelegationVerifier>();
+#if HEXALITH_WORKS_REGISTRY
+        if (OwnerDispatch is not null)
+        {
+            // Use the Platform byte-binding verifier for every owner request. Only the
+            // diagnostic issuer can sign intentionally misaddressed actor controls.
+            builder.Services.AddSingleton<ITrustedEffectDelegationVerifier>(sp =>
+                new WorksDelegationVerifier(sp.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>(), "tenant-alpha"));
+        }
+        else
+#endif
+        {
+            builder.Services.AddSingleton<ITrustedEffectDelegationVerifier, JwtTrustedEffectDelegationVerifier>();
+        }
         builder.Services.AddSingleton<ICommandStatusStore, InMemoryLiveCommandStatusStore>();
         builder.Services.RemoveAll<IIdempotencyIntentAdapterRegistry>();
         builder.Services.AddSingleton<IIdempotencyIntentAdapterRegistry>(sp => CreateProtocolIntentAdapterRegistry(
-            OwnerDispatch is null ? [new LiveWorksRegistryIntentAdapter()]
-                : [new LiveWorksRegistryIntentAdapter(), new LiveWorksRegistryIntentAdapter("AdmitChild")],
+            RegistryIntents(),
             sp.GetRequiredService<CanonicalIdempotencyIntentEncoder>()));
         builder.Services.RemoveAll<IDomainServiceResolver>();
         builder.Services.AddSingleton<IDomainServiceResolver>(sp => CreateProtocolDomainServiceResolver(
@@ -1452,15 +1466,11 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
             .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
             {
                 options.ConfigurationManager = staticConfigManager;
-                options.TokenValidationParameters = new TokenValidationParameters
+                JwtBearerAuthenticationContract.Configure(options, new JwtBearerAuthenticationOptions
                 {
-                    ValidIssuer = Issuer,
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidAudience = JwtTrustedEffectDelegationVerifier.Audience,
-                    ValidateLifetime = true,
-                    IssuerSigningKey = publicKey,
-                };
+                    Authority = Issuer, Issuer = Issuer, Audience = JwtTrustedEffectDelegationVerifier.Audience,
+                    AllowedAlgorithms = [SecurityAlgorithms.RsaSha256],
+                });
             })
             .AddEventStoreWorkloadScheme(
                 DaprInternalAuthenticationOptions.SchemeName,
@@ -1850,6 +1860,14 @@ public sealed class WorksRegistryLiveFixture : IAsyncLifetime
         return (IDomainServiceResolver)ctor.Invoke([daprClient, options, logger, null]);
     }
 
+    private IEnumerable<IIdempotencyIntentAdapter> RegistryIntents()
+    {
+#if HEXALITH_WORKS_REGISTRY
+        if (OwnerDispatch is not null) return Hexalith.Works.Routing.WorksCatalogAdapters.Create();
+#endif
+        return [new LiveWorksRegistryIntentAdapter()];
+    }
+
     private static IIdempotencyIntentAdapterRegistry CreateProtocolIntentAdapterRegistry(
         IEnumerable<IIdempotencyIntentAdapter> adapters,
         CanonicalIdempotencyIntentEncoder encoder)
@@ -2109,9 +2127,9 @@ internal sealed class LiveWorksRegistryIntentAdapter(string commandType = "Creat
             DelegatedTaskScope: null,
             CredentialScope: null);
 
-    internal static string ComputeDigest(TrustedEffectSubmission submission)
+    internal static string ComputeDigest(TrustedEffectSubmission submission, IIdempotencyIntentAdapter? adapter = null)
     {
-        var adapter = new LiveWorksRegistryIntentAdapter();
+        adapter ??= new LiveWorksRegistryIntentAdapter();
         EffectIdentity identity = submission.Identity;
         IdempotencyCanonicalIntent intent = adapter.CreateIntent(new IdempotencyIntentCommand(
             submission.CommandType,
