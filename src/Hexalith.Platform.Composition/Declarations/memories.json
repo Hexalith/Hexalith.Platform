@@ -387,6 +387,71 @@
                 "reference": "oidcscope"
               }
             ]
+          },
+          {
+            "packageId": "Hexalith.Memories.Server",
+            "configurationInputs": [
+              {
+                "key": "Authentication:BoundStreamRead:PrivateKey",
+                "source": "secret",
+                "reference": "memories-bound-stream-read-private-key"
+              },
+              {
+                "key": "EventStore:CommandGateway:BoundCommand:PrivateKeyPkcs8Base64",
+                "source": "secret",
+                "reference": "memories-bound-command-private-key"
+              },
+              {
+                "key": "Authentication:WorkloadIssuer:Workload",
+                "source": "configuration",
+                "reference": "workloadissuerworkload"
+              },
+              {
+                "key": "Authentication:WorkloadIssuer:LifetimeSeconds",
+                "source": "configuration",
+                "reference": "workloadissuerlifetimeseconds"
+              },
+              {
+                "key": "Authentication:WorkloadIssuer:AudienceScopePrefix",
+                "source": "configuration",
+                "reference": "workloadissueraudiencescopeprefix"
+              },
+              {
+                "key": "Authentication:WorkloadIssuer:OperationScopePrefix",
+                "source": "configuration",
+                "reference": "workloadissueroperationscopeprefix"
+              },
+              {
+                "key": "Authentication:WorkloadIssuer:ClientId",
+                "source": "configuration",
+                "reference": "workloadissuerclientid"
+              },
+              {
+                "key": "Authentication:WorkloadIssuer:ClientSecret",
+                "source": "secret",
+                "reference": "workload-issuer-client-secret"
+              },
+              {
+                "key": "Authentication:WorkloadIssuer:TokenEndpoint",
+                "source": "configuration",
+                "reference": "workloadissuertokenendpoint"
+              },
+              {
+                "key": "EventStore:Gateway:AppId",
+                "source": "configuration",
+                "reference": "eventstore-gateway-appid"
+              },
+              {
+                "key": "EventStore:CommandGateway:AppId",
+                "source": "configuration",
+                "reference": "eventstore-commandgateway-appid"
+              },
+              {
+                "key": "EventStore:CommandGateway:Audience",
+                "source": "configuration",
+                "reference": "eventstore-commandgateway-audience"
+              }
+            ]
           }
         ],
         "resources": [
@@ -722,6 +787,18 @@
           {
             "name": "dapr-api-token",
             "configurationKey": "Memories:DaprApiToken"
+          },
+          {
+            "name": "memories-bound-stream-read-private-key",
+            "configurationKey": "Authentication:BoundStreamRead:PrivateKey"
+          },
+          {
+            "name": "memories-bound-command-private-key",
+            "configurationKey": "EventStore:CommandGateway:BoundCommand:PrivateKeyPkcs8Base64"
+          },
+          {
+            "name": "workload-issuer-client-secret",
+            "configurationKey": "Authentication:WorkloadIssuer:ClientSecret"
           }
         ],
         "dynamicSecretNamespaces": [
@@ -772,6 +849,16 @@
             "name": "embedding-ollama-oidc-token",
             "protocol": "https",
             "destination": "EmbeddingProviders:Ollama:OidcTokenEndpoint (OIDC client-credential mode only)"
+          },
+          {
+            "name": "workload-issuer-explicit-token",
+            "protocol": "https",
+            "destination": "Authentication:WorkloadIssuer:TokenEndpoint (when configured)"
+          },
+          {
+            "name": "workload-issuer-discovered-token",
+            "protocol": "https",
+            "destination": "Authentication:JwtBearer:Authority -> metadata.token_endpoint (when TokenEndpoint omitted)"
           }
         ],
         "providers": [

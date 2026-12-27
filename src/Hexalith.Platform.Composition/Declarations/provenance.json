@@ -15,22 +15,22 @@
   },
   "memories": {
     "repository": "Hexalith.Memories",
-    "version": "4.3.0",
-    "commit": "9a7ce6e7331649b7e482a2bdb2138e147e344936",
+    "version": "4.4.0",
+    "commit": "81860016d75228720fe197b6ba430e92a98f2a6c",
     "source": "module/hexalith.module-manifest.v2.json",
-    "sha256": "56f6dc8134d3f7cea06910e923a4736a450e00241e8e4a565ac9226897881840"
+    "sha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65"
   },
   "parties": {
     "repository": "Hexalith.Parties",
-    "version": "4.1.0",
-    "commit": "205316559c1527b1e679c745b4379cdee0a0856a",
+    "version": "4.2.0",
+    "commit": "b4aa462828315a977c35206c11f5bfb3082d79bd",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625"
   },
   "folders": {
     "repository": "Hexalith.Folders",
-    "version": "2.7.4",
-    "commit": "4d26098b1ecfef3debfc5fdcb54ce3c2f04abed8",
+    "version": "2.7.5",
+    "commit": "cda8b6ce1286ab134f50ded9f770979f3e781dd3",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe"
   },
@@ -43,8 +43,8 @@
   },
   "mcpcli": {
     "repository": "Hexalith.McpCli",
-    "version": "6.0.4",
-    "commit": "6efa326f4fffae1b0cb3cf4012634df56f4820ed",
+    "version": "6.0.5",
+    "commit": "417a214c77e9cdee44260d1cbd2ca2bca0c61123",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "79556a3d886e450cf8e7c8fedbf09e51300e8f9aa56e1cb7baedbd82a0037219"
   },
