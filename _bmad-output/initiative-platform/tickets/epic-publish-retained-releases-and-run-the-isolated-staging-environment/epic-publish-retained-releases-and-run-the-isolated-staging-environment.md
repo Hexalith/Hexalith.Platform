@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-27. Adopt the [verified Administrator response](staging-sequence.md#signed-administrator-reply) in Story 4.34 and Backlog 2. Retain the dated passes for checks 1, 2 and 4. Check 3 failed. Withdraw the browser review. MFA remediation is a separate shared change with no execution authority.
+
 - Decision: 2026-12-27. The Administrator authorized preparation of the [check 3 audit scope](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#proposed-audit-review-for-check-3) for Story 4.34 and Backlog 2. Keep both tickets on HOLD. No inspection, sign-in or realm lookup is authorized.
 
 - Decision: 2026-12-27. Retain the [completed intervention](../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#change-closeout-and-acceptance) and keep acceptance on HOLD. The [prefilled reply](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) records the remaining gaps for the Administrator without repeating completed checks.

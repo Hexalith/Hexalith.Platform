@@ -25,9 +25,9 @@ The Administrator supplies a current read-only assessment of the shared Keycloak
 
 ### Records review
 
-**27 December 2026 · HOLD at checks 3 and 4.** The Administrator accepted the private route finding. Codex verified the certificate against the approved root for the [saved observations](../staging-sequence.md#access-checks-after-closeout). Reuse both results. Only existing records are requested for [Administrator MFA and the exact realm lookup](#request-for-the-administrator). No redeployment is needed.
+**27 December 2026 · HOLD at check 3.** The [verified Administrator response](../staging-sequence.md#signed-administrator-reply) confirms the dated route, TLS and exact-name results. Administrator MFA failed the required policy. No further browser inspection or lookup is requested. No route redeployment is needed.
 
-The Administrator attested on 25 December that `hexalith-staging` was absent with disabled realms visible. Retain the 24 December console observation. Authenticated verification remains pending. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. No shared creation is authorized.
+Retain the 25 December absence attestation for `hexalith-staging`, including disabled realms, and the 24 December console observation. The signed result applies to its observation period only. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. No shared creation is authorized.
 
 For [Tenants Backlog 8](../staging-sequence.md#tenants-backlog-8-zot-identity), seek separate attestations of exact publisher-name exclusion, isolated Zot, clients and provider applications. Keep the publisher disabled. Return the Keycloak findings even if Zot stays on hold.
 
@@ -78,37 +78,27 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 - High risk because a stale origin could direct staging management to the wrong realm.
 - Decision: 2026-12-27. Apply the [sole-contributor review procedure](../staging-sequence.md#sole-contributor-review) to saved evidence. The Administrator retains final acceptance.
 - Decision: 2026-12-27. The Administrator accepted the [check 1 finding and residual risk](../staging-sequence.md#sole-contributor-review) for the private route only. Keep the 25 December absence attestation. No live authorization follows.
-- 2026-12-27. The [offline comparison](../staging-sequence.md#comparison-of-the-saved-records) identifies the configured image before activation. Running images remain unverified. Codex still needs owner records to determine whether the private TLS origin and the proposed staging issuer reach the same installation. Keep this comparison separate from the accepted private route.
-- 2026-12-27. The [release audit and provider comparison](../staging-sequence.md#recovery-and-provider-evidence) leaves the human sign-in audit, effective exchange policies and loaded extensions open. Use the existing owner request for these gaps.
+- 2026-12-27. The [offline comparison](../staging-sequence.md#comparison-of-the-saved-records) identifies the configured image before activation. The later signed reply confirms the reported image for both replicas. Codex still needs owner records to determine whether the private TLS origin and the proposed staging issuer reach the same installation. Keep this comparison separate from the accepted private route.
+- Decision: 2026-12-27. The signed reply supersedes the earlier missing-evidence assessment for checks 3 and 4. Keep [effective policies and loaded extensions](../staging-sequence.md#recovery-and-provider-evidence) open.
 
 ## Request for the Administrator
 
-> **Administrator** — Please cite only the existing records for checks 3 and 4 in [one authenticated, redacted reply](#private-reply). Match the installation and observation period. Where evidence is missing or inconsistent, name the gap and owner. No new sign-in, request, lookup or change is authorized.
-
-The private draft `Story-4.34-retour-prerempli-2026-12-27.pdf` (SHA-256 prefix `220e4fc10f7b5900`) carries forward checks 1 and 2, records missing evidence for checks 3 and 4 and separates the [completed change](../../../../backlog/story-restrict-keycloak-https-administration-to-the-main-lan.md#change-closeout-and-acceptance) from acceptance. It proposes HOLD for Administrator review. Correct only discrepancies or cite additional existing evidence. The Administrator’s authenticated decision remains outstanding.
-
-The blank worksheet `Story-4.34-fiche-administrateur-2026-12-27.pdf` (SHA-256 prefix `c8af26723c2831eb`) remains optional. Keep both versions outside Git. Neither grants authority.
+> **Administrator and Identity owner** — Keep execution on HOLD. The signed reply replaces the draft and blank worksheet. No new browser action is required. Review the recovery and verification evidence before considering any separate, time-bound shared change.
 
 ### After a route match
 
 - [x] **Check 1 · Private HTTPS.** The Administrator accepted the [26 December closeout at 20:33:32 UTC](../staging-sequence.md#sole-contributor-review) and route continuity attestation despite the unknown timing and cause of the earlier master issuer change.
 - [x] **Check 2 · TLS trust.** [Offline verification passed](../staging-sequence.md#access-checks-after-closeout) for the observed leaf, exact hostname, validity and chain to the approved root. This finding is limited to the recorded observations. Reject warnings or bypasses.
-- [ ] **Check 3 · Phishing-resistant MFA.** The Administrator uses [one of two methods per sign-in](../staging-sequence.md#access-checks-after-closeout). Identify which method succeeded for the session under review. Cite one redacted audit reference linking the named human’s Keycloak admin sign-in to the same installation, observation time in UTC and the method’s classification under the approved policy. Enrollment, OTP alone or a Rancher login is insufficient. Never include a verification code.
-- [ ] **Check 4 · Exact name.** Find the authorized, authenticated Admin REST receipt for `GET /admin/realms/hexalith-staging` on that origin. Compare the reader, effective visibility, UTC time, target and [outcome](../staging-sequence.md#how-to-classify-the-private-reply) with the attestation. A console search, public 404 or discovery result cannot substitute.
-
-If all four checks pass, [return the existing evidence](#private-reply) without a new request. If any access proof is missing or invalid, return **HOLD** even when the lookup exists.
+- [ ] **Check 3 · Phishing-resistant MFA.** Failed for the signed observation. The general report of two alternative methods cannot establish the method accepted for this account. Require tested independent recovery before enforcement and subsequent evidence of a successful policy-qualified sign-in. Enrollment alone cannot pass.
+- [x] **Check 4 · Exact name.** The [signed response](../staging-sequence.md#signed-administrator-reply) records an authenticated absence finding for `hexalith-staging`. Retain the same-session control and the prior disabled-realm attestation. This dated pass grants no authority to create or reserve the realm.
 
 ### Proposed audit review for check 3
 
-**Decision: 2026-12-27.** The Administrator agreed to prepare a read-only scope for review. The private brief `perimetre-434.pdf` (SHA-256 prefix `74a3b0ba6965c52d`) proposes one consultation of one successful sign-in event for the human Administrator’s own Keycloak admin session. Reuse an existing qualifying receipt first. No live access was granted or scheduled.
-
-- **Before any consultation**, the Administrator must bind the named reader, existing authorized audit view, installation, private origin, decision UTC, exact UTC start and exclusive end, and owner-only evidence destination outside Git in a separate authenticated decision. The proposed 15 minutes are subject to that decision. Keep HOLD if any binding is missing.
-- **Reader and output.** Only the human Administrator may use the already open, scoped view. Retain the redacted reference, event UTC, successful method, policy classification and confirmation of the session match. Record the count and disposition or stop reason. Codex reviews the redacted result offline for check 3 and Backlog 2 REQ-10.
-- **Stop** on expiry, ambiguity, mismatch, missing permission or any need to sign in again. No retry, wider search, session data, raw logs, new grant, change or realm lookup. Check 4 retains its own prerequisites and decision below.
+**Withdrawn before execution on 27 December.** The signed finding supersedes the proposed 15-minute consultation. No window opened. The prior worksheet, prefilled reply and inspection brief are historical. The scope decision reported by Tenants covers preparation of an MFA change only. It grants no enrollment, configuration change or sign-in. Keep the [private reply](#private-reply) and other owner evidence separate.
 
 ### Only if the lookup record is missing
 
-The 24 December window expired. **No live read is approved.** Require the first three proofs and an existing authorized session. If the records cannot tie full visibility and the unchanged inventory to this target and window, return **HOLD**. Any new access check, sign-in or inventory refresh needs its own decision.
+**Dormant.** The signed lookup is on file. The 24 December window expired. **No live read is approved.** Require the first three proofs and an existing authorized session. If the records cannot tie full visibility and the unchanged inventory to this target and window, return **HOLD**. Any new access check, sign-in or inventory refresh needs its own decision.
 
 If the lookup is the only gap in these four checks, record **HOLD** or an authenticated **APPROVE 4.34 READ ONLY** privately before any request. Bind the named human Administrator, exact target and private origin, access references, single GET above, permitted fields, decision time, UTC start and end, and owner-only evidence destination outside Git. No delegation or renewal.
 
