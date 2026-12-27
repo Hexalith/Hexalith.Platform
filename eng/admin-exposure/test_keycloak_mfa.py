@@ -113,39 +113,170 @@ class RehearsalTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             scenario.verify_flows(browser, [])
 
-    def test_correlation_requires_enrolled_key_exchange_and_actor(self):
+    def setUp(self):
         details = dict(auth_type='code', auth_method='openid-connect', credential_type='webauthn',
                        web_authn_authenticator_user_verification_checked='true', public_key_credential_id='key',
                        code_id='code', redirect_uri='https://admin.lan.test/admin/master/console/')
-        login = dict(type='LOGIN', userId='subject', sessionId='session', realmId='realm', time=101,
-                     ipAddress='fixture', clientId='security-admin-console', details=details)
-        exchange = dict(login, type='CODE_TO_TOKEN', time=102, details=dict(code_id='code'))
-        actor = dict(realmId='realm', userId='subject', clientId='internal')
-        update = dict(time=103, realmId='realm', authDetails=actor, operationType='UPDATE', resourceType='REALM',
-                      representation='{"browserFlow":"browser-admin-webauthn"}')
+        self.login = dict(type='LOGIN', userId='subject', sessionId='session', realmId='realm', time=101,
+                          ipAddress='fixture', clientId='security-admin-console', details=details)
+        self.exchange = dict(self.login, type='CODE_TO_TOKEN', time=102, details=dict(code_id='code', token_id='issued'))
+        self.actor = dict(realmId='realm', userId='subject', clientId='internal', sessionId='session')
+        self.read = dict(time=104, realmId='realm', authDetails=self.actor, operationType='READ',
+                         resourceType='REALM', resourcePath='master')
+        self.events = [self.login, self.exchange]
+        self.admin = []
+        self.result = dict(session='session', user='subject', uv=True, amr=['pwd', 'webauthn'],
+                           idAmr=['webauthn', 'pwd'], tokenId='issued', expiresMs=150, reads=[
+                               dict(node=i, served=i, startMs=103+i*3, endMs=105+i*3, status=200, tokenMatch=True,
+                                    method='GET', path='/admin/realms/master', realm='master', realmId='realm',
+                                    browserFlow=scenario.BROWSER, directGrantFlow=scenario.DENY)
+                               for i in range(2)])
+        self.binding = dict(realm='realm', client='internal', user='subject', readyMs=100,
+                            policySha256='a'*64, run='run', routes=['route0','route1'])
 
-        extra = []
+    def correlate(self):
+        return scenario.audit_login(self.events, self.admin, self.binding, self.result, 'key', 110)
 
-        def correlate():
-            return scenario.audit_login([login, exchange], [update, *extra], 'subject', 'session', 'realm',
-                                        'internal', 100, {'key'}, [102, 103])
+    def test_receipt_without_native_read_or_update(self):
+        result = self.correlate()
+        pair = result['recordD']
+        self.assertFalse(pair['nativeReadObserved'])
+        self.assertEqual(pair['method'], 'session-bound-get-v1')
+        self.assertEqual([r['replica'] for r in pair['reads']], [0, 1])
+        self.assertEqual(len(pair['readsSha256']), 64)
+        self.assertNotIn('"issued"', json.dumps(result))
+        self.assertNotIn('"session"', json.dumps(result))
+        self.exchange['details'].pop('token_id')
+        self.correlate()
 
-        self.assertFalse(correlate()['readEvent'])
-        read = dict(update, operationType='READ', resourcePath='master', authDetails=dict(actor, sessionId='session'))
-        for change in (dict(time=104), dict(authDetails=actor), dict(error='denied'),
-                       dict(resourcePath='other'), dict(authDetails=dict(actor, sessionId='other'))):
-            extra[:] = [{**read, **change}]
-            self.assertFalse(correlate()['readEvent'])
-        extra[:] = [read]
-        self.assertTrue(correlate()['readEvent'])
-        self.assertEqual(len(correlate()['readsSha256']), 64)
-        extra.clear()
-        for record, key, value in [(login, 'time', 100), (exchange, 'sessionId', 'other'),
-                                   (exchange['details'], 'code_id', 'other'), (details, 'public_key_credential_id', 'other'),
-                                   (details, 'web_authn_authenticator_user_verification_checked', True),
-                                   (actor, 'clientId', 'security-admin-console'), (update, 'time', 99)]:
-            before = record[key]
-            record[key] = value
+    def test_reject_ambiguous_or_incomplete_events(self):
+        for event in (self.login, self.exchange):
+            for change in ({}, dict(clientId='other'), dict(realmId='other'), dict(sessionId='other')):
+                self.events.append(dict(event, **change))
+                with self.assertRaises(ValueError):
+                    self.correlate()
+                self.events.pop()
+        self.events.pop()
+        with self.assertRaises(ValueError):
+            self.correlate()
+
+    def test_native_read_must_agree_and_update_cannot_replace_pair(self):
+        self.admin = [self.read]
+        self.assertTrue(self.correlate()['recordD']['nativeReadObserved'])
+        for change in (dict(time=109), dict(authDetails={}), dict(error='denied'), dict(resourcePath='other'),
+                       *(dict(authDetails=dict(self.actor, **{key: 'wrong'})) for key in self.actor)):
+            self.admin = [dict(self.read, **change)]
             with self.assertRaises(ValueError):
-                correlate()
-            record[key] = before
+                self.correlate()
+        self.admin = [dict(self.read, operationType='UPDATE')]
+        self.result['reads'].clear()
+        with self.assertRaises(ValueError):
+            self.correlate()
+
+    def test_invalid_event_claim_and_read_fields(self):
+        for obj, changes in [
+                (self.login, dict(time=100, clientId='internal', realmId='other', error='denied', userId='other')),
+                (self.exchange, dict(sessionId='other', time=104, userId='other', clientId='other', realmId='other')),
+                (self.exchange['details'], dict(code_id='wrong', token_id='different')),
+                (self.login['details'], dict(web_authn_authenticator_user_verification_checked=True,
+                                             credential_type='otp', public_key_credential_id='unknown', redirect_uri='wrong')),
+                (self.result, dict(amr=['pwd'], idAmr=['pwd'], expiresMs=108, uv=False, user='other')),
+                (self.result['reads'][1], dict(node=0, served=0, startMs=109, endMs=111, tokenMatch=1,
+                                              method='PUT', path='/other', status=302, realm='other', realmId='wrong',
+                                              browserFlow='browser', directGrantFlow='direct grant'))]:
+            for key, value in changes.items():
+                with self.subTest(key=key):
+                    original = obj.copy()
+                    obj[key] = value
+                    with self.assertRaises(ValueError):
+                        self.correlate()
+                    obj.clear()
+                    obj.update(original)
+
+    def test_limit_is_not_a_complete_export(self):
+        class Export:
+            def call(self, path):
+                return [{}] * 500 if path.startswith('/admin-events') else []
+
+        with self.assertRaises(ValueError):
+            scenario.events(Export())
+
+    def test_fresh_binding_excludes_earlier_switch(self):
+        binding = dict(browserFlow=scenario.BROWSER, directGrantFlow=scenario.DENY)
+        change = dict(time=101, realmId='realm', authDetails=self.actor, operationType='UPDATE',
+                      resourceType='REALM', representation=json.dumps(binding))
+        disabled = dict(change, resourceType='CLIENT', resourcePath='clients/cli',
+                        representation='{"directAccessGrantsEnabled":false}')
+        events = [change, disabled, dict(disabled, time=199), dict(change, time=200)]
+
+        def verify():
+            return scenario.binding_events(events, 'realm', 'internal', 'cli', binding, 198, 'run')
+
+        binding_proof = verify()
+        self.assertEqual(binding_proof['boundMs'], 200)
+        self.assertEqual(binding_proof['bindingDigest'], scenario.digest(scenario.canonical(binding_proof['changes'])))
+        self.assertEqual(binding_proof['changes'], scenario.native_evidence('run', [], events[2:][::-1])['admin'])
+        for replacement in [dict(change, time=201, error='failed'), dict(change, time=101),
+                            dict(change, time=201, authDetails=dict(self.actor, clientId='other'))]:
+            events[-1] = replacement
+            with self.assertRaises(ValueError):
+                verify()
+
+    def test_digests_and_distinct_sign_ins_gate_cleanup(self):
+        primary = self.correlate()
+        with self.assertRaises(ValueError):
+            scenario.verify_pair([primary, primary], self.binding)
+        self.login['sessionId'] = self.exchange['sessionId'] = self.result['session'] = 'new'
+        self.login['details']['public_key_credential_id'] = 'backup'
+        self.exchange['details']['code_id'] = self.login['details']['code_id'] = 'new-code'
+        backup = scenario.audit_login(self.events, self.admin, self.binding, self.result, 'backup', 110)
+        scenario.verify_pair([primary, backup], self.binding)
+        backup['recordD']['reads'][0]['status'] = 401
+        with self.assertRaises(ValueError):
+            scenario.verify_pair([primary, backup], self.binding)
+
+    def test_require_complete_post_removal_proof_and_fresh_session(self):
+        def proof(key, session, offset):
+            self.login['sessionId'] = self.exchange['sessionId'] = self.result['session'] = session
+            self.login['details']['public_key_credential_id'] = key
+            self.exchange['details']['code_id'] = self.login['details']['code_id'] = 'code-' + session
+            self.login['time'], self.exchange['time'] = 101 + offset, 102 + offset
+            for i, read in enumerate(self.result['reads']):
+                read.update(startMs=103 + offset + i*3, endMs=105 + offset + i*3)
+            return scenario.audit_login(self.events, self.admin, self.binding, self.result, key, 110 + offset)
+
+        primary, backup, repeat = proof('key', 'first', 0), proof('backup', 'second', 10), proof('key', 'third', 20)
+        report = dict(self.binding, signIns=[primary, backup], postRemoval=repeat,
+                      revocation=dict(completedMs=120, remainingSessions=0, remainingOtp=0))
+        scenario.verify_complete(report)
+        for replacement in [None, primary, proof('key', 'first', 20), proof('backup', 'third', 20)]:
+            with self.assertRaises(ValueError):
+                scenario.verify_complete(dict(report, postRemoval=replacement))
+        repeat['recordD']['reads'].pop()
+        with self.assertRaises(ValueError):
+            scenario.verify_complete(report)
+
+    def test_require_the_actual_baseline_session_before_cleanup(self):
+        scenario.confirm_profile('A', [{'id': 'A'}, {'id': 'B'}])
+        with self.assertRaises(ValueError):
+            scenario.confirm_profile('A', [{'id': 'B'}])
+
+    def test_retain_reviewable_native_projections_only(self):
+        self.read['representation'] = 'private-marker'
+        self.login['details']['secret'] = 'private-marker'
+        evidence = scenario.native_evidence('run', self.events, [self.read])
+        self.assertEqual(evidence['userCount'], 2)
+        self.assertEqual(evidence['adminCount'], 1)
+        self.assertEqual(evidence['users'][0]['codeRef'], evidence['users'][1]['codeRef'])
+        self.assertEqual(evidence['users'][0]['sessionRef'], evidence['admin'][0]['sessionRef'])
+        for marker in ('private-marker', '"session"', '"subject"', '"issued"'):
+            self.assertNotIn(marker, json.dumps(evidence))
+
+    def test_missing_read_never_closes_profile_or_mutates_credentials(self):
+        class NoAccess:
+            def __getattr__(self, _name):
+                raise AssertionError('unexpected cleanup request')
+
+        with self.assertRaises(ValueError):
+            scenario.cleanup_credentials(dict(signIns=[self.correlate()]), NoAccess(), '/fixture', [], 'A',
+                                         lambda: self.fail('unexpected profile close'))

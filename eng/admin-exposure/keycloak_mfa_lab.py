@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import select
 import signal
 import subprocess
 import sys
@@ -29,6 +30,41 @@ def invoke(container, command, payload):
                             env={'PATH': os.environ['PATH'], 'DOCKER_CONFIG': os.environ['TMPDIR']})
     require(result.returncode == 0, 'client failed')
     return json.loads(result.stdout)
+
+
+@contextmanager
+def profiles(pilot):
+    """Keep A open after recovery. All other browser profiles are single-use."""
+    command = ['node', '/mfa.cjs']
+    active = None
+
+    def browse(data):
+        nonlocal active
+        if data['mode'] != 'baseline':
+            return invoke(pilot, command, data)
+        require(active is None, 'duplicate baseline')
+        active = subprocess.Popen([*DOCKER, 'exec', '-i', pilot, *command], text=True,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  env={'PATH': os.environ['PATH'], 'DOCKER_CONFIG': os.environ['TMPDIR']})
+        active.stdin.write(json.dumps(data) + '\n')
+        active.stdin.flush()
+        require(select.select([active.stdout], [], [], 60)[0], 'baseline timeout')
+        return json.loads(active.stdout.readline())
+
+    def close():
+        nonlocal active
+        require(active is not None and active.poll() is None, 'missing profile A')
+        output, _ = active.communicate('finish\n', timeout=20)
+        require(active.returncode == 0 and json.loads(output) == {'closed': True}, 'profile A closed early')
+        active = None
+
+    try:
+        yield browse, close
+    finally:
+        if active is not None:
+            if active.poll() is None:
+                active.kill()
+            active.communicate()
 
 
 @contextmanager
@@ -122,7 +158,9 @@ def laboratory(root, core):
             ['openssl', 'x509', '-in', root / (leaf + '.pem'), '-outform', 'DER'], timeout=10)).hexdigest()
                   for leaf in ('public', 'admin')]
         docker('exec', pilot, 'python3', '-B', '/checks/shared.py', *hashes)
-        yield clients, pilot, bootstrap
+        routes = [digest(canonical([http['routers'][name], http['services'][name], http['middlewares'][name]]))
+                  for name in ('node0', 'node1')]
+        yield clients, pilot, bootstrap, routes
         docker('exec', pilot, 'python3', '-B', '/checks/shared.py', *hashes)
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
@@ -130,7 +168,13 @@ def laboratory(root, core):
         cleanup(label)
 
 
+def capture_hashes():
+    return {name: digest((HERE / name).read_bytes()) for name in
+            ('keycloak-lab/mfa.cjs', 'mfa_scenario.py', 'keycloak_mfa_lab.py')}
+
+
 def main():
+    capture = capture_hashes()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('playwright_core', type=Path)
     parser.add_argument('output', type=Path)
@@ -147,10 +191,12 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     with tempfile.TemporaryDirectory(dir=scratch) as directory:
         root = Path(directory)
-        with laboratory(root, core) as (clients, pilot, bootstrap):
+        with laboratory(root, core) as (clients, pilot, bootstrap, routes), profiles(pilot) as (browse, close):
             from mfa_scenario import rehearse
             report = rehearse(lambda i, data: invoke(clients[i], ['python3', '-IB', '/loopback.py'], data),
-                              lambda data: invoke(pilot, ['node', '/mfa.cjs'], data), bootstrap, root)
+                              browse, bootstrap, root, routes, close)
+            require(capture == capture_hashes(), 'capture changed')
+            report['captureSha256'] = capture
     report.update(images=IMAGES, disposition='HOLD', scope='disposable-only', cleanup=True)
     data = canonical(report)
     write_new(output, data)
