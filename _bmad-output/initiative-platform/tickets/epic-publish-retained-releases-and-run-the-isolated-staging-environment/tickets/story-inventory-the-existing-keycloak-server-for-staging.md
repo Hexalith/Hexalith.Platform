@@ -98,6 +98,14 @@ The blank worksheet `Story-4.34-fiche-administrateur-2026-12-27.pdf` (SHA-256 pr
 
 If all four checks pass, [return the existing evidence](#private-reply) without a new request. If any access proof is missing or invalid, return **HOLD** even when the lookup exists.
 
+### Proposed audit review for check 3
+
+**Decision: 2026-12-27.** The Administrator agreed to prepare a read-only scope for review. The private brief `perimetre-434.pdf` (SHA-256 prefix `74a3b0ba6965c52d`) proposes one consultation of one successful sign-in event for the human Administrator’s own Keycloak admin session. Reuse an existing qualifying receipt first. No live access was granted or scheduled.
+
+- **Before any consultation**, the Administrator must bind the named reader, existing authorized audit view, installation, private origin, decision UTC, exact UTC start and exclusive end, and owner-only evidence destination outside Git in a separate authenticated decision. The proposed 15 minutes are subject to that decision. Keep HOLD if any binding is missing.
+- **Reader and output.** Only the human Administrator may use the already open, scoped view. Retain the redacted reference, event UTC, successful method, policy classification and confirmation of the session match. Record the count and disposition or stop reason. Codex reviews the redacted result offline for check 3 and Backlog 2 REQ-10.
+- **Stop** on expiry, ambiguity, mismatch, missing permission or any need to sign in again. No retry, wider search, session data, raw logs, new grant, change or realm lookup. Check 4 retains its own prerequisites and decision below.
+
 ### Only if the lookup record is missing
 
 The 24 December window expired. **No live read is approved.** Require the first three proofs and an existing authorized session. If the records cannot tie full visibility and the unchanged inventory to this target and window, return **HOLD**. Any new access check, sign-in or inventory refresh needs its own decision.
