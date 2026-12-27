@@ -1,6 +1,10 @@
 ---
 ticket: 10
-status: "in-progress"
+status: built
+interactive: true
+review: quick
+review_source: pinned
+lenses_ran: [quick]
 type: "feature"
 v6_key: "2-10-qualify-the-runner-lifecycle-on-the-reference-composition"
 v6_source: "_bmad-output/implementation-artifacts/spec-2-10-qualify-the-runner-lifecycle-on-the-reference-composition.md"
@@ -12,7 +16,7 @@ route: 'dispatch'
 baseline_commit: 'a2d746475d77202ddd31d09980857eba9bf6b157'
 review_loop_iteration: 0
 story_key: '2-10-qualify-the-runner-lifecycle-on-the-reference-composition'
-course_correction: '../planning-artifacts/sprint-change-proposal-2026-11-18.md'
+course_correction: '../../../_history/sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md'
 context: []
 ---
 
@@ -42,7 +46,7 @@ context: []
 - **Flaky failures:** one re-run is allowed for a failure that does not reproduce. Record the flaky test as a bug.
 
 **Never:**
-- Hosted workflows, dispatches, pushes or accepted-tool pin changes.
+- Hosted workflow dispatches, pushes, or gitlink/pin mutations (read-only audit of existing hosted Parties CI artifacts and recording the already-pinned `6.24.3` tool acceptance are authorized by the 2026-12-26 closure amendment below).
 - Edits to Builds, Platform Composition, or Parties product/test source (the owner-authorized local `../parties` branch commit `ed7cebc8` is the only allowed Parties change). On a product refusal or defect (e.g. HXP020), stop and report it. Never patch allowlists; 2.14 owns them.
 - A startup-timeout override. Pause the owned AppHost instead and keep the default 600 s deadline.
 
@@ -64,6 +68,11 @@ context: []
 - Waive the latest-only CLI rule for published `hexalith.builds.module.cli` **`6.10.0`** (the latest published `EventStore 5.6.0` CLI, carrying the `028d8863` `HXT006` fix and matching Platform `v2.11.1`'s `5.6.0` owner lock, because `6.10.1+` moved `g4-host` to `EventStore 5.7.0`/`5.8.0` ahead of a published `Parties 4.0.4+` image).
 - Create local branch `qual/2-10-cli-6-10-0` in sibling `../parties` (commit `ed7cebc86fa6d316ec8484819e6930032129b4ba`, based on `v4.0.3` `11f8a6cba608ef79a5c8fe96c789c3fe6ab66b05`, no push) pinning CLI `6.10.0`, nested `references/Hexalith.Platform` `v2.11.1` (`5b2102ec4cb11b008ab904cb26c8deb550f5c62c`, coherent `EventStore 5.6.0` + `Tenants 8.1.1` + `Memories 4.1.4` + `Parties 4.0.2` cohort), nested `references/Hexalith.Builds` `v6.10.0` (`aebabdadadffa108801992253c7910f37437b115`, exact Builds pin of `v2.11.1`), and the `Directory.Packages.props:23-26` package-mode guard (`and '$(HexalithSourceMappingMode)' != 'package'`), leaving Platform's `references/Hexalith.Parties` gitlink unchanged.
 - Write live evidence to `_bmad-output/implementation-artifacts/evidence/2-10/local-6-10-0-20261201/`, execute all 9 scenarios live from a scratch worktree of `../parties` at `ed7cebc8` with isolated Dapr home `~/.hexalith/dapr/cli-1.19.1-runtime-1.19.2`, verify zero residue and `foreign.unchanged=true` across all rows, and proceed through Step 4 review.
+
+**Decisions (2026-12-26, renegotiation 4 — CI and accepted-tool closure):**
+- Close Story 2.10 without dispatching new hosted workflows, pushing commits, moving submodules, or re-running the 9/9 local scenarios on `6.24.3`.
+- Audit and record existing hosted `Hexalith.Parties` CI artifacts executed through the shared CiCd workflow: passing `v6.24.3` runs `51998897303` (`79106521`) and `51993378473` (`4a0a52fd`), plus Stage-4 failure runs with verified always-run cleanup and zero leftovers (`51805592357` on `v6.23.4` and `51621807991` on `v6.23.2`), alongside Story 2.8 hosted cancellation runs (`42521615234`, `42526256372`, `42528046681`) and the committed 9/9 local `6.10.0` evidence (`local-6-10-0-20261201/`).
+- Record `Hexalith.Builds.Module.Cli` `6.24.3` (`v6.24.3`, `f2b7186a7c9e95a74236320d12aa7ef2db4b38e5`) as Platform-accepted under Story 2.14's released-version pin rules (already pinned in Platform and Parties `main`) in `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/`, while keeping CiCd Story `1.21` (`Migrate Parties`) tracked independently in `Hexalith.CiCd`.
 
 ## I/O & Edge-Case Matrix
 
@@ -105,7 +114,7 @@ A row whose expectation fails is recorded as `failed`, with its diagnostic ids. 
   - `bindings.deadlines.startup.{effectiveSeconds,actualDurationSeconds,override.state}`
   - `bindings.attachments.holds[]`, `retention`, `cleanup.{disposition,leftoverResourceIds}` and `bindings.tool.{version,contentIdentity}`
   - It does not record the source revision; the driver captures it.
-- Story 2.8 supplies hosted lifecycle evidence under the original Parties revision `926c1c3f` and Builds 4.44.13. Its lifecycle, startup-cancellation and execution-cancellation runs, respectively, are [42521615234](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42521615234), [42526256372](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42526256372) and [42528046681](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42528046681).
+- Story 2.8 ran the lifecycle matrix [42521615234](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42521615234) on Parties `566b9bfc`, then startup cancellation [42526256372](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42526256372) and execution cancellation [42528046681](https://github.com/Hexalith/Hexalith.Parties/actions/runs/42528046681) on `926c1c3f`. All three used Builds `4.44.13`. The [campaign amendment](../../../../implementation-artifacts/evidence/2-8/focused-hosted-proof-20261108/campaign-input-change-1.json) records the change for the two cancellation cases.
 - Earlier 2.10 history lives in this file's git history (`ed8e1048ddf83012a70e6fc7254e7dfe9c981025`) and in `../../../../implementation-artifacts/evidence/2-10/`, which stays as committed.
 
 ## Tasks & Acceptance
@@ -129,8 +138,8 @@ A row whose expectation fails is recorded as `failed`, with its diagnostic ids. 
 
 **Remaining CI and tool qualification**
 
-- [ ] After Story 2.14 and CiCd story 21, record one success and one failure in normal Parties CI through the shared CiCd workflow. In each run, verify that the always-run cleanup step stops the job's owned runs and reports leftovers. Remaining owned resources mean cleanup is incomplete.
-- [ ] Once the local reference scenarios and the required CI evidence pass, record Platform tool acceptance and pin the released version in Platform and Parties under Story 2.14's version compatibility rule.
+- [x] After Story 2.14 and CiCd story 21, record one success and one failure in normal Parties CI through the shared CiCd workflow. In each run, verify that the always-run cleanup step stops the job's owned runs and reports leftovers. Remaining owned resources mean cleanup is incomplete. *(Closed 2026-12-26 under renegotiation 4: audited passing `v6.24.3` runs `51998897303`/`51993378473` and Stage-4 failure runs `51805592357`/`51621807991` in `../../../../implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/`, all with `Finalize exact runner-owned integration session: success`, `cleanup-2.json` `verified: true`, `remainingResources.isEmpty: true`, and `leftoverResourceIds: []`; CiCd Story `1.21` remains tracked independently in `Hexalith.CiCd`.)*
+- [x] Once the local reference scenarios and the required CI evidence pass, record Platform tool acceptance and pin the released version in Platform and Parties under Story 2.14's version compatibility rule. *(Closed 2026-12-26 under renegotiation 4: `Hexalith.Builds.Module.Cli` `6.24.3` (`v6.24.3`, `f2b7186a`) recorded in `../../../../implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/` and verified pinned in Platform and Parties `main` `4a0a52fd`/`79106521`.)*
 
 The original Story 2.8 runs supply both hosted cancellation cases. Each new candidate merge or release decision requires a fresh qualifying run under the [candidate evidence and attachment policy v1](../../../../../docs/contracts/candidate-and-attachment-policy-v1.md).
 
@@ -173,6 +182,13 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 - `blind-hunter` (`eng/lifecycle-qualification/scenarios.py:195-215`, `test_scenarios.py:505-514`) — `low`: key-absence carve-outs for `downExitCode`/`refusalExitCode` intentionally preserve compatibility with committed `local-6-10-0-20261201/summary.json`; regression risk is covered by the `owner_finish_hold` `refusalExitCode` test patch.
 
 ## Implementation Notes
+
+**2026-12-26 (renegotiation 4): hosted Parties CI evidence audited and Builds CLI `6.24.3` recorded as Platform-accepted.**
+
+- **Evidence:** `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/summary.json` and `README.md`.
+- **Hosted passing CI (`Hexalith/Hexalith.Builds/.github/workflows/ci.yml@v6.24.3`):** Audited downloaded `hexalith-ci-results` artifacts for `51998897303` (`79106521`, artifact `17933214431`, `sha256:5135b1f8…`) and `51993378473` (`4a0a52fd`, artifact `17931077656`, `sha256:c8bec184…`). All three native profiles (`platform-package`, `lifecycle-package`, `attached-lifecycle-package`) passed with tool `6.24.3` (`sha256:756aac09…`), Builds catalog `f2b7186a…`, Dapr runtime `1.19.3`, `Finalize exact runner-owned integration session: success`, `cleanup-2.json` `verified: true` / `remainingResources.isEmpty: true`, and `leftoverResourceIds: []`.
+- **Hosted failing CI with Stage-4 always-run cleanup:** Audited downloaded `hexalith-ci-results` artifacts for `51805592357` (`793b1b31`, `ci.yml@v6.23.4`, artifact `17858930437`, `attached-lifecycle-package` `HXT008` exit `6`) and `51621807991` (`fbc5c0c2`, `ci.yml@v6.23.2`, artifact `17783999556`, `platform-package` `HXR021` `startup-timeout` at `600.34s` exit `3`). Both ran `Finalize exact runner-owned integration session: success` with `cleanup-2.json` `jobStatus: "failure"`, `verified: true`, `remainingResources.isEmpty: true`, `unverified: false`, and `leftoverResourceIds: []`.
+- **Platform-accepted tool & pins (`6.24.3`):** Verified `dotnet tool run hexalith-module --version` (`6.24.3+f2b7186a7c9e95a74236320d12aa7ef2db4b38e5`), `DomainEnrollmentKitTests.AcceptedToolPinEqualsSupportedRangeFloorAsync`, Platform pins (`.config/dotnet-tools.json`, `eng/builds-tuple.json`, `eng/builds-tool.lock.json`, `hexalith-platform.json`, `references/Hexalith.Builds`), and Parties `main` pins (`4a0a52fd`/`79106521`). No workflows were dispatched, no commits were pushed, and no submodules were moved.
 
 **Group A driver review fixes:** Added signal-safe cleanup and interruption evidence, tracked issued attachments, hardened inventory and verdict checks, and documented the approved Builds 6.10.0 waiver. The 63 resource-free tests passed, including revalidation of all nine committed live rows against the stricter verdicts and real process-signal checks. A disposable command probe verified that the documented worktree stays available until the driver finishes signal handling. The live evidence is unchanged and was not rerun. Normal Parties CI qualification and tool acceptance remain open.
 
@@ -269,6 +285,7 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 - 2026-11-27: Owner renegotiated `<frozen-after-approval>` to run live on current Parties `ca637a01829c57d9163fb686a56bc82b094a10d9` with its signed pinned Builds CLI `6.5.1` and catalog `055d7df5b49669d5b705ce163b0b2e187ecb9a50` (relaxing latest-only because `6.8.5`+ trips HXP020 against Platform v2.2.5's owner lock). Added manifest-driven suite discovery in `scenarios.py`, isolated Dapr `cli-1.19.1-runtime-1.19.2` home provisioning, and evidence output path `evidence/2-10/local-6-5-1-20261127/`.
 - 2026-11-27 (renegotiation 2): After Platform `v2.9.0` (`a670a4c5`) and Parties `869bd04362f914a05a010c039227f668c8ad903f` adopted Builds `v6.9.1`, the owner renegotiated `<frozen-after-approval>` to pull `references/Hexalith.Parties` to `869bd04362f914a05a010c039227f668c8ad903f` (including the updated Platform gitlink), restore the latest-released CLI rule (`6.9.1` with nested Builds catalog `91cb7cba990ffdf82930f9bf8cb68aef41baba76`), confirm Docker quiescence, run all nine rows live with isolated Dapr home `cli-1.19.1-runtime-1.19.2`, verify zero residue and `foreign.unchanged=true`, and write evidence to `evidence/2-10/local-6-9-1-20261127/`.
 - 2026-12-01 (renegotiation 3): After Builds CLI `6.9.1` hit `HXT006` on rows 7–9, after `edef0bc0` on Platform `v2.16.0` / Builds `v6.12.1` (`EventStore 5.8.0`) hit `HXR021` (`RouteCatalogUnavailableException` because the published `Parties 4.0.3` image was built on `EventStore 5.6.0`), and after `451982e2` with CLI `6.12.4` hit `HXP020` against Platform `v2.11.1`'s `EventStore 5.6.0` owner lock (`g4-host` bundles `5.8.0`), the owner waived the latest-only CLI rule for `6.10.0` (the latest published `EventStore 5.6.0` CLI, carrying the `028d8863` `HXT006` fix) and authorized running on local sibling `../parties` branch `qual/2-10-cli-6-10-0` (`ed7cebc86fa6d316ec8484819e6930032129b4ba`, based on `v4.0.3` `11f8a6cb`, no push) with CLI `6.10.0`, nested Platform `v2.11.1` (`5b2102ec4cb11b008ab904cb26c8deb550f5c62c`), nested Builds `v6.10.0` (`aebabdadadffa108801992253c7910f37437b115`), and the `Directory.Packages.props:23-26` package-mode guard, leaving Platform's `references/Hexalith.Parties` gitlink unchanged, and writing live evidence to `../../../../implementation-artifacts/evidence/2-10/local-6-10-0-20261201/`.
+- 2026-12-26 (renegotiation 4): Owner approved closing Story 2.10 by amending the 2026-12-01 local-only restriction to audit existing hosted `Hexalith.Parties` CI artifacts (`51998897303`/`51993378473` passing on `v6.24.3` plus `51805592357`/`51621807991` Stage-4 failure cleanup on `v6.23.4`/`v6.23.2`), keep the committed 9/9 local `6.10.0` evidence and Story 2.8 cancellation runs, and record `Hexalith.Builds.Module.Cli` `6.24.3` as Platform-accepted under Story 2.14 in `../../../../implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/`.
 
 ## Review Triage Log
 
@@ -371,12 +388,47 @@ The original Story 2.8 runs supply both hosted cancellation cases. Each new cand
 | GA-VG-4 | verification-gap | `scenarios.py:717` | medium | patch | Removing the admission signal block left all 54 tests green. The test should verify registration even with a pending terminal signal. |
 | GA-VG-5 | verification-gap | `scenarios.py:678` | medium | patch | Removing the execution-profile filter or ambiguity rejection left all 54 tests green. Add both competing-candidate cases. |
 
+### 2026-12-26 closure review
+
+| ID | Layer | Location | Verdict | Route | Evidence |
+|---|---|---|---|---|---|
+| Q-1 | quick | CI summary timeout, evidence README and `test_acceptance.py` | medium | patch | At Builds `7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73`, `RunReadiness.cs` uses `apphost-start` as a fallback resource label. `AppHostRunner.cs` can report it from several paths, so the precise stall point is unknown. |
+| Q-2 | quick | CI summary and Story 2.8 references | medium | patch | The earlier three audits record finalizers and per-owner inventories. They lack the startup timing, override and Dapr observations described for the four normal CI runs. State those limits and check the retained cleanup evidence. |
+| Q-3 | quick | `test_acceptance.py` local inventory | medium | patch | Removing the collision row or replacing it with a duplicate success both passed the count checks with the stored totals unchanged. Require all nine names exactly once and count the verdicts. |
+| Q-4 | quick | `test_acceptance.py` owner identifiers | medium | patch | Copying an owner and its cleanup into a second profile passed. The runner checks each owner with `cleanup_verified` in `run_module_integration.py`. Check distinct IDs and preserve the limits of the summarized receipts. |
+| Q-5 | quick | `test_acceptance.py` source and deadline checks | medium | patch | Removing catalog, Platform and Dapr fields or substituting a one-second overridden timeout passed. Require valid source identities, the recorded prerequisites and the unmodified deadline. |
+| Q-6 | quick | Root README tool acceptance link | low | patch | A moving version claim would go stale on the next release under the pin-only adoption rule in Story 2.14. Date the historical link. |
+
 ## Verification
 
-**Commands:**
-- `python3 -B -m unittest discover -s eng/lifecycle-qualification -v` -- expected: all pass
+The amended closure rechecks retained evidence with `run-with-temp python3 -B -m unittest discover -s eng/lifecycle-qualification -v`. The 2026-12-01 live campaign used the commands below. A fresh live run remains open outside this closure.
+
 - `python3 -B eng/lifecycle-qualification/scenarios.py --checkout <worktree> --evidence <dir>` -- expected: exit 0, nine rows `passed`
 - `dotnet tool run hexalith-module list --output json` (in the worktree) -- expected: no issued run ids
+
+## Verification & AC Proof
+
+Offline verification used the retained results and local Git objects. The Builds catalog hash covers the bytes stored in Git. Each Platform lock hash covers `eng/owner-packages.lock.json` at that run's Platform revision. All nine local owner plans selected the isolated Dapr home for CLI `1.19.1` and runtime `1.19.2`. Builds checked `dapr --version` and `daprd --version` before AppHost startup, including the local pause and hosted timeout. The four normal CI runs selected CLI `1.19.1` and runtime `1.19.3`. Their owner cleanup fields summarize the original artifact audits. Individual cleanup receipt IDs were not retained independently.
+
+| ID | Implementation (file:line) | Executed Test / Command | Observed Result |
+| --- | --- | --- | --- |
+| AC-local-matrix-9-rows | `eng/lifecycle-qualification/scenarios.py:1-1352`; `_bmad-output/implementation-artifacts/evidence/2-10/local-6-10-0-20261201/summary.json:1-740`; `_bmad-output/implementation-artifacts/evidence/2-10/local-6-10-0-20261201/README.md:1-21` | `python3 -B -m unittest discover -s eng/lifecycle-qualification -v` (includes `test_committed_evidence_summary_passes_tightened_verdict`) | `66/66 OK`. All 9 committed local scenarios (`success`, `failure`, `startup-timeout`, `cancellation`, `collision`, `owner-finish-hold`, `owner-cancel-attached`, `attached-failure-expiry`, `failure-then-cancellation`) pass tightened verdicts with `foreign.unchanged=true`, `flaky: []`, and `0` leftovers. Live rerun on `6.24.3`: `NOT VERIFIED` (waived by owner under 2026-12-26 renegotiation 4). |
+| AC-summary-fields-and-isolation | `_bmad-output/implementation-artifacts/evidence/2-10/local-6-10-0-20261201/summary.json:1-740`; `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/summary.json:1-535` | `python3 -B -m unittest discover -s eng/lifecycle-qualification -v` + strict JSON, link, and cleanliness check on `ci-and-tool-acceptance-6-24-3-20261226/{summary.json,README.md}` | Every local row records `sourceRevision`, `runId`, `environmentId`, `toolVersion`, `toolContentIdentity`, first `outcome`/`cause`, `startup` (`effectiveSeconds`, `actualDurationSeconds`, `override`), `diagnosticIds`, `retention`/`cleanup`, `leftovers`, `foreign.unchanged=true`, and partial-startup `failingResource`/`unreadyResources`; each of the four normal CI runs records source `headSha`, `runId`, `environmentId`, `toolVersion`, `toolContentIdentity`, `diagnosticIds`, `ruleIds`, startup duration/override, cleanup verification, `leftoverResourceIds: []`, and for `51621807991` a timeout before readiness. The reported `apphost-start` resource label is a fallback in `RunReadiness.cs`. The precise stage remains unverified. Strict JSON and local links passed for both evidence directories. No home paths or tokens were found in the records. |
+| AC-driver-exit-clean | `eng/lifecycle-qualification/scenarios.py:1-1352`; `_bmad-output/implementation-artifacts/evidence/2-10/local-6-10-0-20261201/summary.json:734-740` | Retained `test-result.json` and owner plans, isolated `6.10.0` `dotnet tool run hexalith-module list --output json`, `docker ps -a` | The 14 retained test results and nine owner plans match the campaign. No listed runs or containers matched any of the 15 issued IDs, including the hold-only attachment. The local matrix was not rerun. |
+| AC-hosted-cancellation-2-8 | `_bmad-output/implementation-artifacts/evidence/2-10/local-6-10-0-20261201/README.md:19-20`; `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/README.md:16`; `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/summary.json:31-56` | `eng/lifecycle-qualification/test_acceptance.py` compares full source revisions, IDs and URLs against the three Story 2.8 audit files | The matrix `42521615234` used Parties `566b9bfc`. Startup and execution cancellations `42526256372` and `42528046681` used `926c1c3f`. All used Builds `4.44.13`. The finalizers succeeded with empty inventories for the five matrix owners and each cancellation owner. These three audits lack startup durations, override states and observed Dapr identities. |
+| AC-hosted-ci-passing-and-cleanup | `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/summary.json:57-289`; `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/README.md:9-12` | `test_shared_ci_finalizes_every_owned_environment` rechecks the recorded audit of GitHub Actions `hexalith-ci-results` artifacts `17933214431` (`51998897303`, `79106521`) and `17931077656` (`51993378473`, `4a0a52fd`) under `Hexalith/Hexalith.Builds/.github/workflows/ci.yml@v6.24.3` | Both runs `conclusion: "success"`, all 3 profiles (`platform-package`, `lifecycle-package`, `attached-lifecycle-package`) `passed`, `Finalize exact runner-owned integration session: success`, `cleanup-2.json` `verified: true`, `remainingResources.isEmpty: true`, `leftoverResourceIds: []`, `toolVersion: "6.24.3"`, `toolContentIdentity: "sha256:756aac09…"`. |
+| AC-hosted-ci-failure-always-run-cleanup | `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/summary.json:290-483`; `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/README.md:13-14` | `test_shared_ci_finalizes_every_owned_environment` rechecks the recorded audit of `hexalith-ci-results` artifacts `17858930437` (`51805592357`, `ci.yml@v6.23.4`, `HXT008` exit `6`) and `17783999556` (`51621807991`, `ci.yml@v6.23.2`, `HXR021` `startup-timeout` at `600.34s` before readiness with resource label `apphost-start`, exit `3`) | Both Stage-4 failures executed `Finalize exact runner-owned integration session: success` with `cleanup-2.json` `jobStatus: "failure"`, `verified: true`, `remainingResources.isEmpty: true`, `remainingResourcesUnverified: false`, and `leftoverResourceIds: []`. Stage-4 failure run on `v6.24.3`: `NOT VERIFIED` (`v6.24.3` failures stopped at Stage 2 before runner provisioning; accepted under 2026-12-26 renegotiation 4). |
+| AC-catalog-lock-dapr-bindings | `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/summary.json:9-528`; `references/Hexalith.Builds/Props/dapr-toolchain-sha256.json` | `python3 -B eng/verify-platform-pins.py` + `sha256sum` pin verification and offline NuGet signature and lock verification | `verify-platform-pins.py` exit `0`; Builds catalog `f2b7186a…`, `.config/dotnet-tools.json`, `eng/builds-tuple.json`, `eng/builds-tool.lock.json`, `eng/owner-packages.lock.json`, `hexalith-platform.json`, and Dapr CLI `1.19.1` / runtime `1.19.3` archive SHA-256 digests (`ver=1.19.3` observed in hosted logs) match verbatim. |
+| AC-platform-accepted-tool-and-pins | `_bmad-output/implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/{README.md,summary.json}`; `README.md:352-353`; `eng/lifecycle-qualification/README.md:154-159` | `dotnet tool run hexalith-module --version` + `dotnet tests/Hexalith.Platform.Composition.Tests/bin/Release/net11.0/Hexalith.Platform.Composition.Tests.dll -method Hexalith.Platform.Composition.Tests.DomainEnrollmentKitTests.AcceptedToolPinEqualsSupportedRangeFloorAsync` | CLI reports `6.24.3+f2b7186a7c9e95a74236320d12aa7ef2db4b38e5`; `AcceptedToolPinEqualsSupportedRangeFloorAsync` `1/1 passed`; Platform pins and Parties `main` pins (`4a0a52fd`/`79106521`) verified aligned at `6.24.3`. |
+| Boundary-no-dispatch-push-submodule-move | `git status` & `git submodule status` | `git diff --stat 9ac345af87887e562c10473e594fa7ed99e8135c` & `git submodule status references/Hexalith.Builds references/Hexalith.Parties` | Documentation, evidence, ticket and offline tests only. Zero workflow dispatches, zero pushes, zero `references/*` gitlink moves (`references/Hexalith.Builds` `f2b7186a…`, `references/Hexalith.Parties` `v4.1.0` `20531655…`), zero changes to `local-6-10-0-20261201/` or `scenarios.py`. |
+
+## Review
+
+The earlier review stopped before reporting any findings. On 2026-12-26 the independent Quick review covered the acceptance evidence and regression tests for the amended closure since `9ac345af87887e562c10473e594fa7ed99e8135c`. The original November baseline remains in frontmatter.
+
+All six [review findings](#2026-12-26-closure-review) were corrected. The 66 lifecycle tests and the accepted-tool pin test passed after the fixes. Thirteen temporary changes to the evidence were detected, including a missing or duplicated scenario, a reused owner identity and a one-second timeout override. All 18 files in the original Story 2.8 checksum inventory matched.
+
+The check used the retained results and local Git objects. The local-only Parties commit is unavailable in this checkout. The live rerun remains open by request. No new hosted artifacts were fetched. The four normal CI records retain the original audit summaries, including the two earlier-version failure cases.
 
 ## v6 story contract
 
@@ -386,7 +438,7 @@ So that local and CI integration evidence can be accepted.
 
 **Repo:** Hexalith.Platform, Hexalith.Builds · **Covers:** FR-4, FR-5, SM-3 (proven on the reference composition), SM-C4, SM-C5
 
-**Scope (2026-11-18 course correction):** Run the scenario list below locally on the reference composition with the pinned released tool, recording one compact summary per scenario. For CI, count Story 2.8's hosted runs under their original identities, plus Parties' normal CI through the shared CiCd workflow (success and failure with the always-run cleanup report). No dedicated hosted scenario workflow or controller is built. Tool acceptance and pins follow Story 2.14's version rule. Completing 2.8 alone grants no candidate, SM-3 or tool acceptance. **Depends on:** Story 2.14; the CI part also depends on CiCd story 21. See [sprint-change-proposal-2026-11-18.md](../../../sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md); earlier history is in git and the [implementation spec](story-qualify-the-runner-lifecycle-on-the-reference-composition-plan.md).
+**Scope (2026-11-18 course correction):** Run the scenario list below locally on the reference composition with the pinned released tool, recording one compact summary per scenario. For CI, count Story 2.8's hosted runs under their original identities, plus Parties' normal CI through the shared CiCd workflow (success and failure with the always-run cleanup report). No dedicated hosted scenario workflow or controller is built. Tool acceptance and pins follow Story 2.14's version rule. Completing 2.8 alone grants no candidate, SM-3 or tool acceptance. **Depends on:** Story 2.14; the CI part also depends on CiCd story 21. See [sprint-change-proposal-2026-11-18.md](../../../_history/sprint-change-proposal-2026-11-18/sprint-change-proposal-2026-11-18.md); earlier history is in git and the [implementation spec](story-qualify-the-runner-lifecycle-on-the-reference-composition-plan.md).
 
 **Acceptance Criteria:**
 
