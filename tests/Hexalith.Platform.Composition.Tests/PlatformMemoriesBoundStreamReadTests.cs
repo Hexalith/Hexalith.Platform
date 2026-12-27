@@ -21,10 +21,10 @@ using Hexalith.EventStore.Contracts.Streams;
 using Hexalith.EventStore.Controllers;
 using Hexalith.EventStore.Server.Actors;
 using Hexalith.EventStore.Server.Events;
+using Hexalith.EventStore.Server.Pipeline;
 using Hexalith.EventStore.Server.Pipeline.Commands;
 using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Hexalith.EventStore.Validation;
-using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -379,8 +379,8 @@ public sealed class PlatformMemoriesBoundStreamReadTests
         Encoding.UTF8.GetString(returned.Payload).ShouldBe("""{"kind":"probe"}""");
         page.Metadata.NativeProof.ShouldNotBeNull();
 
-        var mediator = Substitute.For<IMediator>();
-        mediator.Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
+        var dispatcher = Substitute.For<IRequestDispatcher>();
+        dispatcher.SendAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
             .Returns(new SubmitCommandResult("corr-cmd-1", MessageId: SampleUlid));
         var commandRequest = new SubmitCommandRequest(
             SampleUlid, "tenant-a", domain, "agg-1", "ProbeCommand",
@@ -389,10 +389,10 @@ public sealed class PlatformMemoriesBoundStreamReadTests
         var commandContext = CreateWorkloadContext("memories");
         commandContext.Request.Headers[BoundWorkloadCommandProof.HeaderName] = BoundWorkloadCommandProof.Issue(boundCommand, "memories", memoriesCommandKey, now);
 
-        var commandsController = CreateCommandsController(mediator, configuration, commandContext);
+        var commandsController = CreateCommandsController(dispatcher, configuration, commandContext);
         IActionResult commandResult = await commandsController.SubmitBoundWorkload(boundCommand, cancellationToken);
         commandResult.ShouldBeOfType<AcceptedResult>();
-        await mediator.Received(1).Send(
+        await dispatcher.Received(1).SendAsync(
             Arg.Is<SubmitCommand>(cmd => cmd.Tenant == "tenant-a" && cmd.Domain == domain && cmd.UserId == "user-1" && cmd.MessageId == SampleUlid),
             cancellationToken);
     }
@@ -512,7 +512,7 @@ public sealed class PlatformMemoriesBoundStreamReadTests
     }
 
     [Fact]
-    public async Task StreamReadProofReplayedOnBoundCommandReturnsForbidWithoutExecutingMediatorAsync()
+    public async Task StreamReadProofReplayedOnBoundCommandReturnsForbidWithoutDispatchingAsync()
     {
         CancellationToken cancellationToken = TestContext.Current.CancellationToken;
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -528,19 +528,19 @@ public sealed class PlatformMemoriesBoundStreamReadTests
         string streamReadProof = BoundStreamReadProof.Issue(
             new StreamReadRequest("tenant-a", "memories-cases", scopeDigest), "memories", memoriesReadKey, now);
 
-        var mediator = Substitute.For<IMediator>();
+        var dispatcher = Substitute.For<IRequestDispatcher>();
         var context = CreateWorkloadContext("memories");
         context.Request.Headers[BoundWorkloadCommandProof.HeaderName] = streamReadProof;
 
-        var controller = CreateCommandsController(mediator, configuration, context);
+        var controller = CreateCommandsController(dispatcher, configuration, context);
         (await controller.SubmitBoundWorkload(bound, cancellationToken)).ShouldBeOfType<ForbidResult>();
 
         var wrongHeaderContext = CreateWorkloadContext("memories");
         wrongHeaderContext.Request.Headers[BoundStreamReadProof.HeaderName] = streamReadProof;
-        var wrongHeaderController = CreateCommandsController(mediator, configuration, wrongHeaderContext);
+        var wrongHeaderController = CreateCommandsController(dispatcher, configuration, wrongHeaderContext);
         (await wrongHeaderController.SubmitBoundWorkload(bound, cancellationToken)).ShouldBeOfType<ForbidResult>();
 
-        await mediator.DidNotReceiveWithAnyArgs().Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>());
+        await dispatcher.DidNotReceiveWithAnyArgs().SendAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -733,11 +733,11 @@ public sealed class PlatformMemoriesBoundStreamReadTests
         };
 
     private static CommandsController CreateCommandsController(
-        IMediator mediator,
+        IRequestDispatcher dispatcher,
         IConfiguration configuration,
         HttpContext context)
         => new CommandsController(
-            mediator,
+            dispatcher,
             new ExtensionMetadataSanitizer(Options.Create(new ExtensionMetadataOptions())),
             NullLogger<CommandsController>.Instance,
             configuration: configuration)

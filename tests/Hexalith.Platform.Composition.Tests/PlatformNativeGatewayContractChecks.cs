@@ -14,6 +14,7 @@ using Hexalith.EventStore.Client.Gateway;
 using Hexalith.EventStore.Client.Security;
 using Hexalith.EventStore.Configuration;
 using CommandStatusResponse = Hexalith.EventStore.Models.CommandStatusResponse;
+using Hexalith.EventStore.Server.Pipeline;
 using Hexalith.EventStore.Server.Pipeline.Commands;
 using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Hexalith.EventStore.Validation;
@@ -22,7 +23,6 @@ using Hexalith.EventStore.Controllers;
 using Hexalith.EventStore.Server.Commands;
 using Hexalith.EventStore.ServiceDefaults.Routing;
 using Hexalith.Tenants.Contracts.Commands;
-using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -139,8 +139,8 @@ internal static class PlatformNativeGatewayContractChecks
         var ticket = new AuthenticationTicket(principal, JwtBearerDefaults.AuthenticationScheme);
         authentication.AuthenticateAsync(Arg.Any<HttpContext>(), JwtBearerDefaults.AuthenticationScheme).Returns(AuthenticateResult.Success(ticket));
         using ServiceProvider services = new ServiceCollection().AddSingleton(authentication).BuildServiceProvider();
-        var mediator = Substitute.For<IMediator>();
-        mediator.Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>()).Returns(new SubmitCommandResult(command.CorrelationId!, MessageId: command.MessageId));
+        var dispatcher = Substitute.For<IRequestDispatcher>();
+        dispatcher.SendAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>()).Returns(new SubmitCommandResult(command.CorrelationId!, MessageId: command.MessageId));
         var authority = Substitute.For<IRouteCatalogAuthority>();
         authority.AcquireAsync(Arg.Any<CancellationToken>()).Returns(_ => new RouteCatalogDispatchLease(
             new CommittedRouteCatalogSnapshot(RouteCatalogCodec.Encode(catalog), readback.RootDigest, readback.Epoch), () => Task.CompletedTask));
@@ -153,13 +153,13 @@ internal static class PlatformNativeGatewayContractChecks
             ["Authentication:BoundCommand:AllowedDomains:tenants"] = BootstrapGlobalAdmin.Domain + "," + CreateSyntheticTenant.Domain,
             ["Authentication:BoundStreamRead:PublicKeys:tenants"] = publicKey,
         }).Build();
-        var controller = new CommandsController(mediator, new ExtensionMetadataSanitizer(Options.Create(new ExtensionMetadataOptions())),
+        var controller = new CommandsController(dispatcher, new ExtensionMetadataSanitizer(Options.Create(new ExtensionMetadataOptions())),
             NullLogger<CommandsController>.Instance, configuration: configuration, catalogAuthority: authority)
             { ControllerContext = new ControllerContext { HttpContext = context } };
         await AssertWorkloadHeadersAsync(context, token);
         // Real published controller checks bound signature + human identity + catalog-authorized platform mapping.
         (await controller.SubmitBoundWorkload(bound, token)).ShouldBeOfType<AcceptedResult>();
-        await mediator.Received(1).Send(Arg.Is<SubmitCommand>(submitted => submitted.Tenant == "system"
+        await dispatcher.Received(1).SendAsync(Arg.Is<SubmitCommand>(submitted => submitted.Tenant == "system"
             && submitted.UserId == subject && submitted.AuthenticatedSubject == subject && submitted.IsGlobalAdmin), token);
         authentication.AuthenticateAsync(Arg.Any<HttpContext>(), JwtBearerDefaults.AuthenticationScheme).Returns(AuthenticateResult.NoResult());
         (await controller.SubmitBoundWorkload(bound, token)).ShouldBeOfType<ForbidResult>();
@@ -167,7 +167,7 @@ internal static class PlatformNativeGatewayContractChecks
         authentication.AuthenticateAsync(Arg.Any<HttpContext>(), JwtBearerDefaults.AuthenticationScheme)
             .Returns(AuthenticateResult.Success(new AuthenticationTicket(foreign, JwtBearerDefaults.AuthenticationScheme)));
         (await controller.SubmitBoundWorkload(bound, token)).ShouldBeOfType<ForbidResult>();
-        await mediator.Received(1).Send(Arg.Any<SubmitCommand>(), token);
+        await dispatcher.Received(1).SendAsync(Arg.Any<SubmitCommand>(), token);
     }
 
     private static async Task AssertWorkloadHeadersAsync(DefaultHttpContext context, CancellationToken token)
