@@ -74,6 +74,7 @@ Verify: Once separately authorized, compare the two pilots' sign-in destinations
 
 ## References
 
+- Administrator MFA remediation — [Story 4.41, offline preparation](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak.md). Reuse its recovery and audit findings for REQ-10–15. This story retains LAN acceptance, both denial cases, completed application sign-ins and independent recovery on the shared installation. The route change remains complete.
 - Evidence recipient — [Story 4.34, Request for the Administrator](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator).
 - Change boundary — [Staging sequence, Administrator decisions](../initiative-platform/tickets/epic-publish-retained-releases-and-run-the-isolated-staging-environment/staging-sequence.md#administrator-decisions).
 - Architecture — [AD-6, Environment-specific identity realms](../initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#ad-6--environment-specific-identity-realms-adopted-amended) and [Release tiers](../initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#release-tiers).
