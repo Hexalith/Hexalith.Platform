@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/test-reference-module-declarations.py"
 PRODUCTION_ACL = ROOT / "references/Hexalith.EventStore/deploy/dapr/accesscontrol.yaml"
+TENANTS_ACL = ROOT / "references/Hexalith.Tenants/deploy/dapr/accesscontrol.eventstore.yaml"
 MANIFEST_PATHS = [
     ROOT / f"references/Hexalith.{name}/module/hexalith.module-manifest.v2.json"
     for name in ("EventStore", "Memories", "Tenants")
@@ -25,20 +26,8 @@ MANIFEST_PATHS = [
 
 
 def _baseline_reference_documents() -> list[dict]:
-    """Load the three owner declarations normalized to the checker's 6-server, empty-tasks baseline."""
-    documents = [json.loads(path.read_text(encoding="utf-8")) for path in MANIFEST_PATHS]
-    memories = documents[1]["modules"][0]
-    memories["identity"]["servers"] = [
-        server for server in memories["identity"]["servers"]
-        if server["appId"] != "memories-domain-service"
-    ]
-    memories["lifecycle"]["readiness"] = [
-        item for item in memories["lifecycle"]["readiness"]
-        if item["server"] != "domain"
-    ]
-    tenants = documents[2]["modules"][0]
-    tenants["lifecycle"]["tasks"] = []
-    return documents
+    """Load the three current pinned owner declarations verbatim."""
+    return [json.loads(path.read_text(encoding="utf-8")) for path in MANIFEST_PATHS]
 
 
 def _run_optimized(code: str, *args: str) -> subprocess.CompletedProcess[str]:
@@ -219,6 +208,15 @@ for name, mutated in cases["mutations"].items():
             mutations[label] = variant
 
         add_mutation(
+            "stale 6-server inventory",
+            lambda docs: docs[1]["modules"][0]["identity"].update(
+                servers=[
+                    server for server in docs[1]["modules"][0]["identity"]["servers"]
+                    if server["appId"] != "memories-domain-service"
+                ]
+            ),
+        )
+        add_mutation(
             "extra server",
             lambda docs: docs[1]["modules"][0]["identity"]["servers"].append(
                 {
@@ -231,7 +229,15 @@ for name, mutated in cases["mutations"].items():
             ),
         )
         add_mutation(
-            "non-empty tasks",
+            "unexpected eventstore task",
+            lambda docs: docs[0]["modules"][0]["lifecycle"]["tasks"].append({"name": "unexpected-task"}),
+        )
+        add_mutation(
+            "missing tenants synthetic task",
+            lambda docs: docs[2]["modules"][0]["lifecycle"]["tasks"].clear(),
+        )
+        add_mutation(
+            "extra tenants task",
             lambda docs: docs[2]["modules"][0]["lifecycle"]["tasks"].append({"name": "unexpected-task"}),
         )
         add_mutation(
@@ -318,7 +324,7 @@ else:
     def test_optimized_process_runs_main_end_to_end_and_fails_on_drift(self) -> None:
         baseline = _baseline_reference_documents()
         production_acl = PRODUCTION_ACL.read_text(encoding="utf-8")
-        tenants_acl = production_acl.replace("  name: accesscontrol\n", "  name: accesscontrol-eventstore\n", 1)
+        tenants_acl = TENANTS_ACL.read_text(encoding="utf-8")
         self.assertNotEqual(tenants_acl, production_acl)
 
         with tempfile.TemporaryDirectory(prefix="ref-decl-main-") as temp_dir:
@@ -429,7 +435,7 @@ mod.main()
             ok = _run_optimized(driver, *fixture_paths, str(acl_path), str(tenants_acl_path), "ok")
             self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
             self.assertIn(
-                "PASS joint declaration set, readiness, routes, inventories and empty tasks",
+                "PASS joint declaration set, readiness, routes, inventories and tasks",
                 ok.stdout,
             )
 
