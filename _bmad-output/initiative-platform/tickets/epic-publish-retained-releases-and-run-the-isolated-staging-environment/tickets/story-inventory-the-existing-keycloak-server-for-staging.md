@@ -27,6 +27,8 @@ The Administrator supplies a current read-only assessment of the shared Keycloak
 
 **27 December 2026 · HOLD at check 3.** The [verified Administrator response](../staging-sequence.md#signed-administrator-reply) confirms the dated route, TLS and exact-name results. Administrator MFA failed the required policy. No further browser inspection or lookup is requested. No route redeployment is needed.
 
+[Story 4.41](story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak.md) owns offline MFA remediation and recovery rehearsal. Its result cannot pass check 3. Keep this inventory read-only and on HOLD until separately authorized remediation and fresh aligned evidence are available.
+
 Retain the 25 December absence attestation for `hexalith-staging`, including disabled realms, and the 24 December console observation. The signed result applies to its observation period only. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. No shared creation is authorized.
 
 For [Tenants Backlog 8](../staging-sequence.md#tenants-backlog-8-zot-identity), seek separate attestations of exact publisher-name exclusion, isolated Zot, clients and provider applications. Keep the publisher disabled. Return the Keycloak findings even if Zot stays on hold.

@@ -2,13 +2,15 @@
 
 ## Next story
 
+**[4.41 Administrator MFA remediation](tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak.md) is next for offline implementation.** Use the [existing rehearsal](plan-s434-administrator-mfa-execution-and-recovery-result.md). Prove recovery after the old sessions and OTP are gone. Keep rehearsal acceptance blocked on the missing same-session read event. All live access, enrollment, changes and deployment remain on HOLD.
+
 **[Story 4.34 Keycloak inventory](#story-434-keycloak-inventory) remains on HOLD.** The [signed Administrator reply](#signed-administrator-reply) passes checks 1, 2 and 4 for the recorded observation. Check 3 failed. Do not repeat the browser inspection or realm lookup. No route redeployment is needed. Keep the [Tenants Backlog 8 publisher](#tenants-backlog-8-zot-identity) disabled and the foundation on hold.
 
 **4.28 Rancher is done on the board (`s428-closeout-20261208`). 4.14 staging foundation is in progress with Stage 1 held.** Private Rancher is deployed, the existing kubeadm cluster is registered, and all Story 4.28 acceptance criteria (`AC1–AC13`) are verified offline under Administrator-signed decisions (`2` predecessors + `19` Story 4.28 detached SSH signatures, `24` checksum ledgers). Administrator Story 4.28 acceptance, restored-manager reconnection, Story 4.14 execution, and G1 remain strictly separate decisions; Story 4.28 acceptance releases none of the downstream gates. [Signed AC9 closeout](../../../implementation-artifacts/evidence/epic-4/4-28/s428-closeout-20261208/summary.md) · [Closeout evidence review](../../../implementation-artifacts/evidence/epic-4/4-28/closeout-evidence-review.md) · [Rancher handoff](../../../../eng/cluster-management/RANCHER.md) · [Recovery runbook](../../../../eng/cluster-management/RANCHER-RECOVERY.md)
 
 ## Story 4.19 staging realm
 
-**27 December 2026 · Blocked for hosted acceptance.** Start with the [4.34 request for the remaining access records](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). The [4.36 EventStore admission evidence](tickets/story-obtain-the-eventstore-staging-admission-predicate.md) remains independent. This replan authorizes neither contact nor changes. The first possible staging realm write is a separately approved, closed realm on the existing server. A working staging application is a later milestone.
+**27 December 2026 · Blocked for hosted acceptance.** The [4.34 inventory](#story-434-keycloak-inventory) awaits separate MFA remediation and the [remaining owner evidence](#remaining-owner-evidence). The [4.36 EventStore admission evidence](tickets/story-obtain-the-eventstore-staging-admission-predicate.md) remains independent. This replan authorizes neither contact nor changes. The first possible staging realm write is a separately approved, closed realm on the existing server. A working staging application is a later milestone.
 
 ### What the commit proves
 
@@ -114,7 +116,8 @@ Record approval or hold for each action separately. Keep exact private details w
 
 | When | Administrator decision required |
 | --- | --- |
-| **Now · 4.34** | Check 1 accepted on 27 December. Return [one private reply](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) with saved evidence or named gaps for checks 3 and 4. No new read or sign-in is authorized. |
+| **Now · 4.41** | Review the [Administrator decisions](tickets/story-prepare-phishing-resistant-administrator-mfa-on-shared-keycloak.md#administrator-decisions) for recovery, factor, flow, witness and audit evidence. The [signed reply](#signed-administrator-reply) is verified and privately archived. No replacement reply, browser review or lookup is due. |
+| **After separately authorized remediation · 4.34** | Decide separately on fresh aligned access evidence for the inventory and Backlog 2. Keep any realm lookup outside the MFA window. |
 | **After readback · 4.35** | Confirm the server, exact realm name, issuer and ownership. Decide whether an empty closed reservation is independently permissible under the existing holds and lock rules, or defer it to the release-bound attempt. Approve the exact human bootstrap, manager enrollment, credential custody and expiry, isolation mechanism, recovery point, change scope, fences, window, audit and containment procedure. Return any conflict with the [architecture](../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md) for owner resolution. |
 | **If the target lacks a prerequisite** | Hold that change or commission a separate shared-infrastructure procedure with a named owner, reviewed artifacts, recovery, both locks and verification. Realm approval does not authorize installing a provider, changing routes or restarting Keycloak. |
 | **Before publication and enrollment · 4.37–4.38** | With Tenants decide authorized positive administrator coverage and safe synthetic read scope. Approve the issuer and private HTTPS origins, exact callback and owner, synthetic tenant, registration and workload identities, narrow effective roles, custody, delivery, expiry, rotation and revocation. Authorize the exact release, definitions, manager operation set, lock-bound window, permitted verification and response to partial results. Withhold wider access. |
