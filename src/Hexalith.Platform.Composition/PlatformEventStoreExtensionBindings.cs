@@ -155,6 +155,14 @@ internal static class PlatformEventStoreExtensionBindings
     {
         ArgumentNullException.ThrowIfNull(host);
         CompositionWorkspace.CreatePrivateDirectory(directory);
+        string props = Path.Combine(directory, "bindings.props");
+        File.WriteAllBytes(props, Render(host));
+        return props;
+    }
+
+    /// <summary>Returns the exact MSBuild input bytes for both launch and the selected closure.</summary>
+    internal static byte[] Render(PlatformEventStoreHostBinding host)
+    {
         XElement references = new("ItemGroup");
         foreach (PlatformEventStoreExtensionBinding extension in host.Extensions)
         {
@@ -168,9 +176,9 @@ internal static class PlatformEventStoreExtensionBindings
             references.Add(new XElement("PackageVersion", new XAttribute("Remove", extension.Reference)));
             references.Add(new XElement("PackageVersion", new XAttribute("Include", extension.Reference), new XAttribute("Version", extension.PackageVersion)));
         }
-        string props = Path.Combine(directory, "bindings.props");
-        new XDocument(new XElement("Project", references)).Save(props);
-        return props;
+        using MemoryStream stream = new();
+        new XDocument(new XElement("Project", references)).Save(stream);
+        return stream.ToArray();
     }
 
     // Central package versions are evaluated before the host imports its bindings.

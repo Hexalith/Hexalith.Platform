@@ -52,8 +52,18 @@ public sealed class PlatformFixturePackageQualificationTests
         foreach (WorkspaceMode mode in new[] { WorkspaceMode.Package, WorkspaceMode.Source })
         {
             var options = workspace.Options with { Mapping = workspace.Options.Mapping with { Mode = mode } };
+            PlatformEventStoreExtensionBinding extension = new("sample", "manifest", "Sample.Extension", "sample-api", 1,
+                mode == WorkspaceMode.Source ? project : "Sample.Extension", mode == WorkspaceMode.Source ? null : "1.2.3", []);
+            PlatformEventStoreHostBinding host = new(seed, [extension]);
+            string props = PlatformEventStoreExtensionBindings.Write(host, Path.Combine(workspace.Root, "bindings"));
             JsonElement composed = JsonSerializer.SerializeToElement(PlatformRoutingCatalogBootstrap.DescribeHost(
-                gateway with { EventStoreHost = new(seed, []) }, options));
+                gateway with { EventStoreHost = host }, options));
+            composed.GetProperty("bindingsSha256").GetString().ShouldBe(Digest(props));
+            JsonElement binding = composed.GetProperty("extensions").EnumerateArray().Single();
+            binding.GetProperty("packageId").GetString().ShouldBe("Sample.Extension");
+            binding.GetProperty("version").GetString().ShouldBe(extension.PackageVersion);
+            binding.GetProperty("reference").GetString().ShouldBe(extension.Reference);
+            binding.GetProperty("projectFileSha256").GetString().ShouldBe(mode == WorkspaceMode.Source ? Digest(project) : null);
             composed.GetProperty("artifactKind").GetString().ShouldBe("composed-project");
             composed.GetProperty("artifact").GetString().ShouldBe(project);
             composed.GetProperty("artifactSha256").ValueKind.ShouldBe(JsonValueKind.Null);

@@ -200,6 +200,13 @@ internal sealed class PlatformRoutingCatalogBootstrap
             identity.ResourceId, identity.AppId, identity.artifact, identity.artifactKind, identity.artifactSha256, identity.projectFileSha256,
             seedArtifact = seed,
             seedArtifactSha256 = ProjectHash(seed),
+            bindingsSha256 = Convert.ToHexStringLower(SHA256.HashData(PlatformEventStoreExtensionBindings.Render(server.EventStoreHost!))),
+            extensions = server.EventStoreHost!.Extensions.Select(extension => new
+            {
+                moduleId = extension.Module, packageId = extension.PackageId, extensionId = extension.ExtensionId,
+                apiMajor = extension.ApiMajor, reference = extension.Reference, version = extension.PackageVersion,
+                projectFileSha256 = extension.PackageVersion is null ? ProjectHash(extension.Reference) : null,
+            }).ToArray(),
         };
     }
 
