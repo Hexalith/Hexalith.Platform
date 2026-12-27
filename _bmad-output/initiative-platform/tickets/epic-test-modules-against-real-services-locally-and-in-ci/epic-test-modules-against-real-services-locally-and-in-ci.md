@@ -6,7 +6,7 @@ covers: ["R4", "R5"]
 sources: ["_bmad-output/initiative-platform/archive-v6/epics.md", "_bmad-output/initiative-platform/prd-platform-2026-09-27/prd-platform-2026-09-27.md"]
 after: ["epic-develop-a-module-against-its-minimum-environment"]
 risk: "medium"
-status: "in-progress"
+status: "done"
 ---
 
 # Test modules against real services, locally and in CI
@@ -66,3 +66,22 @@ Local and CI run ownership, candidate identity, isolation, attachment and cleanu
 ## Notes
 
 - Waits on epic-develop-a-module-against-its-minimum-environment because Use the declaration-first reference workspace and readiness mechanism.
+
+### Product Owner validation · 2026-12-27
+
+- Decision: 2026-12-27. The owner confirmed closure as **accepted with open items for the Parties reference composition** (`accepted-with-open-items`), with CI tracked separately.
+
+The [retrospective](epic-test-modules-against-real-services-locally-and-in-ci-retrospective.md#epic-summary) maps all 14 stories to R1–R10 and their evidence. [Story 2.10](tickets/story-qualify-the-runner-lifecycle-on-the-reference-composition-plan.md#product-owner-reconciliation) is now done under the [December 26 decision](tickets/story-qualify-the-runner-lifecycle-on-the-reference-composition-plan.md#L72-L75). No story was dropped.
+
+The board reports no uncovered requirement or dependency conflict. Eleven legacy plans lack literal epic requirement IDs, so automated trace remains incomplete. The retrospective supplies the mapping without changing those historical plans.
+
+1. **Run lifecycle and identity.** Stories 2.1–2.7 establish the policy, descriptor, isolation, readiness, finite holds, withdrawal and local retention. Stories 2.8–2.11 demonstrate isolated tests first, blocking package integration, descriptor consumers, supervised attachments and cleanup. The [local matrix](../../../implementation-artifacts/evidence/2-10/local-6-10-0-20261201/README.md) met all nine expected outcomes on Builds 6.10.0 with no leftovers or changes to peer resources. [Hosted records](../../../implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/README.md) preserve cancellation on 4.44.13, successful runs on 6.24.3 and Stage 4 failures with verified cleanup on 6.23.4 and 6.23.2. Older audits lack timing and raw tool observations. The timeout's precise startup stage is unknown.
+2. **Original scope and owner prerequisites.** Epic 1 supplied the reference workspace. Platform owns the contracts and composition, Builds the runner and shared CI, and EventStore and Parties the fixtures. Story 2.12 verified disposable workload binding. Stories 2.13–2.14 established current-tuple CI and released pins with generated locks. Platform accepted CLI 6.24.3, also pinned on the audited Parties main revisions. Platform's Parties gitlink remains `20531655`. Under the [v6 allocation](../../archive-v6/epics.md#L756-L768), candidate identity here covers the policy, descriptor fields, source and tool bindings and refusal of baseline evidence. Actual loaded candidate identities belong to Epic 3. This preserves C1 and C2 and grants no candidate, release, staging, strict Folders or all-module acceptance.
+
+### Follow-up ownership
+
+- **Platform, Builds and Parties · open.** After separate authorization, record the exact inputs and results of a fresh nine-scenario runtime campaign on Builds 6.24.3. A Stage 4 failure with verified cleanup on 6.24.3 also remains unproven.
+- **CiCd owner · external.** Track Parties migration 1.21 and its 1.313, 1.314 and 1.320 follow-ups independently in Hexalith.CiCd.
+- **Epic 3 owners · open.** Use completed selection policy work in 3.1, prove expected versus loaded artifacts in 3.9 and repeat the lifecycle across all MVP modules in 3.12. [Policy v1](../../../../docs/contracts/candidate-and-attachment-policy-v1.md) requires fresh qualifying CI for each exact merge or release decision.
+- **Platform · tracked.** [Backlog 3](../../../backlog/bug-clean-up-failed-run-keys-and-fix-declaration-matrix-count.md) covers temporary key cleanup after failures and declaration inventory drift. [Retrospective improvements](epic-test-modules-against-real-services-locally-and-in-ci-retrospective.md#environment-improvements) and driver investigations remain proposals.
+- **Platform maintainer · CI pending at 08:11 UTC, December 27.** [PR #103](https://github.com/Hexalith/Hexalith.Platform/pull/103) merged into main as `b34cda92`. Both [PR catalog](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52076066710) and [main catalog](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52076820422) passed. Source resolution and host evidence passed on both revisions. Check the final tuple verdicts for [PR head `f48012f5`](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52076066795) and [main `b34cda92`](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52076820446) separately and investigate any failure against its own revision.
