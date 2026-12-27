@@ -25,7 +25,7 @@ The Administrator supplies a current read-only assessment of the shared Keycloak
 
 ### Records review
 
-**26 December 2026 · HOLD at check 1 of 4.** The [Backlog 2 closeout](../staging-sequence.md#story-434-keycloak-inventory) confirms the private HTTPS route to the shared installation on port 443 at 20:33:32 UTC. Reuse that match. Only the [history since closeout and independent issuer review](#request-for-the-administrator) remain for check 1. No redeployment is needed.
+**27 December 2026 · HOLD at check 1 of 4.** The Administrator [confirmed route continuity since the Backlog 2 closeout](../staging-sequence.md#story-434-keycloak-inventory). The [independent review](#request-for-the-administrator) remains open. No redeployment is needed.
 
 The Administrator attested on 25 December that `hexalith-staging` was absent with disabled realms visible. Retain the 24 December console observation. Authenticated verification remains pending. Keep [other owners’ records](../staging-sequence.md#remaining-owner-evidence) separate. No shared creation is authorized.
 
@@ -80,11 +80,11 @@ Verify: The Administrator can trace the realm lookup and provider findings to cu
 
 ## Request for the Administrator
 
-- [ ] **Check 1 · Private HTTPS.** Confirm the observation period. Use the [saved origin, route and target match](../staging-sequence.md#story-434-keycloak-inventory) once for both tickets.
+- [ ] **Check 1 · Private HTTPS.** The Administrator’s answer is recorded. Reuse the [closeout and 27 December confirmation](../staging-sequence.md#story-434-keycloak-inventory) for both tickets.
 
-> **Administrator, as Network owner** — Please supply one authenticated, redacted reference for the history of the same private origin, route and installation from 26 December 2026 at 20:33:32 UTC. Identify any changes or attest no change through the last UTC time you can substantiate. State any gap. Include decision, target and reader references, observation times and validity. Keep the underlying records private.
+> **Independent reviewer** — Use saved records to reconcile the master issuer reported as HTTP loopback at 19:40:07 UTC and private HTTPS at 20:33:32 UTC on 26 December. Both observations precede or coincide with the start of the Administrator’s continuity statement. That statement cannot explain the earlier difference.
 >
-> **Independent reviewer** — Reconcile the master issuer reported as HTTP loopback at 19:40:07 UTC and private HTTPS at 20:33:32 UTC. Record your authenticated conclusion and the period the evidence supports in the same reply. A reviewer field on the release cannot establish this sign-off.
+> In the [authenticated private reply](#private-reply), cite the redacted route history for the same installation, state the UTC interval the records support and record your conclusion. The release reviewer field alone cannot establish this sign-off.
 >
 > If the records cannot establish a consistent period for the inventory, or the discrepancy or review remains unresolved, return **HOLD** with the gap and owner. Confirm zero new reads and changes for this review. Do not sign in, refresh the realm list, probe the route or change infrastructure.
 

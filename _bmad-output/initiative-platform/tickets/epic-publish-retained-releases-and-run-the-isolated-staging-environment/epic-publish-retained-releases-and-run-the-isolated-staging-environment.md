@@ -89,6 +89,8 @@ Retained release publication and receipts pass. Staging isolation, required foun
 
 ## Notes
 
+- Decision: 2026-12-27. Use the [Administrator’s route continuity confirmation](staging-sequence.md#story-434-keycloak-inventory) for Backlog 2 and Story 4.34. Keep check 1 open for [independent review of the master issuer and observation period](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator). No live access or downstream work is released.
+
 - Decision: 2026-12-26. Reuse the [Backlog 2 private HTTPS closeout](staging-sequence.md#story-434-keycloak-inventory) at 20:33:32 UTC. It supersedes the request to establish whether the route existed. Keep [4.34 Keycloak inventory](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) at check 1 for the history since closeout and independent review of the master issuer change. No redeployment or live inspection. Keep the existing acceptance criteria, order and holds on shared realm creation, exporter integration and Zot testing.
 
 - Decision: 2026-12-25. The [Tenants Backlog 8 follow-up](staging-sequence.md#story-434-keycloak-inventory) confirms local HTTP use. Keep 4.34 blocked at check 1. Ask the Platform Administrator and Network owner only for the [existing private HTTPS route match](tickets/story-inventory-the-existing-keycloak-server-for-staging.md#request-for-the-administrator) or a named gap. Retain the absence attestation. No live access, change to acceptance criteria, release of downstream work or change in dependency order.
