@@ -1,0 +1,28 @@
+// Exercise the gateway's actual catalog registration, without starting a server.
+using Hexalith.EventStore.DomainService;
+using Hexalith.EventStore.Server.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using System.Text.Json;
+
+var config = new ConfigurationManager();
+var section = config.GetSection("EventStore:RouteCatalog:DevelopmentBootstrap");
+section["Directory"] = Path.GetDirectoryName(args[0]);
+config["EventStore:DomainService:AppId"] = "eventstore";
+using var receipt = JsonDocument.Parse(File.ReadAllBytes(args[0]));
+section["HostId"] = section["CoordinatorHostId"] = section["RequiredHostIds:0"] = "eventstore";
+section["AttemptId"] = "offline";
+section["InstanceId"] = receipt.RootElement.GetProperty("instanceId").GetString();
+section["RootDigest"] = receipt.RootElement.GetProperty("rootDigest").GetString();
+section["CatalogPath"] = Path.Combine(section["Directory"]!, "catalog.json");
+foreach (string group in new[] { "ownerAssemblies", "adapterAssemblies" })
+{
+    int index = 0;
+    foreach (var path in receipt.RootElement.GetProperty(group).EnumerateArray())
+        section[group + ":" + index++] = path.GetString();
+}
+var services = new ServiceCollection();
+services.AddEventStoreRunScopedCatalogGateway(config);
+var installed = services.Select(x => x.ImplementationInstance).OfType<IDeclaredIdempotencyIntentAdapter>();
+if (!installed.Any(adapter => adapter.CommandType == "accept-memory-unit-ingestion"))
+    throw new InvalidDataException("Missing Memories ingestion adapter");

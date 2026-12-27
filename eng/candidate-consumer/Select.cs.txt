@@ -1,0 +1,36 @@
+// Use the pinned selector on both entries without entering the test lifecycle.
+using Hexalith.Builds.Tooling.Manifest;
+using Hexalith.Builds.Tooling.Runtime;
+using Hexalith.Builds.Tooling.Workspace;
+using System.Reflection;
+using System.Text.Json;
+
+// Exercise the unmodified snapshot policy separately from profile selection.
+var mapping = SourceMapping.LoadVerified(args[1], args[2]);
+var options = new CompositionDeclarationOptions(mapping, []) {
+    ActiveModule = "memories", ConsumerProjectName = CompositionDeclarationOptions.PlatformCompositionProjectName
+};
+var released = await CompositionDeclarationClosure.LoadForConsumerAsync(options);
+var owners = released.Select(d => CompositionDeclarationClosure.Id(d.Declaration)).ToHashSet();
+if (!owners.SetEquals(["eventstore", "memories"]))
+    throw new InvalidDataException("Unexpected technical closure");
+try
+{
+    await CompositionDeclarationClosure.LoadForConsumerAsync(options with { DeclarationPaths = [args[0]] });
+    throw new InvalidOperationException("Ordinary package mode accepted candidate drift");
+}
+catch (InvalidDataException ex) when (ex.Message.Contains("memories: modules[0]: supplied owner declaration conflicts"))
+{
+    // The proposed active-only rule is modeled in replay.py, never granted by this probe.
+}
+
+var declarations = PlatformManifestValidator.Validate([args[0]]).Declarations;
+var select = typeof(ModuleTestSelection).GetMethods(BindingFlags.Static | BindingFlags.NonPublic)
+    .Single(method => method.Name == "Select" && method.GetParameters().Length == 4);
+foreach (string name in args.Skip(3))
+{
+    var suite = (ModuleTestSelection?)select.Invoke(null, [declarations, name, args[0], DateTimeOffset.UtcNow])
+        ?? throw new InvalidDataException(name);
+    Console.WriteLine(JsonSerializer.Serialize(new { suite.Name, suite.Mode, suite.Executor, suite.Entry,
+        suite.ExecutionTimeoutSeconds, suite.StopTimeoutSeconds }));
+}

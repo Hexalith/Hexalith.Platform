@@ -1,0 +1,23 @@
+// Observe natural managed loads without referencing the inspected assemblies.
+using System;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+
+internal static class StartupHook
+{
+    public static void Initialize()
+    {
+        string log = Environment.GetEnvironmentVariable("OFFLINE_LOG")!;
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            using var writer = File.CreateText(log);
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (assembly.IsDynamic || !assembly.GetName().Name!.StartsWith("Hexalith.")) continue;
+                using var stream = File.OpenRead(assembly.Location);
+                writer.WriteLine(assembly.GetName().Name + " " + Convert.ToHexStringLower(SHA256.HashData(stream)));
+            }
+        };
+    }
+}
