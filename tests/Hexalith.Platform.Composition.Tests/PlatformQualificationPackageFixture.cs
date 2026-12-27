@@ -61,6 +61,11 @@ internal sealed class PlatformQualificationPackageFixture : IDisposable
             string tenantsHash = CompositionDeclarationOptions.DefaultReleaseSnapshotHashes["tenants/7.0.2"];
             Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(historicalTenants))).ShouldBe(tenantsHash);
             File.Copy(historicalTenants, Path.Combine(declarations, "tenants.json"), overwrite: true);
+            string historicalMemories = Path.Combine(PlatformTestRepository.ReferenceRoot(PlatformTestRepository.Root, "Hexalith.Builds"),
+                "test", "fixtures", "module", "platform", "memories-3.0.23.json");
+            string memoriesHash = CompositionDeclarationOptions.DefaultReleaseSnapshotHashes["memories/3.0.23"];
+            Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(historicalMemories))).ShouldBe(memoriesHash);
+            File.Copy(historicalMemories, Path.Combine(declarations, "memories.json"), overwrite: true);
         }
         string components = Path.Combine(PlatformTestRepository.Root, "DaprComponents", "reference");
         foreach (string file in Directory.GetFiles(components, "*", SearchOption.AllDirectories))

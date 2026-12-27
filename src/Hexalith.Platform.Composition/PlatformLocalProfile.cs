@@ -72,17 +72,28 @@ public static class PlatformLocalProfile
         string? clockTokens = null;
         var extensions = module.Declaration.GetProperty("runtime").GetProperty("extensions").EnumerateArray();
         bool candidate = id == "memories" && options.CandidateProof?.Memories == true;
-        if (candidate && server == "server")
+        if (id == "memories")
         {
-            var owner = extensions.Single(extension => extension.GetProperty("packageId").GetString() == "Hexalith.Memories.Server");
-            RequireMemoriesInputs(owner, key => options.Configuration.ContainsKey("memories/server/" + key)
-                || defaults.ContainsKey("memories/server/" + key) || runnerConfiguration?.ContainsKey("memories/server/" + key) == true);
+            JsonElement? memoriesServer = null;
+            foreach (JsonElement extension in extensions)
+            {
+                if (extension.GetProperty("packageId").GetString() == "Hexalith.Memories.Server")
+                {
+                    if (memoriesServer is not null) throw new InvalidDataException("Duplicate Hexalith.Memories.Server extension.");
+                    memoriesServer = extension;
+                }
+            }
+            if (candidate && server == "server" && memoriesServer is null)
+                throw new InvalidDataException("Missing Hexalith.Memories.Server extension.");
+            if (memoriesServer is { } owner && server == "server")
+                RequireMemoriesInputs(owner, key => options.Configuration.ContainsKey("memories/server/" + key)
+                    || defaults.ContainsKey("memories/server/" + key) || runnerConfiguration?.ContainsKey("memories/server/" + key) == true);
         }
         foreach (JsonElement extension in extensions)
         foreach (JsonElement input in extension.GetProperty("configurationInputs").EnumerateArray())
         {
             // These inputs are supplied exclusively to the server by the routing catalog and workload realm.
-            if (candidate && extension.GetProperty("packageId").GetString() == "Hexalith.Memories.Server") continue;
+            if (id == "memories" && extension.GetProperty("packageId").GetString() == "Hexalith.Memories.Server") continue;
             if (id == "conversations" && extension.GetProperty("packageId").GetString() !=
                 (server == "api" ? "Hexalith.Conversations.Api" : "Hexalith.Conversations.Server")) continue;
             string key = input.GetProperty("key").GetString()!;
