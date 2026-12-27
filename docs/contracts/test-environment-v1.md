@@ -521,7 +521,7 @@ cannot authenticate their own qualifications. The final acceptance path refuses
 qualification authority is available. These checks do not claim live package-mode
 CI qualification or change schemas, tool/catalog pins, publication or staging gates.
 
-### Candidate artifact production (Story 3.9, local implementation)
+### Candidate artifact production
 
 The Builds host must enroll the complete assembly inventory in
 `CandidateGateConfiguration.Artifacts` independently of the request and tested
@@ -562,11 +562,17 @@ the aggregate `ArtifactEvidenceIdentity` and per-assembly
 `ArtifactContentIdentities` and supply them to the gate at validation.
 Recomputing them from submitted JSON does not authenticate the producer.
 
-No production consumer is enrolled. The pinned runner still needs a Builds
-release and Platform adoption. The Parties and Projects reference profiles
-exclude candidates. Local SDK fixtures exercise the producer and checks only.
-Live CI, independent digest transport, suite proof and tool qualification remain
-unverified. Ordinary runs retain the `baseline-only` classification.
+[Builds 6.25.0](https://github.com/Hexalith/Hexalith.Builds/releases/tag/v6.25.0)
+ships the producer. Platform pins the tool and catalog in
+[`eng/builds-tuple.json`](../../eng/builds-tuple.json). The pin and the Platform
+tuple checks establish package provenance and collector output identities.
+Candidate acceptance also requires the authenticated live load observations above.
+
+No protected consumer is enrolled. Parties and Projects exclude candidates.
+EventStore’s hosted `platform-package` diagnostics require a `baseline-only`
+invocation. Keep that classification. A candidate needs a separate eligible
+package suite, a protected issuer and consumer, independent producer digests,
+required-test completion evidence and authenticated tool qualification.
 
 ## Accepted Platform qualification plan — publication and adoption pending
 

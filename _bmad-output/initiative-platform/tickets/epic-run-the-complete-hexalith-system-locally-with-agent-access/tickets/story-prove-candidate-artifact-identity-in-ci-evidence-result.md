@@ -1,15 +1,17 @@
 ---
 title: "Prove candidate artifact identity in CI evidence"
 ticket: 9
-status: built
+status: blocked
 interactive: true
 review: medium
 baseline_revision: "8cd60aee45c4aede0be22645e20585210677be46"
+blocked_at: "2026-12-27"
+blocked_reason: "No eligible protected package consumer. The runner lacks authenticated suite and tool qualification. Candidate acceptance remains unverified."
 ---
 
 # Story 3.9
 
-Built locally on main under the agreed scope. Live acceptance remains blocked.
+The implementation ships in Builds 6.25.0. Candidate acceptance remains blocked.
 Builds baseline `0818c1c0401f41507392b5a58382f57395c9d5c3`, implementation `f5af7809e9d9a1e0428c9661afc5d5089fa453a4`.
 A concurrent Platform commit `18b2978b` captured the extension digest and its test.
 Other concurrent dependency and staging commits are outside this change.
@@ -59,6 +61,26 @@ The independent medium review of the follow-up found that the first fix excluded
 
 Ruling: Use Linux managed load observations with an independently enrolled inventory - the approved scope is local and v1 defines three consumer roles - unsupported or missing observations block acceptance.
 
-The owner must enroll the protected consumer, declare the complete inventory, and independently retain the per-artifact and aggregate identities from `candidate-producer.json`. Submitted JSON cannot authenticate its own origin. Publish and adopt the new Builds release before attempting hosted qualification. Parties and Projects exclude candidates. Required suite proof, independent tool qualification and exact-source hosted CI remain NOT VERIFIED. No release, live dispatch or pin change was made for this work.
+## Live qualification on 2026-12-27
 
-See `docs/contracts/test-environment-v1.md` for the runner interface. The ticket CLI accepts notes only before a build starts, so this result carries the downstream handoff.
+[Builds CI](https://github.com/Hexalith/Hexalith.Builds/actions/runs/52089508667) passed on the implementation.
+The release used its successor `4abb324547789db4f304f0a56fda67b3f90f1866`, which also selects EventStore 8.0.0.
+[Exact-source CI](https://github.com/Hexalith/Hexalith.Builds/actions/runs/52091417034/attempts/2) passed after the failed sample job retried on a fresh runner. Dapr port 59090 stayed occupied for 60 seconds on the first attempt.
+[Release 52094825326](https://github.com/Hexalith/Hexalith.Builds/actions/runs/52094825326) published [v6.25.0](https://github.com/Hexalith/Hexalith.Builds/releases/tag/v6.25.0) at that commit.
+
+- Verified release 499431199, its tag, marker and original artifact 17970457456 (`sha256:021cc4a49e6996f0d3d8f85ff63a146ff7d22123f72704a34e38285461bbcc00`).
+- Both NuGet repository signatures and SHA-512 registration hashes passed. The release manifest and original payload matched all 328 Module CLI and 46 Evidence CLI files, excluding the added repository signatures. Signed Module CLI SHA-256 is `6b29d43af4e28d884ab7819643e6111143b1418556eeff113310e6fb34c562d5`.
+- Regenerated the tool lock, 24 owner entries, deployment provenance and current source binding. Eight EventStore entries moved to 8.0.0. All other owner packages stayed pinned.
+- The concurrent Platform update broke source resolution in [run 52096951938](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52096951938). On that source, four of seven package snapshot tests failed on the new Memories server's missing bound-read input. Restoring `a198050c4f156db13a00b48a42026e6cb59ccb2f` from the last passing Platform tuple restored all seven in a diagnostic run with 6.24.5. The selected manifest matches the released Memories declaration.
+
+### Consumer decision
+
+Reviewed the main-branch v2 declarations of Platform and its 18 direct references, the workflows and GitHub environments of declared owners, and the published runner. No declared owner had a protected `candidate-policy` environment. Only three owners declared package suites.
+
+- Platform excludes Parties and Projects in `PlatformCandidateProof.cs:41`.
+- [EventStore’s hosted diagnostics](https://github.com/Hexalith/Hexalith.EventStore/blob/062e2d883c616e4ac04f3b6b30ece28e7c869020/tests/Hexalith.EventStore.Platform.IntegrationTests/NativeDiagnosticBinding.cs#L74) require `baseline-only` for `platform-package`. Its hosted observation checks that binding before retention.
+- Memories declares only a source suite. The remaining declarations have no test profiles.
+
+The sole owner confirmed the exclusions stand. No candidate was enrolled or dispatched. Builds ships issuer code but no approved consumer workflow. B/CandidatePolicy/CandidateGateClient.cs:449 still expects the read-only domain workflow for the consumer proof. B/TestEnvironment/TestEnvironmentDescriptorWriter.cs:186 leaves suite proof unavailable. B/TestEnvironment/ExecutingToolIdentity.cs:70 leaves qualification fields unavailable. B/CandidatePolicy/CandidatePolicyValidator.cs:100 refuses unauthenticated tool qualification even with complete JSON.
+
+**NOT VERIFIED** for R3, R5 and R9 in a live candidate run. An eligible protected package suite must bind the decision and latest attempt, complete the required tests and compare the independently retained aggregate and per-artifact producer identities against actual composed-host, McpCli and test loads. Tool adoption, Platform acceptance and integration qualification must be authenticated independently. See `docs/contracts/test-environment-v1.md`.
