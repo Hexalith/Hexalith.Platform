@@ -11,7 +11,7 @@ blocked_reason: "No eligible protected package consumer. The runner lacks authen
 
 # Story 3.9
 
-The implementation ships in Builds 6.25.0. Candidate acceptance remains blocked.
+Platform adopted Builds 6.25.0. [Exact-source Platform CI](#platform-adoption-evidence) passed. Candidate acceptance remains blocked.
 Builds baseline `0818c1c0401f41507392b5a58382f57395c9d5c3`, implementation `f5af7809e9d9a1e0428c9661afc5d5089fa453a4`.
 A concurrent Platform commit `18b2978b` captured the extension digest and its test.
 Other concurrent dependency and staging commits are outside this change.
@@ -31,6 +31,8 @@ Paths below use `B` for `../builds/src/libraries/Hexalith.Builds.Tooling` and `P
 | baseline-only | B/TestEnvironment/TestEnvironmentDescriptorWriter.cs:184, B/TestEnvironment/TestResultWriter.cs:537 | DescriptorWithoutCandidateRequestIsBaselineOnlyAsync, CandidateRunnerTests and TestResultWriterTests | Baseline diagnostics retained their classification and failed candidate validation. |
 | Verify that every artifact | B/Runtime/NativeTestExecutor.cs:425, P/PlatformServerBindings.cs:60 | SDK fixtures plus isolated cross-repository handoff probe | The local runner sealed a handoff. Platform verified it after a plan serialization round trip. Actual owner manifests, gateway, McpCli and suite together in hosted CI NOT VERIFIED. |
 | Source reader restore follow-up | P/PlatformRoutingCatalog.cs:119,154 | `dotnet msbuild` on Memories.EventStore with and without the selected catalog | Commons changed from 3.0.5 to 3.0.10. EventStore stayed at 7.7.0. The catalog also selected FrontComposer 6.6.1 in place of the standalone 6.4.0. |
+| Published tool and catalog | `eng/builds-tuple.json:3`, `eng/builds-tool.lock.json`, `eng/owner-packages.lock.json` | Release 52094825326, NuGet verification and catalog CI 52105308530 | Both CLI packages matched publication. The 24-entry lock and eight owner declaration tags matched. |
+| Platform adoption evidence | `eng/run_tuple_ci.py:177,269,519` | Tuple CI 52105308540 and retained archive verification | 544 required tests passed with zero skips. Tooling and EventStoreHost outputs matched the published CLI. All three profiles reported `candidateAcceptance=false`. |
 
 ## Checks
 
@@ -57,6 +59,8 @@ Medium independent two-pass review covered production and mapping, evidence and 
 
 The independent medium review of the follow-up found that the first fix excluded standalone sibling checkouts. The regression test reproduced the error. Standalone readers now use the explicit source selection first, then the sibling catalog, then Platform references. Git and managed readers require the active catalog. The reviewer rechecked the changes and found no remaining issues.
 
+Fresh medium two-pass reviews covered the release pins, generated locks, candidate restrictions, EventStore 8 controller tests and Tenants correction. No findings or rejected findings. The reviews did not establish runtime candidate identity.
+
 ## Handoff and blockers
 
 Ruling: Use Linux managed load observations with an independently enrolled inventory - the approved scope is local and v1 defines three consumer roles - unsupported or missing observations block acceptance.
@@ -73,6 +77,24 @@ The release used its successor `4abb324547789db4f304f0a56fda67b3f90f1866`, which
 - Regenerated the tool lock, 24 owner entries, deployment provenance and current source binding. Eight EventStore entries moved to 8.0.0. All other owner packages stayed pinned.
 - The concurrent Platform update broke source resolution in [run 52096951938](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52096951938). On that source, four of seven package snapshot tests failed on the new Memories server's missing bound-read input. Restoring `a198050c4f156db13a00b48a42026e6cb59ccb2f` from the last passing Platform tuple restored all seven in a diagnostic run with 6.24.5. The selected manifest matches the released Memories declaration.
 
+### Platform adoption evidence
+
+EventStore 8 replaced the command controller’s MediatR dependency. The two test fixtures now use `IRequestDispatcher.SendAsync` and retain their dispatch and refusal assertions.
+
+[Tuple run 52099136144](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52099136144) failed at `PlatformAppModelTests.cs:166`. Tenants source `cc98de9f` declared unreleased lifecycle operations. Platform restored [Tenants v8.2.6](https://github.com/Hexalith/Hexalith.Tenants/tree/f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6) and regenerated the owner lock and source binding. The package lock stayed identical. Both the manifest and synthetic task matched the release byte for byte. The original 27-case workflow step passed locally.
+
+[Platform main at f311290218fb7758b4c37e293f2c0b99165e7077](https://github.com/Hexalith/Hexalith.Platform/commit/f311290218fb7758b4c37e293f2c0b99165e7077) passed [catalog CI](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52105308530) and [tuple CI](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52105308540), both on attempt 1. This evidence covers that commit only.
+
+- `eng/run_tuple_ci.py --audit-only --suite current` verified 34 projects. The local Release build had 11 warnings and zero errors. All 117 selected composition tests passed together on the final revision. On the preceding revision, two reader builds failed during concurrent checks and a fixture resolved the parent `/tmp/.git`. All three passed on isolated reruns.
+- Local checks passed 146 engineering tests, four contract tests, 355 SDK gate evaluations, the catalog verifier and 22 owner-reader cases.
+- Checked GitHub artifact digests, clean source receipts, release revision, tuple binding and the signed NuGet archive against the published package and lock. Checked required profiles and selectors against retained XML counts. Current passed 488, base 29 and extensions 27 with no skips, errors or omissions. The collector outputs stayed unchanged.
+- [platform-host-evidence-52105308540-1](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52105308540/artifacts/17974487811) recorded `sha256:1a7e2e0ae902facb1292bcfbfc74fa645e298d265511d8ed426626c7b983d824`.
+- [platform-tuple-52105308540-1](https://github.com/Hexalith/Hexalith.Platform/actions/runs/52105308540/artifacts/17976193782) recorded `sha256:036afe72cd25e21ad1b3d01fc4de8fa5756db476fbcb12e334b8e04103a9e5bb`.
+- `Hexalith.Builds.Tooling.dll` matched `9a9c38eb5cb47db415a9976651d38ad64d5f5ef52ae36a662e400ea3bf164a32`.
+- `Hexalith.Builds.Module.EventStoreHost.dll` matched `61990ef9a11b3458c14043e7be21934543a2ff896727790cc623b48a69cd3c97`.
+
+These hashes identify the published Builds files in the test outputs. The hosted workflows did not measure a candidate module in a live domain suite.
+
 ### Consumer decision
 
 Reviewed the main-branch v2 declarations of Platform and its 18 direct references, the workflows and GitHub environments of declared owners, and the published runner. No declared owner had a protected `candidate-policy` environment. Only three owners declared package suites.
@@ -81,6 +103,6 @@ Reviewed the main-branch v2 declarations of Platform and its 18 direct reference
 - [EventStore’s hosted diagnostics](https://github.com/Hexalith/Hexalith.EventStore/blob/062e2d883c616e4ac04f3b6b30ece28e7c869020/tests/Hexalith.EventStore.Platform.IntegrationTests/NativeDiagnosticBinding.cs#L74) require `baseline-only` for `platform-package`. Its hosted observation checks that binding before retention.
 - Memories declares only a source suite. The remaining declarations have no test profiles.
 
-The sole owner confirmed the exclusions stand. No candidate was enrolled or dispatched. Builds ships issuer code but no approved consumer workflow. B/CandidatePolicy/CandidateGateClient.cs:449 still expects the read-only domain workflow for the consumer proof. B/TestEnvironment/TestEnvironmentDescriptorWriter.cs:186 leaves suite proof unavailable. B/TestEnvironment/ExecutingToolIdentity.cs:70 leaves qualification fields unavailable. B/CandidatePolicy/CandidatePolicyValidator.cs:100 refuses unauthenticated tool qualification even with complete JSON.
+A second inventory check found the same profiles and exclusions. [EventStore at 314121d5](https://github.com/Hexalith/Hexalith.EventStore/blob/314121d5b91aa68cbbe64391b9351e3614178b02/tests/Hexalith.EventStore.Platform.IntegrationTests/NativeDiagnosticBinding.cs#L74) still required baseline-only diagnostics. The sole owner confirmed the exclusions stand. No candidate was enrolled or dispatched. Builds ships issuer code but no approved consumer workflow. B/CandidatePolicy/CandidateGateClient.cs:449 still expects the read-only domain workflow for the consumer proof. B/TestEnvironment/TestEnvironmentDescriptorWriter.cs:186 leaves suite proof unavailable. B/TestEnvironment/ExecutingToolIdentity.cs:70 leaves qualification fields unavailable. B/CandidatePolicy/CandidatePolicyValidator.cs:100 refuses unauthenticated tool qualification even with complete JSON.
 
 **NOT VERIFIED** for R3, R5 and R9 in a live candidate run. An eligible protected package suite must bind the decision and latest attempt, complete the required tests and compare the independently retained aggregate and per-artifact producer identities against actual composed-host, McpCli and test loads. Tool adoption, Platform acceptance and integration qualification must be authenticated independently. See `docs/contracts/test-environment-v1.md`.
