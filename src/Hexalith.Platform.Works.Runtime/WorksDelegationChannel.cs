@@ -35,6 +35,7 @@ public static class WorksDelegationChannel
         if (id.TargetDomain == "work-tree" && id.TargetAggregate != "registry") return false;
         string? purpose = effect.CommandType switch
         {
+            "RecordChildConflict" when fromRegistry => WorksTrustedEffectPolicy.RegistryConflictPurpose,
             "AdmitChild" when fromRegistry => WorksTrustedEffectPolicy.RegistryAdmitPurpose,
             "ReserveWorkTreeEdge" when id.SourceDomain == "work" => WorksTrustedEffectPolicy.RegistryReservePurpose,
             "AuthorizeChildCreation" when fromRegistry => WorksTrustedEffectPolicy.RegistryAuthorizePurpose,

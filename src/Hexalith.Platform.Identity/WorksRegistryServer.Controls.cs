@@ -69,7 +69,7 @@ public sealed partial class WorksRegistryServer
                         Control.Excluded when owner.CommandType is "QueueWorkItem" or "SuspendWorkItem"
                             or "ResumeWorkItem" or "CompleteWorkItem" or "ReportProgress" or "ReEstimate"
                             or "RescheduleWorkItem" or "LinkConversation" or "CancelWorkItem" or "RejectWorkItem"
-                            or "ExpireWorkItem" or "AdmitChild" or "ReserveWorkTreeEdge" or "AuthorizeChildCreation"
+                            or "ExpireWorkItem" or "AdmitChild" or "RecordChildConflict" or "ReserveWorkTreeEdge" or "AuthorizeChildCreation"
                             or "AttachWorkTreeEdge" or "SpawnChild" => owner,
                         Control.Parented when owner.CommandType == "CreateWorkItem" && owner.AggregateId == start.ChildId
                             && owner.Payload.GetProperty("Parent").ValueKind == System.Text.Json.JsonValueKind.Object => owner,

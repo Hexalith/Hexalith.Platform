@@ -34,7 +34,6 @@ using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Hexalith.EventStore.Validation;
 using Hexalith.Works.Contracts.Commands;
 using Hexalith.Works.Contracts.ValueObjects;
-using MediatR;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
@@ -65,6 +64,8 @@ public sealed partial class WorksRegistryServerTests
             new RescheduleWorkItem(tenant, root, new WorkItemSchedule(DueDate: new DateOnly(2030, 1, 1))),
             new LinkConversation(tenant, root, new ConversationCorrelationId("conversation")), new CancelWorkItem(tenant, root),
             new RejectWorkItem(tenant, root), new ExpireWorkItem(tenant, root), new AdmitChild("req", childRequest),
+            new RecordChildConflict(tenant, root, "req", admission.Digest,
+                ChildAdmission.ComputeDigest("req", childRequest with { Unit = unit }, null)),
             new ReserveWorkTreeEdge(admission, 1), new AuthorizeChildCreation(admission, 2), new AttachWorkTreeEdge(authorized, 1),
         ];
     }
@@ -73,7 +74,7 @@ public sealed partial class WorksRegistryServerTests
 
     // The real handler, admission catalog and gateway share an isolated actor transport.
     // Carry the execution version through the SDK wire format just as the actor does.
-    private static void Join(IMediator mediator, ICommandArchiveStore archive, ICommandStatusStore status)
+    private static void Join(IRequestDispatcher mediator, ICommandArchiveStore archive, ICommandStatusStore status)
     {
         var path = Environment.GetEnvironmentVariable("WORKS_REGISTRY_CATALOG").ShouldNotBeNull();
         var root = Environment.GetEnvironmentVariable("WORKS_REGISTRY_DIGEST").ShouldNotBeNull();
@@ -113,7 +114,7 @@ public sealed partial class WorksRegistryServerTests
         });
         var handler = new SubmitCommandHandler(authority, status, archive, router, null, null,
             new NoOpProjectionUpdateOrchestrator(), NullLogger<SubmitCommandHandler>.Instance);
-        mediator.Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
+        mediator.SendAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
             .Returns(call => handler.Handle(call.Arg<SubmitCommand>(), call.Arg<CancellationToken>()));
     }
 
@@ -191,7 +192,7 @@ public sealed partial class WorksRegistryServerTests
             .Cast<IDeclaredIdempotencyIntentAdapter>()
             .Select(a => DevelopmentIdempotencyBindings.Bind(a.Declaration, catalog.Generation))
             .ToDictionary(i => i.CommandType, i => i.ContentDigest);
-        intents.Count.ShouldBe(20);
+        intents.Count.ShouldBe(21);
         File.WriteAllText(Environment.GetEnvironmentVariable("WORKS_REGISTRY_SELECTION").ShouldNotBeNull(),
             JsonSerializer.Serialize(new { root, intents }));
         using var observation = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(_root, "registry-eventstore.json")));
@@ -205,7 +206,7 @@ public sealed partial class WorksRegistryServerTests
         string path = Environment.GetEnvironmentVariable("WORKS_REGISTRY_CATALOG").ShouldNotBeNull();
         string root = Environment.GetEnvironmentVariable("WORKS_REGISTRY_DIGEST").ShouldNotBeNull();
         var catalog = RouteCatalogCodec.Decode(File.ReadAllBytes(path), root);
-        catalog.Idempotency.Count.ShouldBe(20);
+        catalog.Idempotency.Count.ShouldBe(21);
         var snapshot = new CommittedRouteCatalogSnapshot(File.ReadAllBytes(path), root, 1);
         foreach (var intent in catalog.Idempotency)
         {
@@ -252,7 +253,7 @@ public sealed partial class WorksRegistryServerTests
             options.TokenValidationParameters.IssuerSigningKey = authority.VerificationKey;
         });
         WorksRegistryUiGateway.Register(services, builder.Configuration);
-        var mediator = Substitute.For<IMediator>();
+        var mediator = Substitute.For<IRequestDispatcher>();
         var archive = Substitute.For<ICommandArchiveStore>();
         var status = Substitute.For<ICommandStatusStore>();
         var proxies = Substitute.For<IActorProxyFactory>();
@@ -339,7 +340,7 @@ public sealed partial class WorksRegistryServerTests
         await actor.Received(2).ReadEventsRangeAsync(1, null, 101);
         _current = false;
         await RefusesAsync(() => server.StatusAsync("CreateWorkItem", Token));
-        await mediator.Received(4).Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>());
+        await mediator.Received(4).SendAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>());
         await status.Received(8).ObserveOwnedStatusAsync(Arg.Any<CommandStatusOwnership>(), Arg.Any<CancellationToken>());
         await status.DidNotReceiveWithAnyArgs().ReadStatusAsync(default!, default!, Token);
     }
@@ -423,7 +424,7 @@ public sealed partial class WorksRegistryServerTests
         await AuthenticateAsync(Signed(c => c["act"] = "workload"), false);
         await AuthenticateAsync(Signed(c => c["azp"] = "other"), false);
         var context = await AuthenticateAsync(Signed(), true);
-        var mediator = Substitute.For<IMediator>();
+        var mediator = Substitute.For<IRequestDispatcher>();
         var status = Substitute.For<ICommandStatusStore>();
         Join(mediator, archive, status);
         var controller = new CommandsController(mediator, new ExtensionMetadataSanitizer(Options.Create(new ExtensionMetadataOptions())),
@@ -447,14 +448,14 @@ public sealed partial class WorksRegistryServerTests
         (await controller.Submit(request with { Payload = JsonSerializer.SerializeToElement(parented) }, Token)).ShouldBeOfType<ForbidResult>();
         mediator.ReceivedCalls().ShouldBeEmpty();
         (await controller.Submit(request, Token)).ShouldBeOfType<AcceptedResult>();
-        await mediator.Received(1).Send(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == enrollmentId
+        await mediator.Received(1).SendAsync(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == enrollmentId
             && c.AuthenticatedSubject == "human"), Token);
         var binding = new ExecutorBinding(new PartyId("operator"), Channel.Cli, AuthorityLevel.Contribute);
         object[] permitted = [create, new AssignWorkItem(tenant, root, binding), new ClaimWorkItem(tenant, root, binding),
             new RequestChild("req", childRequest)];
         foreach (object command in permitted.Skip(1))
             (await controller.Submit(Envelope(command) with { MessageId = command.GetType().Name }, Token)).ShouldBeOfType<AcceptedResult>();
-        await mediator.Received(4).Send(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == enrollmentId), Token);
+        await mediator.Received(4).SendAsync(Arg.Is<SubmitCommand>(c => c.StatusEnrollment == enrollmentId), Token);
 
         var submitted = mediator.ReceivedCalls().Select(call => call.GetArguments()[0]).OfType<SubmitCommand>().First();
         status.ClearReceivedCalls();

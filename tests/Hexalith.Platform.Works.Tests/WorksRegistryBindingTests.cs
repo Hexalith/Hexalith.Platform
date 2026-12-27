@@ -16,7 +16,7 @@ public sealed class WorksRegistryBindingTests
         string platform = Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_ROOT").ShouldNotBeNull();
         string revision = Environment.GetEnvironmentVariable("WorksRegistryOwnerRevision").ShouldNotBeNull();
         var (environment, catalog, digest, _) = WorksRegistryActorHostTests.PrepareCatalog(work, revision);
-        catalog.Idempotency.Count.ShouldBe(20);
+        catalog.Idempotency.Count.ShouldBe(21);
         catalog.Idempotency.Select(entry => entry.CommandType).Order().ShouldBe(WorksCatalogDeclarations.CommandTypes.Select(t => t.Name).Order());
         typeof(RegistryChildCreationEvidenceAdapter).Assembly.Location.ShouldBe(
             Path.Combine(AppContext.BaseDirectory, "Hexalith.Works.Server.dll"));

@@ -64,10 +64,13 @@ public static class WorksTrustedEffectPolicy
     /// <summary>The delegated purpose for admitting a committed child request at its parent.</summary>
     public const string RegistryAdmitPurpose = "works.registry-admit";
 
+    /// <summary>Reports a committed request conflict to the original parent.</summary>
+    public const string RegistryConflictPurpose = "works.registry-conflict";
+
     /// <summary>The EventStore environment variable prefix for trusted-effect authority rules.</summary>
     public const string EventStoreRulesEnvironmentPrefix = "EventStore__TrustedEffects__Authority__Rules__";
 
-    /// <summary>The eleven closed Works and Work-Tree Registry trusted-effect rules.</summary>
+    /// <summary>The twelve closed Works and Work-Tree Registry trusted-effect rules.</summary>
     public static IReadOnlyList<WorksTrustedEffectRule> Rules { get; } =
     [
         new(WorksWorkload, DateResumePurpose, WorkDomain, "ResumeWorkItem"),
@@ -81,6 +84,7 @@ public static class WorksTrustedEffectPolicy
         new(WorksWorkload, RegistryAttachPurpose, WorkTreeDomain, "AttachWorkTreeEdge"),
         new(WorksWorkload, RegistryBookkeepingPurpose, WorkDomain, "SpawnChild"),
         new(WorksWorkload, RegistryAdmitPurpose, WorkDomain, "AdmitChild"),
+        new(WorksWorkload, RegistryConflictPurpose, WorkDomain, "RecordChildConflict"),
     ];
 
     /// <summary>Required live owner intents for Registry admission through attachment.</summary>

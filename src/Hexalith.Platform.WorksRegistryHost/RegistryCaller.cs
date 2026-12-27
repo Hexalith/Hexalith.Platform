@@ -63,7 +63,7 @@ internal sealed class RegistryCaller(Program host, CallerObserver observer,
         "CreateWorkItem", "AssignWorkItem", "ClaimWorkItem", "CreateWorkItem", "RequestChild",
         "QueueWorkItem", "SuspendWorkItem", "ResumeWorkItem", "CompleteWorkItem", "ReportProgress",
         "ReEstimate", "RescheduleWorkItem", "LinkConversation", "CancelWorkItem", "RejectWorkItem",
-        "ExpireWorkItem", "AdmitChild", "ReserveWorkTreeEdge", "AuthorizeChildCreation",
+        "ExpireWorkItem", "AdmitChild", "RecordChildConflict", "ReserveWorkTreeEdge", "AuthorizeChildCreation",
         "AttachWorkTreeEdge", "SpawnChild", "CreateWorkItem", "CreateWorkItem",
     ];
 
@@ -73,7 +73,7 @@ internal sealed class RegistryCaller(Program host, CallerObserver observer,
         Decision.Page, Decision.Page, Decision.Page,
         Decision.Submit, Decision.Poll, Decision.Page, Decision.Submit, Decision.Poll,
         Decision.Page, Decision.Page,
-    }.Concat(Enumerable.Repeat(Decision.Deny, 18 + 6 + Enum.GetValues<IdentityControl>().Length)).ToArray());
+    }.Concat(Enumerable.Repeat(Decision.Deny, Commands.Length - 5 + 6 + Enum.GetValues<IdentityControl>().Length)).ToArray());
 
     private int _next = 1;
     private WorksRegistryStart? _first;
@@ -95,7 +95,7 @@ internal sealed class RegistryCaller(Program host, CallerObserver observer,
             if (!owner.Select(c => c.Command.GetType().Name).SequenceEqual(Commands)
                 || owner.Select(c => c.MessageId).Distinct().Count() != Commands.Length
                 || owner.Where((c, i) => c.ExpectedDispatch != (i < 5) || c.Subject != start.Run.Subject
-                    || c.ExpectedAddress != (i < 5 || i >= 21)).Any()) throw Denied();
+                    || c.ExpectedAddress != (i < 5 || i >= Commands.Length - 2)).Any()) throw Denied();
             var inputs = owner.Select(c => new SubmitCommandRequest(c.MessageId, start.Run.Tenant, c.Domain,
                 c.AggregateId, c.Command.GetType().Name, JsonSerializer.SerializeToElement(c.Command, c.Command.GetType()))).ToArray();
             var rows = new List<(string Id, int Status)>();
@@ -165,8 +165,8 @@ internal sealed class RegistryCaller(Program host, CallerObserver observer,
 
             for (int i = 5; i < inputs.Length; ++i)
             {
-                var kind = i < 21 ? Control.Excluded : Control.Parented;
-                rows.Add((i < 21 ? Commands[i] : i == 21 ? "parented" : "parented-proof",
+                var kind = i < Commands.Length - 2 ? Control.Excluded : Control.Parented;
+                rows.Add((i < Commands.Length - 2 ? Commands[i] : i == Commands.Length - 2 ? "parented" : "parented-proof",
                     await server.DenyAsync(kind, inputs[i], cancellation)));
                 await Checkpoint();
             }

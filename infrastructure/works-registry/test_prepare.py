@@ -264,7 +264,8 @@ class Vm:
                 return self.browser_ca or b""
         else:
             catalog = host._catalog()
-            return {"dotnet": b"11.0.100", "aspire": b"Aspire CLI version: 17.0.0+fixture.8",
+            return {"dotnet": b"11.0.100", "aspire": ("Aspire CLI version: " + host._toolchain().catalog_version(
+                        Path(catalog["catalog"]), "HexalithAspireAppHostSdkVersion") + "+fixture.8").encode(),
                     str(self.runtime): catalog["daprRuntime"].encode(),
                     "dapr": ("CLI version: " + catalog["daprCli"]).encode(),
                     "timedatectl": b"yes"}[args[0]]

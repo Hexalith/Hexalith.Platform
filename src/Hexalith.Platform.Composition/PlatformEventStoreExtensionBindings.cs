@@ -259,6 +259,10 @@ internal static class PlatformEventStoreExtensionBindings
             new XElement("PropertyGroup", new XElement("DefineConstants", "$(DefineConstants);HEXALITH_WORKS_REGISTRY")),
             new XElement("ItemGroup",
                 new XElement("AssemblyMetadata", new XAttribute("Include", "WorksRegistryOwnerRevision"), new XAttribute("Value", revision)),
+                new XElement("Reference", new XAttribute("Include", "Hexalith.PolymorphicSerializations"),
+                    new XAttribute("HintPath", Escape(Path.Combine(preparedOwnerBin, "Hexalith.PolymorphicSerializations.dll")))),
+                new XElement("Reference", new XAttribute("Include", "Hexalith.Works.Contracts"),
+                    new XAttribute("HintPath", Escape(Path.Combine(preparedOwnerBin, "Hexalith.Works.Contracts.dll")))),
                 new XElement("Reference", new XAttribute("Include", "Hexalith.Works.Server"), new XAttribute("HintPath", Escape(server))),
                 new XElement("ProjectReference", new XAttribute("Include", Escape(runtime)))))).Save(props);
         return props;

@@ -189,7 +189,7 @@ public sealed class WorksRegistryActorHostTests
 
             WorksPreviewModel.RequireRegistryDeclarations(typeof(WorksCatalogDeclarations).Assembly);
             var (environment, catalog, root, instance) = PrepareCatalog(directory, revision);
-            catalog.Idempotency.Count.ShouldBe(20);
+            catalog.Idempotency.Count.ShouldBe(21);
             var registryIntents = WorksTrustedEffectPolicy.RegistryIntents.Select(intent =>
             {
                 var entry = catalog.Idempotency.Single(item => item.Domain == intent.Domain && item.CommandType == intent.Command);
@@ -211,7 +211,7 @@ public sealed class WorksRegistryActorHostTests
             string admission = catalog.Idempotency.Single(item => item.Domain == "work" && item.CommandType == nameof(AdmitChild)).RouteId;
             string partialDirectory = Directory.CreateDirectory(Path.Combine(directory, "incomplete")).FullName;
             var (partialEnvironment, incomplete, incompleteRoot, _) = PrepareCatalog(partialDirectory, revision, admission);
-            incomplete.Idempotency.Count.ShouldBe(19);
+            incomplete.Idempotency.Count.ShouldBe(20);
             incompleteRoot.ShouldNotBe(root);
             string incompleteCatalog = await RequireRefusalAsync(partialEnvironment,
                 "DependencyNotAvailable: Works Registry declared adapters differ from catalog.");

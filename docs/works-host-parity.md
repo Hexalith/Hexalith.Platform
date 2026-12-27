@@ -65,14 +65,18 @@ authority. Each attempt, including a retained retry, reads the source actor agai
 and checks its contiguous committed history. The deployed Works.Server reconstructs
 the command from the addressed envelope. Only a Registry `ChildRequested` can
 authorize `works.registry-admit` for the original parent and request.
+For `works.registry-conflict`, the issuer replays Registry history through the
+conflicting `EdgeRefused` to verify the original request digest and parent.
+Before granting a reservation it replays the parent's effort and admission
+history to verify the captured Unit. Ordinary callers cannot record conflicts.
 
 EventStoreHost signs a fresh 60-second RS256 delegation for `eventstore-gateway`.
 Only the delegation verifier trusts this per-process key. The SDK checks the signed
 effect, source, causation, target and canonical intent. Platform also verifies the
-exact command bytes and derived message and idempotency keys on all six Registry
+exact command bytes and derived message and idempotency keys on all seven Registry
 commands. The effect identity survives retry. A restart requires fresh issuance.
 
-Before dispatch, the actor requires all twenty live intents, exactly one owner
+Before dispatch, the actor requires all twenty-one live intents, exactly one owner
 evidence adapter and the composed authority and retention services. Each start
 records the catalog file digest in both processes. Their digests must match.
 The race uses a single tenant with depth 32 and quota 1. The verifier compares
@@ -183,7 +187,7 @@ uses ephemeral signatures and in-memory HTTP responses. Follow the
 [offline Registry rehearsal](package-catalog-qualification.md#works-registry-offline-rehearsal)
 to build Works IntegrationTests in Release, prepare the catalog and run
 the nine selected Identity tests in both source and package mode. The
-suite exercises JWT authentication, all four permitted and 16 excluded
+suite exercises JWT authentication, all four permitted and 17 excluded
 command types, ASP.NET routing and binding, polls and pages from both
 domains. The SDK handler uses substitute stores and actor transport.
 The source leg requires the selected EventStore projects and the prepared
@@ -782,7 +786,7 @@ Platform's Works preview (`WorksPreviewModel`) composes tenant-partitioned `work
 
 - **Domain-service registration:** `EventStore__DomainServices__Registrations__wildcard_work-tree_v1` (exact hyphenated key matching EventStore's `DomainServiceResolver.CreateSanitizedWildcardKey("work-tree", "v1")`) routes `work-tree` v1 commands to `works`/`process`.
 - **Pub/sub & ACLs:** `EventStore__Publisher__TopicOverrides__work-tree` publishes to `work-tree.events` (`commanddeadletter.work-tree.events` for command dead letters). `DaprComponents/works/subscription.work-tree.events.yaml` binds `work-tree.events` -> `/work-tree/events` (`deadLetterTopic: deadletter.work-tree.events`, `scopes: [works]`). `DaprComponents/pubsub.yaml` keeps all publish, subscribe, allowed, and protected topics explicit without wildcards, and `DaprComponents/accesscontrol.works.yaml` grants `eventstore-operations` replay on `POST /work-tree/events` alongside `POST /work/events`.
-- **Trusted-effect authority:** `WorksTrustedEffectPolicy` projects eleven closed `EventStore__TrustedEffects__Authority__Rules__*` rules for `works`: the five recovery purposes (`works.date-resume`, `works.expiry`, `works.cascade-cancel`, `works.cascade-expire`, `works.child-completion-resume`), `works.registry-child-create` (`work`/`CreateWorkItem`), the four AD-21 Registry/bookkeeping legs (`works.registry-reserve`, `works.registry-authorize`, `works.registry-attach`, `works.registry-bookkeeping`), and `works.registry-admit` (`work`/`AdmitChild`) at index 10. `PlatformLocalRealm` binds `works-bound-gateway` to `["work", "work-tree"]`.
+- **Trusted-effect authority:** `WorksTrustedEffectPolicy` projects twelve closed `EventStore__TrustedEffects__Authority__Rules__*` rules for `works`: the five recovery purposes (`works.date-resume`, `works.expiry`, `works.cascade-cancel`, `works.cascade-expire`, `works.child-completion-resume`), `works.registry-child-create` (`work`/`CreateWorkItem`), the four AD-21 Registry/bookkeeping legs (`works.registry-reserve`, `works.registry-authorize`, `works.registry-attach`, `works.registry-bookkeeping`), `works.registry-admit` (`work`/`AdmitChild`) at index 10, and `works.registry-conflict` (`work`/`RecordChildConflict`) at index 11. `PlatformLocalRealm` binds `works-bound-gateway` to `["work", "work-tree"]`.
 - **Per-tenant depth & quota policy:** `WorksWorkTreePolicy` binds `Platform:Works:WorkTree` (`DefaultMaxDepth = 32`, required positive per-tenant `TopologyQuota`, rejecting `__` and `:` in `TenantId` for lossless env round-trip), projects `Works__WorkTree__*` onto Works hosts, and fails closed before `EdgeReserved`. `WorksProductionProfile` and `config/works-production-profile.schema.json` require `workTreeMaxDepth` (`1..2147483647`) and `workTreeTenantQuotaPolicy`.
 - **Official hosted qualification vs local development feed:** `.github/workflows/works-registry-qualification.yml` invokes `eng/verify_works_registry.py` on GitHub-hosted Linux X64 runners, enforcing the exact stable EventStore release tag and commit selected by the lock and gitlink, `nuget.org` provenance on every restored `Hexalith.EventStore.*` package, pinned `references/Hexalith.Builds`, and qualified Dapr runtime hashes. Local `--development-feed` runs against unpublished candidate feeds (`7.2.0-works61.*`) are explicitly marked `officialRelease: false` and `development-feed-non-qualifying` and never satisfy hosted candidate acceptance.
 

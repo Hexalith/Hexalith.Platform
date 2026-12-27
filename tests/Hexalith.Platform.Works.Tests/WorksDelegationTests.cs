@@ -14,6 +14,7 @@ using Hexalith.EventStore.Server.Pipeline.Commands;
 using Hexalith.Platform.Works.Runtime;
 using Hexalith.Works.Contracts.Commands;
 using Hexalith.Works.Contracts.Events;
+using Hexalith.Works.Contracts.ValueObjects;
 using Hexalith.Works.Routing;
 
 using Microsoft.IdentityModel.Tokens;
@@ -44,6 +45,7 @@ public sealed class WorksDelegationTests : IIdempotencyIntentAdapterRegistry
     [InlineData("registry", 3, "child-001", "CreateWorkItem", "works.registry-child-create")]
     [InlineData("child-001", 1, "registry", "AttachWorkTreeEdge", "works.registry-attach")]
     [InlineData("registry", 4, "work-001", "SpawnChild", "works.registry-bookkeeping")]
+    [InlineData("registry", 5, "work-001", "RecordChildConflict", "works.registry-conflict")]
     public async Task DelegationBindsTheOriginalOccurrenceAndRequiresNewEvidenceOnRetry(
         string source, int position, string target, string command, string purpose)
     {
@@ -67,8 +69,20 @@ public sealed class WorksDelegationTests : IIdempotencyIntentAdapterRegistry
             _ => [Fact(1, "WorkItemCreated", "WorkTreeGolden")],
         };
         var requested = Read<ChildRequested>();
+        string originalDigest = ChildAdmission.ComputeDigest(requested.RequestId, requested.Request, null);
+        string conflictDigest = ChildAdmission.ComputeDigest(requested.RequestId, requested.Request with { Unit = new("day") }, null);
+        if (command == "RecordChildConflict")
+        {
+            var refusal = Read<EdgeRefused>() with
+            {
+                RequestId = requested.RequestId, OriginalDigest = originalDigest, RequestDigest = conflictDigest,
+            };
+            stream = [.. stream, Fact(5, "EdgeRefused") with { Payload = JsonSerializer.SerializeToUtf8Bytes(refusal) }];
+        }
         byte[] payload = command switch
         {
+            "RecordChildConflict" => JsonSerializer.SerializeToUtf8Bytes(new RecordChildConflict(requested.TenantId,
+                requested.Request.Parent, requested.RequestId, originalDigest, conflictDigest)),
             "AdmitChild" => JsonSerializer.SerializeToUtf8Bytes(new AdmitChild(requested.RequestId, requested.Request)),
             "ReserveWorkTreeEdge" => JsonSerializer.SerializeToUtf8Bytes(new ReserveWorkTreeEdge(Read<ChildAdmitted>().Admission, position)),
             "AuthorizeChildCreation" => JsonSerializer.SerializeToUtf8Bytes(new AuthorizeChildCreation(Read<EdgeReserved>().Admission, position)),
@@ -139,6 +153,19 @@ public sealed class WorksDelegationTests : IIdempotencyIntentAdapterRegistry
         })
             (await Issue(request with { Submission = changed }) is null).ShouldBeTrue();
         var original = stream[0];
+        if (command == "RecordChildConflict")
+        {
+            stream[0] = original with { Payload = JsonSerializer.SerializeToUtf8Bytes(requested with { RequestId = "other" }) };
+            (await Issue(request) is null).ShouldBeTrue();
+            stream[0] = original;
+        }
+        if (command == "ReserveWorkTreeEdge")
+        {
+            var created = Read<WorkItemCreated>();
+            stream[0] = original with { Payload = JsonSerializer.SerializeToUtf8Bytes(created with { InitialEffort = new(13, new("day")) }) };
+            (await Issue(request) is null).ShouldBeTrue();
+            stream[0] = original;
+        }
         foreach (var changed in new[]
         {
             original with { TenantId = "other" }, original with { Domain = "foreign" },

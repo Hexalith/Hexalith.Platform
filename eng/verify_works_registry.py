@@ -484,10 +484,12 @@ def _parse_trusted_effect_rules(root: Path) -> list[dict[str, str]]:
                 "commandType": resolve(match.group(4)),
             }
         )
-    if len(rules) != 11 or len({rule["purpose"] for rule in rules}) != 11 or rules[-1] != {
+    if len(rules) != 12 or len({rule["purpose"] for rule in rules}) != 12 or rules[-2] != {
         "workload": "works", "purpose": "works.registry-admit", "targetDomain": "work", "commandType": "AdmitChild",
+    } or rules[-1] != {
+        "workload": "works", "purpose": "works.registry-conflict", "targetDomain": "work", "commandType": "RecordChildConflict",
     }:
-        raise ValueError("The exact Registry parent admission grant is missing or duplicated.")
+        raise ValueError("The exact Registry admission or conflict grant is missing or duplicated.")
     return rules
 
 

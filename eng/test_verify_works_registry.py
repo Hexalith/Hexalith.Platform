@@ -298,7 +298,7 @@ class VerifyWorksRegistryTests(unittest.TestCase):
         self.assertIn("wildcard_work-tree_v1", live["routing"]["domainServiceRegistrations"])
         self.assertEqual(live["routing"]["domainServiceRegistrations"]["wildcard_work-tree_v1"]["AppId"], "works")
         self.assertEqual(live["routing"]["topicOverrides"]["work-tree"], "work-tree.events")
-        self.assertEqual(len(live["trustedEffectRules"]), 11)
+        self.assertEqual(len(live["trustedEffectRules"]), 12)
         self.assertEqual(live["workTreeTenantPolicy"]["defaultMaxDepth"], 32)
         self.assertEqual(live["workTreeTenantPolicy"]["realmBoundDomains"], ["work", "work-tree"])
         self.assertEqual(
@@ -400,11 +400,11 @@ class VerifyWorksRegistryTests(unittest.TestCase):
         common = dict(platformRevision=SAMPLE_COMMIT, worksRevision=revision, runId="run-1",
                       candidateAcceptance=False, registryDeploymentQualified=False)
         actor = dict(**common, kind="actor-startup-diagnostic", actorSha256="a"*64, worksSha256="b"*64,
-                     worksServerSha256="c"*64, catalogRoot="d"*64, instance="e"*32, intentCount=20,
+                     worksServerSha256="c"*64, catalogRoot="d"*64, instance="e"*32, intentCount=21,
                      registryIntents=["work/CreateWorkItem", "work-tree/ReserveWorkTreeEdge",
                                       "work-tree/AuthorizeChildCreation", "work-tree/AttachWorkTreeEdge",
-                                      "work/SpawnChild", "work/AdmitChild", "work-tree/RequestChild"],
-                     incompleteIntentCount=19, incompleteRoot="f"*64,
+                                      "work/SpawnChild", "work/AdmitChild", "work/RecordChildConflict", "work-tree/RequestChild"],
+                     incompleteIntentCount=20, incompleteRoot="f"*64,
                      refusals={
                          "incompleteCatalog": "DependencyNotAvailable: Works Registry declared adapters differ from catalog.",
                          "changedGrant": "Works Registry actor host policy differs from the composed policy.",
@@ -428,8 +428,8 @@ class VerifyWorksRegistryTests(unittest.TestCase):
             del bad[key]
             with self.assertRaises(ValueError, msg=key):
                 evidence.verify_owner_diagnostics(bad, owner, *args)
-        for key, value in (("intentCount", 15), ("intentCount", 21), ("intentCount", 20.0),
-                           ("incompleteIntentCount", 20), ("incompleteRoot", actor["catalogRoot"]),
+        for key, value in (("intentCount", 15), ("intentCount", 20), ("intentCount", 21.0),
+                           ("incompleteIntentCount", 21), ("incompleteRoot", actor["catalogRoot"]),
                            ("incompleteRoot", "invalid"), ("instance", 10**31), ("missing", None),
                            ("candidateAcceptance", True), ("registryDeploymentQualified", True),
                            ("registryIntents", actor["registryIntents"][:-1])):

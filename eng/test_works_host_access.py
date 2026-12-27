@@ -39,7 +39,7 @@ def transcript(number):
         elif i <= 17:
             code, decision, metadata, payload, status = 200, 2, 0, 0, 0
         else:
-            code, decision, metadata, payload, status = (403 if i <= 40 else 401), 3, int(i == 39), 0, 0
+            code, decision, metadata, payload, status = (403 if i <= 41 else 401), 3, int(i == 40), 0, 0
         rows.append(dict(CaseId=name, Status=code, Effects=dict(Run=RUN, Start=number, Case=i, Decision=decision,
             MetadataReads=metadata, PayloadReads=payload, StatusReads=status, StreamMetadataReads=int(decision == 2),
             StreamReads=int(decision == 2), Dispatches=int(decision == 0), Appends=int(decision == 0),
@@ -152,7 +152,7 @@ class StandaloneAccessTests(unittest.TestCase):
             self.assertEqual(providers._journal()["phase"], "closed")
             self.assertFalse(recovery._CUSTODY.exists())
             report = json.loads((vm.base / "evidence" / access.REPORT).read_bytes())
-            self.assertEqual([len(s["cases"]) for s in report["starts"]], [54, 54])
+            self.assertEqual([len(s["cases"]) for s in report["starts"]], [55, 55])
             self.assertEqual(report["cleanup"], "verified")
             self.assertNotIn(str(vm.base), str(report))
             self.assertFalse(report["qualifying"])

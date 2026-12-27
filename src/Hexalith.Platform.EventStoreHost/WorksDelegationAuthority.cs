@@ -10,6 +10,8 @@ using Hexalith.EventStore.Server.Events;
 using Hexalith.EventStore.Server.Pipeline.Commands;
 using Hexalith.Platform.Works.Runtime;
 
+using Hexalith.EventStore.ServiceDefaults.Authentication;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Protocols;
@@ -35,13 +37,14 @@ internal sealed class WorksDelegationAuthority : IOptionsMonitor<JwtBearerOption
         _verification = new JwtBearerOptions
         {
             ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(metadata),
-            TokenValidationParameters = new TokenValidationParameters
-            {
-                ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-                ValidTypes = ["WorkloadDelegation"],
-                IgnoreTrailingSlashWhenValidatingAudience = false,
-            },
         };
+        JwtBearerAuthenticationContract.Configure(_verification, new JwtBearerAuthenticationOptions
+        {
+            Authority = "https://works-delegation.invalid",
+            Issuer = Issuer,
+            Audience = JwtTrustedEffectDelegationVerifier.Audience,
+            AllowedAlgorithms = [SecurityAlgorithms.RsaSha256],
+        });
     }
 
     /// <inheritdoc/>

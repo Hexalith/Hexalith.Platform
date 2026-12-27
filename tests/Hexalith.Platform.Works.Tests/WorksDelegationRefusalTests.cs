@@ -7,6 +7,8 @@ using System.Security.Cryptography;
 using Hexalith.EventStore.Authentication;
 using Hexalith.EventStore.Contracts.Effects;
 
+using Hexalith.EventStore.ServiceDefaults.Authentication;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -34,8 +36,13 @@ public sealed class WorksDelegationRefusalTests
         {
             if (defect != "missing-authority")
                 options.ConfigurationManager = new StaticConfigurationManager<OpenIdConnectConfiguration>(metadata);
-            options.TokenValidationParameters.ValidAlgorithms = [SecurityAlgorithms.RsaSha256];
-            options.TokenValidationParameters.ValidTypes = ["WorkloadDelegation"];
+            JwtBearerAuthenticationContract.Configure(options, new JwtBearerAuthenticationOptions
+            {
+                Authority = "https://negative.invalid",
+                Issuer = issuer,
+                Audience = JwtTrustedEffectDelegationVerifier.Audience,
+                AllowedAlgorithms = [SecurityAlgorithms.RsaSha256],
+            });
         });
         using var provider = services.BuildServiceProvider();
         var verifier = new JwtTrustedEffectDelegationVerifier(provider.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>());

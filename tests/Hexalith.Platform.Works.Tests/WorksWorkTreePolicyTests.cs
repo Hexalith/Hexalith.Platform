@@ -4,7 +4,7 @@ using Hexalith.Platform.Works.Runtime;
 using Microsoft.Extensions.Configuration;
 using Shouldly;
 
-/// <summary>Unit tests for Work-Tree per-tenant depth/quota policy and the 11 closed trusted-effect rules.</summary>
+/// <summary>Unit tests for Work-Tree per-tenant depth/quota policy and the 12 closed trusted-effect rules.</summary>
 public sealed class WorksWorkTreePolicyTests
 {
     /// <summary>Default max depth is 32 and configured tenants admit reservations within depth and quota bounds.</summary>
@@ -160,11 +160,11 @@ public sealed class WorksWorkTreePolicyTests
         roundTripped.Tenants["tenant-b"].ShouldBe(new WorksWorkTreeTenantPolicy("tenant-b", 25, null));
     }
 
-    /// <summary>The trusted-effect authority policy contains exactly the 11 closed Works and Registry rules.</summary>
+    /// <summary>The trusted-effect authority policy contains exactly the 12 closed Works and Registry rules.</summary>
     [Fact]
-    public void TrustedEffectPolicyDeclaresExactlyElevenClosedRulesAndDeniesAllOthers()
+    public void TrustedEffectPolicyDeclaresExactlyTwelveClosedRulesAndDeniesAllOthers()
     {
-        WorksTrustedEffectPolicy.Rules.Count.ShouldBe(11);
+        WorksTrustedEffectPolicy.Rules.Count.ShouldBe(12);
 
         WorksTrustedEffectRule[] expected =
         [
@@ -179,6 +179,7 @@ public sealed class WorksWorkTreePolicyTests
             new("works", "works.registry-attach", "work-tree", "AttachWorkTreeEdge"),
             new("works", "works.registry-bookkeeping", "work", "SpawnChild"),
             new("works", "works.registry-admit", "work", "AdmitChild"),
+            new("works", "works.registry-conflict", "work", "RecordChildConflict"),
         ];
 
         WorksTrustedEffectPolicy.Rules.ShouldBe(expected);

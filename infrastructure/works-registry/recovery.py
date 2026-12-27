@@ -37,7 +37,7 @@ _PROCESSES = {"writer", "gateway", "server"}
 _CALLER_COMMANDS = ("deliver-interactive", "handover")
 # Per-operation deadlines remain enforced by the confidential server. The
 # manager waits for the bounded sequence, never past the signed release.
-_CALLER_SECONDS = {"login": 30, "exercise": 30 * (54 + 1)}
+_CALLER_SECONDS = {"login": 30, "exercise": 30 * (55 + 1)}
 _EXERCISE_COMMANDS = (*_CALLER_COMMANDS, *_CALLER_SECONDS)
 _MAX_ATTEMPTS = 3
 

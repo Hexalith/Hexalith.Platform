@@ -28,7 +28,6 @@ using Hexalith.EventStore.ServiceDefaults.Authentication;
 using Hexalith.EventStore.ServiceDefaults.Routing;
 using Hexalith.EventStore.Validation;
 using Hexalith.Platform.WorksRegistryHost;
-using MediatR;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -248,7 +247,7 @@ public sealed partial class WorksRegistryServerTests
                     if (disconnect) requests.ShouldBe([202, 200, 200]);
                     else
                     {
-                        requests.Count.ShouldBe(43);
+                        requests.Count.ShouldBe(44);
                         requests.Last().ShouldBe(401);
                     }
                     peers.Revocations.ShouldBe(0);
@@ -258,13 +257,13 @@ public sealed partial class WorksRegistryServerTests
                 }
                 var rows = await caller.ExerciseAsync(number, Token);
                 starts.Add(rows);
-                rows.Count.ShouldBe(54);
+                rows.Count.ShouldBe(55);
                 rows.Count(r => r.Status == 202).ShouldBe(5);
                 rows.Count(r => r.Status == 200).ShouldBe(12);
-                rows.Count(r => r.Status == 403).ShouldBe(23);
+                rows.Count(r => r.Status == 403).ShouldBe(24);
                 rows.Count(r => r.Status == 401).ShouldBe(14);
                 rows.Count(r => r.Effects.Dispatches == 1).ShouldBe(5);
-                rows.Select(r => r.CaseId).Distinct().Count().ShouldBe(54);
+                rows.Select(r => r.CaseId).Distinct().Count().ShouldBe(55);
                 (_lastId != old).ShouldBeTrue();
                 peers.Publications.Count.ShouldBe(number * 6);
             }
@@ -301,7 +300,7 @@ public sealed partial class WorksRegistryServerTests
         });
         WorksRegistryUiGateway.Register(services, builder.Configuration);
         var proxies = Substitute.For<IActorProxyFactory>();
-        var mediator = Substitute.For<IMediator>();
+        var mediator = Substitute.For<IRequestDispatcher>();
         services.AddSingleton(proxies);
         services.AddSingleton<Hexalith.EventStore.Authorization.ITenantValidator, ClaimsTenantValidator>();
         services.AddSingleton<IRbacValidator, ClaimsRbacValidator>();
@@ -321,7 +320,7 @@ public sealed partial class WorksRegistryServerTests
         var router = new CommandRouter(catalog, proxies, Options.Create(new EventStoreActorOptions()), NullLogger<CommandRouter>.Instance);
         var handler = new SubmitCommandHandler(catalog, status, archive, router, null, null,
             new NoOpProjectionUpdateOrchestrator(), NullLogger<SubmitCommandHandler>.Instance);
-        mediator.Send(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
+        mediator.SendAsync(Arg.Any<SubmitCommand>(), Arg.Any<CancellationToken>())
             .Returns(call => handler.Handle(call.Arg<SubmitCommand>(), call.Arg<CancellationToken>()));
         var events = new Dictionary<string, List<EventEnvelope>>();
         foreach (var (domain, aggregate) in authority.Streams)

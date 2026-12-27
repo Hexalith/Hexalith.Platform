@@ -192,7 +192,7 @@ public sealed class WorksRegistryAccessTests : IDisposable
             _page with { Origin = "service/ui" }, _page with { Origin = "header" },
         }.Concat(new[] { "SpawnChild", "QueueWorkItem", "SuspendWorkItem", "ResumeWorkItem", "CompleteWorkItem",
             "ReportProgress", "ReEstimate", "RescheduleWorkItem", "LinkConversation", "CancelWorkItem", "RejectWorkItem",
-            "ExpireWorkItem", "AdmitChild", "ReserveWorkTreeEdge", "AuthorizeChildCreation", "AttachWorkTreeEdge" }
+            "ExpireWorkItem", "AdmitChild", "RecordChildConflict", "ReserveWorkTreeEdge", "AuthorizeChildCreation", "AttachWorkTreeEdge" }
             .Select(action => new Request(Tenant, action is "ReserveWorkTreeEdge" or "AuthorizeChildCreation" or "AttachWorkTreeEdge"
                 ? "work-tree" : "work", action))))
         {

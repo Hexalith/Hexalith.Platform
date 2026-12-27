@@ -28,7 +28,7 @@ finally:
 
 EXCLUDED = ("QueueWorkItem", "SuspendWorkItem", "ResumeWorkItem", "CompleteWorkItem", "ReportProgress",
             "ReEstimate", "RescheduleWorkItem", "LinkConversation", "CancelWorkItem", "RejectWorkItem",
-            "ExpireWorkItem", "AdmitChild", "ReserveWorkTreeEdge", "AuthorizeChildCreation",
+            "ExpireWorkItem", "AdmitChild", "RecordChildConflict", "ReserveWorkTreeEdge", "AuthorizeChildCreation",
             "AttachWorkTreeEdge", "SpawnChild")
 PERMITS = ("task", "task-poll", "calibration-1", "assign", "assign-poll", "claim", "claim-poll",
            "task-page-1", "task-page-2", "task-page-3", "parent", "parent-poll", "parent-page-1",

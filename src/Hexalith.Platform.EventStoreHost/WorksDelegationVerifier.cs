@@ -26,6 +26,7 @@ internal sealed class WorksDelegationVerifier(WorksDelegationAuthority authority
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(context.DelegationToken);
         string digest = EffectIdentityCodec.RenderDigest(SHA256.HashData(submission.CommandPayload));
         if (!WorksDelegationChannel.Allows(request, tenant)
+            || jwt.Header.Typ != "WorkloadDelegation"
             || !jwt.Audiences.SequenceEqual([JwtTrustedEffectDelegationVerifier.Audience])
             || jwt.ValidTo <= DateTime.UtcNow
             || !jwt.Claims.Where(c => c.Type == "command_payload_digest").Select(c => c.Value).SequenceEqual([digest]))

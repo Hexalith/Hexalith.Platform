@@ -116,10 +116,10 @@ def verify_actor_catalog(actor, works_revision):
         return
 
     require("missing" not in actor, "unexpected missing live intent")
-    exact(actor, intentCount=20, incompleteIntentCount=19,
+    exact(actor, intentCount=21, incompleteIntentCount=20,
           registryIntents=["work/CreateWorkItem", "work-tree/ReserveWorkTreeEdge",
                            "work-tree/AuthorizeChildCreation", "work-tree/AttachWorkTreeEdge",
-                           "work/SpawnChild", "work/AdmitChild", "work-tree/RequestChild"],
+                           "work/SpawnChild", "work/AdmitChild", "work/RecordChildConflict", "work-tree/RequestChild"],
           refusals={
               "incompleteCatalog": "DependencyNotAvailable: Works Registry declared adapters differ from catalog.",
               "changedGrant": "Works Registry actor host policy differs from the composed policy.",
