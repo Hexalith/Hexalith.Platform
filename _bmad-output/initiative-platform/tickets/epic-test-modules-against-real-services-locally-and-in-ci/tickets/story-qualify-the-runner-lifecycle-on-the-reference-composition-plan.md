@@ -1,6 +1,6 @@
 ---
 ticket: 10
-status: built
+status: done
 interactive: true
 review: quick
 review_source: pinned
@@ -459,3 +459,7 @@ So that local and CI integration evidence can be accepted.
 **Given** the lifecycle implementation
 **When** released
 **Then** the tool version that carries it is recorded as Platform-accepted and pinned by released version in Platform and in Parties, under Story 2.14's version compatibility rule
+
+## Product Owner reconciliation
+
+2026-12-27 — Done for the Parties reference composition under the [December 26 amendment](#boundaries--constraints) and [PR #103](https://github.com/Hexalith/Hexalith.Platform/pull/103), merged as `b34cda92`. For Epic 2 R1, the [nine local scenarios](../../../../implementation-artifacts/evidence/2-10/local-6-10-0-20261201/README.md) and [hosted evidence](../../../../implementation-artifacts/evidence/2-10/ci-and-tool-acceptance-6-24-3-20261226/README.md) establish the reference lifecycle across the recorded releases. For R2, [Story 2.8](../../../../implementation-artifacts/evidence/2-8/focused-hosted-proof-20261108/row-index.json) verifies that isolated tests run first and a failure stops provisioning. The accepted CLI is `6.24.3`. Fresh runtime qualification on that version and CiCd Story 1.21 remain separate. This decision grants no candidate or release acceptance.
