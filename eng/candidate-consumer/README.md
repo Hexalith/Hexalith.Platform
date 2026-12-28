@@ -174,3 +174,59 @@ observed during real gateway activation and tenant provisioning.
 Builds checks the additional pairs during enrollment. Preserve all 25
 artifact IDs, the member hashes and the original release lock. Include each
 extra pair in the issuer's independent checks.
+
+## Story 3.18 handoff
+
+[comparison.v1.json](comparison.v1.json) compares both retained Story 3.14
+diagnostic runs against the [design](inventory.v1.json) and the four additional
+measured pairs above. Reproduce the report from Platform with the following
+offline checks.
+
+```bash
+run-with-temp python3 -B eng/candidate-consumer/compare.py | cmp - eng/candidate-consumer/comparison.v1.json
+run-with-temp python3 -B -m unittest discover -s eng/candidate-consumer -p test_compare.py
+```
+
+Each run has 25 assembly hashes and 75 observed pairs across nine processes.
+The historical observer recorded eight client loads. The separate process
+maps cover eight entries and omit McpCli. Neither historical run qualifies.
+Obtain fresh Linux process evidence including the actual McpCli PID, the
+reader and the running gateway. Verify both run-labelled Tenants containers
+against the exact intake index, Linux manifest and config. Require all six
+private archives and 14 released archive pins. Use the reviewed revisions,
+current locks and process outputs for the new attempt.
+
+The independent encoding example lives in Builds at
+`test/fixtures/module/candidate-observations-v1.json`. The report records its
+canonical SHA-256 and the three expected digests. The Python vector and
+Builds `DigestsMatchIndependentPlatformVector` use the [suite rules](#exact-suite)
+above. All vector paths and candidate hashes are synthetic. Effective paths,
+source hashes, mapping, endpoint, clock limits and isolation belong to the
+new run. A change to the owner fixture settings requires review of the
+configuration digest, all source and import pins, the test entry, runtimeconfig
+and deps file hashes. Never install the fixture as enrollment.
+
+After separate authorization, use the protected Builds consumer job only.
+The execution account transports the authenticated first outcome. The separate
+controller account verifies and retains it under `RUNNER_TEMP/protected-candidate`
+before finalization. After exact-down cleanup, the controller rechecks job,
+revision, MAC and submitted producer, then supplies its own aggregate and
+member map. The validator reads the controller's original through the existing
+authority pipe and protected path. Never upload that directory or its key.
+Keep the original descriptor, result, public producer, cleanup record and
+authorized evidence references for the later independent comparison.
+
+The controller runs this command from its verified tool directory with the
+fresh request outside the checkout and the gate transport already provisioned.
+
+```bash
+dotnet tool run hexalith-module -- validate-result \
+  --candidate-request="$RUNNER_TEMP/candidate-policy/request.json" \
+  --environment="$GITHUB_WORKSPACE/TestResults/candidate/test-environment.json" \
+  --result="$GITHUB_WORKSPACE/TestResults/candidate/test-result.json" --output=json
+```
+
+Require exit 0 and `validated` for the latest pending decision. Retain the
+workflow conclusion, termination and zero-leftover cleanup separately. Recheck
+the tool authorities, approved caller and resolved revisions before use.
+Story 3.9 remains blocked pending the authorized live proof.

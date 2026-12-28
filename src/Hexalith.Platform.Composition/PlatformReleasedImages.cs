@@ -59,7 +59,7 @@ internal sealed class PlatformReleasedImages(
             using var body = JsonDocument.Parse(raw);
             string? config = body.RootElement.GetProperty("config").GetProperty("digest").GetString();
             if (body.RootElement.GetProperty("schemaVersion").GetInt32() != 2 || !IsDigest(config)) throw Unavailable(server, reference);
-            return server with { ImageDigest = digest!["sha256:".Length..], ImageConfigDigest = config };
+            return server with { ReleasedImageIndexDigest = indexDigest, ImageDigest = digest!["sha256:".Length..], ImageConfigDigest = config };
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or KeyNotFoundException or FormatException)
         {
@@ -109,7 +109,7 @@ internal sealed class PlatformReleasedImages(
                 throw LoadedMismatch(server);
             return new
             {
-                server.ResourceId, catalogImage = server.Image, expectedReference = server.ImmutableImage,
+                server.ResourceId, catalogImage = server.Image, indexDigest = server.ReleasedImageIndexDigest, expectedReference = server.ImmutableImage,
                 expectedManifestDigest = "sha256:" + server.ImageDigest, expectedConfigDigest = server.ImageConfigDigest,
                 observedReference = fields[2], observedImageId = fields[1], containerId,
             };

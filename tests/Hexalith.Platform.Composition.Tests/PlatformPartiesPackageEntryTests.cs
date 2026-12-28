@@ -184,6 +184,8 @@ public sealed class PlatformPartiesPackageEntryTests
             root.GetProperty("qualificationCredit").GetBoolean().ShouldBeFalse();
             JsonElement image = root.GetProperty("images").EnumerateArray().Single();
             image.GetProperty("resourceId").GetString().ShouldBe(resolved.ResourceId);
+            using var index = JsonDocument.Parse(evidence.Tag);
+            image.GetProperty("indexDigest").GetString().ShouldBe(index.RootElement.GetProperty("digest").GetString());
             image.GetProperty("catalogImage").GetString().ShouldBe(server.Image);
             image.GetProperty("expectedReference").GetString().ShouldBe(evidence.Reference);
             image.GetProperty("expectedManifestDigest").GetString().ShouldBe("sha256:" + resolved.ImageDigest);
