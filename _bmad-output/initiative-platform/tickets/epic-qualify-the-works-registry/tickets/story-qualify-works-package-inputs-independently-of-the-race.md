@@ -20,9 +20,11 @@ risk: high
 
 **Repository owner** · Works and CiCd · delivery with Builds release owners
 
-The reviewer reassesses independent package eligibility against the 13.27 records and three protected policy decisions. Readiness requires an explicit positive 13.18 disposition.
+The reviewer reassesses independent package eligibility against fresh records satisfying 13.27 and three protected policy decisions. Readiness requires an explicit positive 13.18 disposition.
 
-**Reassessment only · 25 December 2026.** Preserve the [13.11 input](story-rehearse-the-released-registry-binding-offline.md) and [original blocked result](story-qualify-works-package-inputs-independently-of-the-race-result.md). Require [13.27 · Owner records](story-prepare-the-three-works-package-policy-records.md) and independently authenticated Works, Builds and CiCd decisions before [explicit review](../epic-qualify-the-works-registry.md#reassess-1318). Use the [13.26 locked offline checks](story-render-manual-works-qualification-on-main-with-parity-held.md#verification) for the new render. Record the disposition separately from any action permission. Keep [13.13 · Readiness](story-check-registry-readiness-and-redact-evidence-automatically.md) held on any gap.
+**31 December 2026 · Blocked.** [Current release evidence and owner decisions](../epic-qualify-the-works-registry.md#reassess-1318) govern the next review. EventStore 8.1.0 passed producer qualification. Works 2.3.0 used EventStore 8.0.0 in Release and draft completion. The standard release changes grant no pre-parity exception. [13.30](../review/13-30-advisory-comparison.json) invalidated the original 13.27 packet. Preserve it as a refusal case only. [Works 1B, Builds 2B and CiCd 3B](../epic-qualify-the-works-registry.md#owner-decisions-for-readiness) each remain **WITHHELD** pending authenticated records on the same fresh selection. No action is authorized.
+
+**Original review scope · 25 December 2026.** Preserve the [13.11 input](story-rehearse-the-released-registry-binding-offline.md) and [original blocked result](story-qualify-works-package-inputs-independently-of-the-race-result.md). Require [13.27 · Owner records](story-prepare-the-three-works-package-policy-records.md) and independently authenticated Works, Builds and CiCd decisions before [explicit review](../epic-qualify-the-works-registry.md#reassess-1318). Use the [13.26 locked offline checks](story-render-manual-works-qualification-on-main-with-parity-held.md#verification) for the new render. Record the disposition separately from any action permission. Keep [13.13 · Readiness](story-check-registry-readiness-and-redact-evidence-automatically.md) held on any gap.
 
 ## Requirements
 
@@ -41,7 +43,7 @@ Use inert fixtures in isolated copies. No provisioning, listeners, live tests, p
 
 | Input or condition | Required observation |
 | --- | --- |
-| Current delivered graph | Detect that ci.yml includes custom-platform-parity, the coordinator requires exactly one race, and Builds requires eligible green CI for the exact release SHA. Refuse this path while held. |
+| Current delivered graph | Detect automatic `custom-platform-parity` and the required race. Check Create (accepted delivery and exact-SHA ordinary CI) separately from Complete (marked draft, possibly an ancestor, without those Create checks). Refuse both while held. |
 | Rehearsed package-only job on disposable owner exports | Use the real product and package checks, verified prerequisite versions, exact test inventory and hashes. No parity command, Registry host, XML, credentials or side effects. |
 | Proposed delivery and latest-run fixtures | Show the exact owner decision needed for a supported package-only release. Fail on missing approval, stale SHA, changed product, missing check, cancelled or superseded attempt. |
 | Feed the package report to full parity validation | Reject it. Preserve all R1–R11 proofs, callback checks, rollback and the race requirement for later independently authorized work. |

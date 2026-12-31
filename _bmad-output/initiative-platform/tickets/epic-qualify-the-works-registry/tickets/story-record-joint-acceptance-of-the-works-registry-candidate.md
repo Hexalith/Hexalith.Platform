@@ -28,7 +28,7 @@ Works, Platform and EventStore assess the independent deployment evidence agains
 
 ## Engineering work
 
-1. Assemble a reproducible manifest and validation procedure **outside the candidate source**. Start with the [reviewed baseline](../epic-qualify-the-works-registry.md#selection-to-reproduce-before-engineering). Identify deployed Works first, then the Platform commit pinning it, then any later Works coordinator and its test reference separately. Verify clean physical checkout, trees, gitlinks, exact Release binaries and catalogs again at decision time. No circular gitlinks or coordinator substitution.
+1. Assemble a reproducible manifest and validation procedure **outside the candidate source**. Start with the [final synchronized inputs](../epic-qualify-the-works-registry.md#independent-review-and-hold-sequence). Identify deployed Works first, then the Platform commit pinning it, then any later Works coordinator and its test reference separately. Verify clean physical checkout, trees, gitlinks, exact Release binaries and catalogs again at decision time. No circular gitlinks or coordinator substitution.
 2. Bind EventStore, Builds, CiCd delivery, generated locks, official package inventory and producer proofs, guard hashes, effective routing and grants, operator approval references, 13.1 renewal evidence and 13.2 hosted ledger. Reconcile expected and loaded artifacts, declared and executed suites, configuration hashes and required counts. Report prior exclusions and unexecuted tests with their actual disposition. Archive comparison never counts as execution.
 3. Enforce candidate policy v1. Verify policy adoption, accepted tooling and integration qualification. Require authenticated exact-source package-mode CI on a disposable GitHub-hosted runner with runner ownership and cleanup. Validate decision issuer, repository, module, target, run, attempt and no-reuse lineage. A merge decision requires the committed merge result for the current head/base pair. A release decision needs its own fresh exact-commit run. Only the latest gate-issued attempt for the pending request can qualify. Every newer attempt supersedes earlier passes, even if pending, failed, cancelled or withdrawn.
 4. Record the outcome, manifest hash, immutable run links, supporting file hashes, reviewer identities, roles, UTC times, dispositions, limitations and any blocker with its owner. Validate all bindings before handoff. No new code commit may inherit an earlier decision. If the review itself changes candidate bytes, review the delta and rerun qualification.
@@ -40,8 +40,8 @@ Works, Platform and EventStore assess the independent deployment evidence agains
 | Protocol | Evidence each owner reviews |
 | --- | --- |
 | Admission | A1 and A2 on the exact committed request. One intended parent admitted. Neither wrong authority nor another valid parent advances a target. |
-| Effect identity | Admission, reservation, authorization, creation, attachment and bookkeeping mappings. Fresh verified retry with stable identity, exact bytes and refusal of altered bindings. |
-| Receipts and creation | C1–C3 with separate stale miss, outage and replay evidence. Include EventStore G1 vectors for atomicity, collision quarantine, retained floor and lost-ack success, refusal and no-op replay. |
+| Effect identity | All seven mappings including admission, reservation, authorization, creation, attachment, winning bookkeeping and conflict (`RecordChildConflict`). Fresh verified retry with stable identity, exact bytes and refusal of altered bindings. |
+| Receipts and creation | C1–C3 with separate stale miss, outage and replay evidence. Require signed conflict replay and collision quarantine on the same deployment. Include EventStore G1 vectors for atomicity, collision quarantine, retained floor and lost-ack success, refusal and no-op replay. |
 | Wait occurrence | Bookkeeping follows matching attachment. Preserve prior waits. Step 6 must show one winning wait and no losing wait. Story 6.3 owns the installation witness, digest binding, serialized comparison and obsolete no-op replay after same-child reinstall. |
 
 ## Invariants & Boundaries
@@ -56,14 +56,14 @@ Works, Platform and EventStore assess the independent deployment evidence agains
 | Case | Input | Required observation and check |
 | --- | --- | --- |
 | E13-REQ-05 | One complete policy-compliant attempt, all four rows accepted by each authorized owner | Independently recompute artifact hashes and verify decision bindings. Produce GO with the exact deployed Works, Platform and coordinator identities and the remaining Works checks. |
-| E13-REQ-06 | Omit or reject one row, alter a pin, base, grant, loaded artifact or coordinator, or pair an earlier pass with a newer failed attempt | NO-GO. Identify the changed input or missing owner and the required rerun or decision. Stop before Works dispatch. |
+| E13-REQ-06 | Omit a leg or reject one row, alter a pin, base, grant, loaded artifact or coordinator, or pair an earlier pass with a newer failed attempt | NO-GO. Identify the changed input or missing owner and the required rerun or decision. Stop before Works dispatch. |
 | E13-REQ-06 | Local bundle review, preparation, baseline-only, withdrawn or cancelled run, unexecuted required case or diagnostic receipt | Refuse acceptance. Preserve supporting results under their original labels. |
 
 ### Downstream contract for Works only
 
 After GO, Works rechecks the handoff under the existing 6.1 plan, including G1 and G5. It owns exactly one passing `TwoParentsRaceThroughRegistryAndPersistOneChildAndAttachedEdge` in `gate/platform-recovery.xml`. Keep the two leases across restart and drain all four histories. Rebuild the Registry and replay both parents. Require one fenced reservation, authorization, child, attachment, winning spawn and wait, with durable losing refusal and no losing spawn or wait.
 
-Keep these six records once in order in `gate/persisted-states.jsonl`. Compare heads, owner and fence to the drained post-restart baseline through retries and denials.
+Preserve the six original observations and the subsequent conflict replay required by the [December 27 handoff](../../../../../../works/_bmad-output/initiative-works/tickets/epic-authoritative-work-trees-and-child-recovery/epic-authoritative-work-trees-and-child-recovery.md#story-61-cross-repository-qualification). Require each once in order after binary preflight in `gate/persisted-states.jsonl`.
 
 1. `registry-before-restart`
 2. `registry-race-after-restart`
@@ -71,6 +71,9 @@ Keep these six records once in order in `gate/persisted-states.jsonl`. Compare h
 4. `registry-fresh-pair`
 5. `registry-consumed-authorization-denied`
 6. `registry-ordinary-denials`
+7. `child-conflict-replayed`
+
+Hold Registry, child, winner and loser heads at 6/1/6/4 from settlement through retries and denials. The seventh observation must show 7/1/7/4 after one additional Registry refusal and one parent conflict. Preserve prefixes, owner and fence with no extra creation or wait.
 
 Require the same run's `gate/ledger.json` SHA-256 bindings to XML and states, R1–R11 and complete fleet rollback. These are future Works checks. Do not generate them or require the race to approve Step 5b.
 
