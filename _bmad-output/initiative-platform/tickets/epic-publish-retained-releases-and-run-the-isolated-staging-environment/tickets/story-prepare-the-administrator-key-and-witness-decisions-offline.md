@@ -127,7 +127,7 @@ Verify: Distinguish release without opening from decryption followed by device l
 
 ## Notes
 
-Review: 2026-12-31 — The [one-page recovery evidence review](../review-s442-recovery-evidence.md) found neither guarantee established. The offline risk review brief changes no requirement or authority.
+Review: 2026-12-31 — The [one-page recovery evidence review](../review-s442-recovery-evidence.md) found neither guarantee established. The product and architecture reviews found that advance notice cannot establish a later opening. All requirements and holds remain in force.
 
 Decision: 2026-12-31 — Reconcile the Administrator’s [completed recovery discussion](#private-evidence-review) through 45A with the [blocked result](story-prepare-the-administrator-key-and-witness-decisions-offline-result.md). The finding closes the discussion only. Keep both reviews withheld under standing AD-6 and preserve all [operational holds](../staging-sequence.md#administrator-mfa-holds).
 
