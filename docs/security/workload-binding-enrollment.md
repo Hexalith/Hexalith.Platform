@@ -169,7 +169,7 @@ before adoption. Its verified child lease binds the protected manifest digest.
 The issuer and consumer then require two additional EventStore-to-Tenants
 `domain-service:process` grants. Both bind actor `admin-user` and storage tenant
 `system`, one for `global-administrators` and one for `tenants`. External enrollment,
-the cold fixture and Projects retain their existing inventories. The profile does
+the cold fixture and Projects have separate inventories. The profile does
 not confer human administrator authority.
 
 ## Disposable run-owned enrollment
@@ -241,6 +241,14 @@ Tenants. It provides fresh loopback Redis and private catalog custody and keeps
 human authentication on the ordinary AppHost realm. If the Aspire dashboard tunnel
 times out, add `env ASPIRE_ENABLE_CONTAINER_TUNNEL=false` after `run-with-temp`
 for that invocation. [Aspire container networking](https://aspire.dev/fundamentals/container-networking/#disable-the-container-tunnel)
+
+The disposable Projects profile verifies 18 signed probes. Three bind EventStore's
+`domain-service:process` callback to the fixed human fixture actor
+`projects-disposable-owner`. Tenants receives the `global-administrators` and
+`tenants` commands in storage tenant `system`. Projects receives `projects`
+commands in the selected disposable tenant. These bindings preserve the human
+actor through dispatch. The caller still needs independent human authorization.
+Keep the bootstrap source read bound to `platform:global-administrators`.
 
 Before starting the child, the launcher creates a private 0700 run directory,
 0600 files, a private CA and localhost certificate, and a process-scoped

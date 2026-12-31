@@ -136,8 +136,20 @@ def projects_inventory(tenant):
         (receiver, "domain-service:" + operation, {})
         for receiver in ("projects", "tenants") for operation in DOMAIN_CALLBACK_OPERATIONS
     ]
+    # EventStore binds administrator commands to the human actor and the resolved storage scope.
+    administrator_callbacks = [
+        (receiver, "domain-service:process", {
+            "eventstore:bound-tenant": storage_tenant, "eventstore:bound-domain": domain,
+            "eventstore:bound-actor": "projects-disposable-owner",
+        })
+        for receiver, domain, storage_tenant in (
+            ("tenants", "global-administrators", "system"),
+            ("tenants", "tenants", "system"),
+            ("projects", "projects", tenant),
+        )
+    ]
     permissions = {
-        "eventstore": [*unbound_callbacks,
+        "eventstore": [*unbound_callbacks, *administrator_callbacks,
             ("projects", "domain-service:query", {
                 "eventstore:bound-tenant": tenant, "eventstore:bound-domain": "projects", QUERY_DIGEST: "A" * 64,
             }),
