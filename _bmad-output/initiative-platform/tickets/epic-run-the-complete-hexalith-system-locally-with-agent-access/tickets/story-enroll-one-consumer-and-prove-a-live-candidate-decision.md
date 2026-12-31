@@ -10,7 +10,7 @@ context:
   - docs/contracts/test-environment-v1.md
   - _bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md
   - _bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-prove-candidate-artifact-identity-in-ci-evidence-result.md
-after: [17]
+after: [17, 30]
 refined: true
 hitl: true
 risk: high

@@ -59,13 +59,139 @@ risk = "low"
 v6_key = "3-5-provide-the-synthetic-tenant-in-local-and-ci-environments"
 
 [[entry]]
+id = 19
+type = "story"
+title = "Check Builds and EventStore compatibility before changing pins"
+description = "Platform maintainers can reproduce the tool and catalog disagreements and assess one proposed release set before adoption."
+verify = "Compare both release sources against the committed tree twice and reject a crossed tool or EventStore snapshot."
+covers = ["R5", "R7", "R19"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "eng/tuple-source-preparation.md", "docs/package-catalog-qualification.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md"]
+after = ["1.2", "1.4", "2.14"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 20
+type = "story"
+title = "Align Platform with released Builds and EventStore packages"
+description = "After owner approval of the comparison, Platform resolves one authenticated catalog for source and package consumers. Runner owners can use the verified Platform revision."
+verify = "Audit the committed tuple, regenerate the binding for comparison and run all three catalog checks plus exact-source gates."
+covers = ["R5", "R7", "R8", "R9", "R19"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "eng/tuple-source-preparation.md", "docs/package-catalog-qualification.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md"]
+after = [19, 2, 3, "1.9"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 21
+type = "story"
+title = "Run EventStore checks from the direct Platform workspace"
+description = "EventStore supplies a green isolated tier in the aligned Platform workspace followed by real gateway checks for the other runners."
+verify = "Run the Contracts project with release inventory and both declared profiles, then check hosted diagnostic classification."
+covers = ["R2", "R3", "R7", "R10"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md"]
+after = [20, "1.10", "2.9"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 22
+type = "story"
+title = "Run Memories retention with the declared secure binding"
+description = "Memories exercises retention through the ready gateway and supplies a verified bound read configuration for dependent owners."
+verify = "Run the isolated project, retention profile and package diagnostic, then omit the binding in a private refusal case."
+covers = ["R2", "R3", "R10", "R19"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md"]
+after = [21, "2.12"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 23
+type = "story"
+title = "Move McpCli integration tests to the runner descriptor"
+description = "McpCli exercises the aligned gateway through a runner descriptor in both modes and provides the generic client for connected checks."
+verify = "Run both declared profiles and verify missing or foreign descriptors fail without starting a second host."
+covers = ["R2", "R3", "R10", "R16", "R17"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-1-evidence-for-the-complete-local-environment-result.md"]
+after = [21, "1.11", "2.2"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 24
+type = "story"
+title = "Run Tenants with Memories and the synthetic tenant"
+description = "Tenants adopts the released runner and declares the verified Memories dependency so downstream minima can use its synthetic tenant."
+verify = "Check adoption, tenant creation, descriptor suites and the resilience hook on the same revision."
+covers = ["R2", "R3", "R10", "R14"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-1-evidence-for-the-complete-local-environment-result.md", "docs/domain-module-enrollment.md"]
+after = [22, 5, "1.13"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 25
+type = "story"
+title = "Restore the Parties reference runner and attached profiles"
+description = "Parties runs with the adopted tenant dependency and one producer across all four profiles for lifecycle verification."
+verify = "Check both adoption outputs, run the ordinary profiles and prepare the owned and attached pair with the released executor."
+covers = ["R2", "R3", "R9", "R10", "R11"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md", "docs/domain-module-enrollment.md", "eng/lifecycle-qualification/README.md"]
+after = [24, "1.12", "2.9"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 26
+type = "story"
+title = "Run the Folders domain and workers through declared suites"
+description = "Folders runs its domain and workers with the verified Memories binding and tenant task for Projects."
+verify = "Build the parity generator before isolated tests, then run adoption and the two descriptor suites."
+covers = ["R2", "R3", "R7", "R10"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-1-evidence-for-the-complete-local-environment-result.md", "docs/domain-module-enrollment.md"]
+after = [24, "1.13"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 27
+type = "story"
+title = "Run Projects durable checks with a sealed native build"
+description = "Projects runs both durable profiles against its declared dependency closure with one compatible Aspire host and a sealed package build."
+verify = "Run the source suite and the prepared package suite, then refuse a changed receipt digest."
+covers = ["R2", "R3", "R5", "R9", "R10"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-record-sm-2-evidence-across-every-workspace-result.md", "docs/domain-module-enrollment.md"]
+after = [25, 26, "1.13"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
 id = 6
 type = "story"
 title = "Run all seven MVP modules together locally"
 description = "One command to start the complete MVP environment."
 verify = "Verify that eventStore, Tenants, Parties, Folders, Projects, McpCli and Memories start with their required supporting components, through one composed `eventstore` host that includes Folders' adapters."
 covers = ["R1", "R6"]
-after = []
+after = [20, 22, 23]
 hitl = false
 risk = "low"
 v6_key = "3-6-run-all-seven-mvp-modules-together-locally"
@@ -77,7 +203,7 @@ title = "Discover enabled operations through connected McpCli"
 description = "McpCli to discover exactly the operations the selected environment can execute."
 verify = "Verify that it binds one gateway, issuer, audience and token source, with no mixing or fallback between environments."
 covers = ["R4", "R15", "R17", "R19"]
-after = []
+after = [6, 23]
 hitl = false
 risk = "low"
 v6_key = "3-7-discover-enabled-operations-through-connected-mcpcli"
@@ -89,10 +215,48 @@ title = "Execute and refuse operations through local McpCli CLI and MCP"
 description = "CLI and stdio MCP invocations to execute permitted agent-eligible operations and refuse everything else."
 verify = "Verify that it executes through the local gateway with the expected result."
 covers = ["R4", "R13", "R15"]
-after = []
+after = [7]
 hitl = false
 risk = "low"
 v6_key = "3-8-execute-and-refuse-operations-through-local-mcpcli-cli-and-m"
+
+[[entry]]
+id = 10
+type = "story"
+title = "Record SM-1 evidence for the complete local environment"
+description = "SM-1 demonstrated and recorded for all seven modules.\n\nAs a Platform maintainer,\nI want SM-1 demonstrated and recorded for all seven modules,\nSo that local MVP acceptance rests on evidence, not claims.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-1, FR-1, FR-12, SM-C5\n\n**Acceptance Criteria:**\n\n**Given** the complete local environment\n**When** it starts\n**Then** all seven modules and their required supporting resources become ready under the effective deadline\n**And** the record holds the actual duration, any override, the source revision, loaded identities and diagnostics\n\n**Given** each enabled module that declares agent-eligible operations\n**When** named commands and queries are executed through the CLI and through MCP\n**Then** each returns the expected result\n**And** the record names every demonstrated operation (an empty catalog cannot satisfy this)\n\n**Given** refusal cases\n**When** they are run\n**Then** ineligible, disabled-module, mismatched-contract and unauthorized invocations are refused and recorded"
+verify = "Verify that all seven modules and their required supporting resources become ready under the effective deadline."
+covers = ["R1", "R4"]
+after = [6, 7, 8]
+hitl = false
+risk = "low"
+v6_key = "3-10-record-sm-1-evidence-for-the-complete-local-environment"
+
+[[entry]]
+id = 11
+type = "story"
+title = "Record SM-2 evidence across every workspace"
+description = "SM-2 demonstrated in each domain-module workspace and for each technical module.\n\nAs a Platform maintainer,\nI want SM-2 demonstrated in each domain-module workspace and for each technical module,\nSo that module-workspace development is proven for the whole MVP set.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-2, FR-2, FR-3 · **Prerequisites:** Tenants, Folders and Projects adoption using the kit from Story 1.13\n\n**Acceptance Criteria:**\n\n**Given** each of the Tenants, Parties, Folders and Projects workspaces\n**When** its minimum environment runs through `hexalith-module debug`\n**Then** a breakpoint and a source edit in the active checkout affect the running module\n**And** only direct root-declared dependencies are initialized\n\n**Given** EventStore, Memories and McpCli in the Platform workspace\n**When** debugged\n**Then** they show the same source-debugging outcome\n\n**Given** any module that has not adopted\n**When** this story is evaluated\n**Then** SM-2 is recorded as open for that module, never as passed"
+verify = "Verify that a breakpoint and a source edit in the active checkout affect the running module."
+covers = ["R2"]
+after = [21, 22, 23, 24, 25, 26, 27]
+hitl = false
+risk = "low"
+v6_key = "3-11-record-sm-2-evidence-across-every-workspace"
+
+[[entry]]
+id = 28
+type = "story"
+title = "Verify the current Parties lifecycle and hosted cleanup"
+description = "Platform verifies the released reference runner across all nine local scenarios and independently checks hosted cleanup. Owners authorize hosted cases."
+verify = "Require all nine driver rows and inspect finalizers for success, failure and cancellation before and after readiness."
+covers = ["R3", "R6", "R9", "R10", "R11"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "eng/lifecycle-qualification/README.md"]
+after = [25, "2.8", "2.10", "2.11"]
+hitl = true
+risk = "high"
+refine = true
 
 [[entry]]
 id = 13
@@ -165,6 +329,34 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 29
+type = "story"
+title = "Freeze the inactive Memories candidate definition"
+description = "Reviewers reconcile the selected Memories suite and generic client with the aligned catalog and freeze one inactive definition for the candidate executor."
+verify = "Replay current and excluded selection, check the complete process matrix and render the managed caller without activating it."
+covers = ["R3", "R5", "R8", "R9", "R10", "R11", "R16"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "eng/candidate-consumer/README.md", "eng/tool-qualification/README.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-enroll-one-consumer-and-prove-a-live-candidate-decision-result.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-prove-candidate-artifact-identity-in-ci-evidence-result.md"]
+after = [17, 22, 23, 24]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 30
+type = "story"
+title = "Qualify and deliver the exact candidate executor"
+description = "Owners authorize the reviewed executor and issue three independent records on its final reference composition. The protected consumer can verify the public inputs before enrollment."
+verify = "Verify all three records in order, the original ZIPs, final measurements and scoped reads, then refuse a swapped executor."
+covers = ["R3", "R5", "R9", "R10", "R11"]
+invariants = ["C1", "C2"]
+context = ["_bmad-output/initiative-platform/success-measures.md", "docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "eng/lifecycle-qualification/README.md", "eng/candidate-consumer/README.md", "eng/tool-qualification/README.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-enroll-one-consumer-and-prove-a-live-candidate-decision-result.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-prove-candidate-artifact-identity-in-ci-evidence-result.md"]
+after = [28, 29]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
 id = 18
 type = "story"
 title = "Enroll one consumer and prove a live candidate decision"
@@ -173,7 +365,7 @@ verify = "Follow the approved run to its latest attempt, reproduce the evidence 
 covers = ["R3", "R5", "R9", "R10", "R11", "R16"]
 invariants = ["C1", "C2"]
 context = ["docs/contracts/candidate-and-attachment-policy-v1.md", "docs/contracts/test-environment-v1.md", "_bmad-output/initiative-platform/architecture-platform-2026-09-27/architecture-platform-2026-09-27.md", "_bmad-output/initiative-platform/tickets/epic-run-the-complete-hexalith-system-locally-with-agent-access/tickets/story-prove-candidate-artifact-identity-in-ci-evidence-result.md"]
-after = [17]
+after = [17, 30]
 hitl = true
 risk = "high"
 refine = true
@@ -191,37 +383,13 @@ risk = "low"
 v6_key = "3-9-prove-candidate-artifact-identity-in-ci-evidence"
 
 [[entry]]
-id = 10
-type = "story"
-title = "Record SM-1 evidence for the complete local environment"
-description = "SM-1 demonstrated and recorded for all seven modules.\n\nAs a Platform maintainer,\nI want SM-1 demonstrated and recorded for all seven modules,\nSo that local MVP acceptance rests on evidence, not claims.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-1, FR-1, FR-12, SM-C5\n\n**Acceptance Criteria:**\n\n**Given** the complete local environment\n**When** it starts\n**Then** all seven modules and their required supporting resources become ready under the effective deadline\n**And** the record holds the actual duration, any override, the source revision, loaded identities and diagnostics\n\n**Given** each enabled module that declares agent-eligible operations\n**When** named commands and queries are executed through the CLI and through MCP\n**Then** each returns the expected result\n**And** the record names every demonstrated operation (an empty catalog cannot satisfy this)\n\n**Given** refusal cases\n**When** they are run\n**Then** ineligible, disabled-module, mismatched-contract and unauthorized invocations are refused and recorded"
-verify = "Verify that all seven modules and their required supporting resources become ready under the effective deadline."
-covers = ["R1", "R4"]
-after = []
-hitl = false
-risk = "low"
-v6_key = "3-10-record-sm-1-evidence-for-the-complete-local-environment"
-
-[[entry]]
-id = 11
-type = "story"
-title = "Record SM-2 evidence across every workspace"
-description = "SM-2 demonstrated in each domain-module workspace and for each technical module.\n\nAs a Platform maintainer,\nI want SM-2 demonstrated in each domain-module workspace and for each technical module,\nSo that module-workspace development is proven for the whole MVP set.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-2, FR-2, FR-3 · **Prerequisites:** Tenants, Folders and Projects adoption using the kit from Story 1.13\n\n**Acceptance Criteria:**\n\n**Given** each of the Tenants, Parties, Folders and Projects workspaces\n**When** its minimum environment runs through `hexalith-module debug`\n**Then** a breakpoint and a source edit in the active checkout affect the running module\n**And** only direct root-declared dependencies are initialized\n\n**Given** EventStore, Memories and McpCli in the Platform workspace\n**When** debugged\n**Then** they show the same source-debugging outcome\n\n**Given** any module that has not adopted\n**When** this story is evaluated\n**Then** SM-2 is recorded as open for that module, never as passed"
-verify = "Verify that a breakpoint and a source edit in the active checkout affect the running module."
-covers = ["R2"]
-after = []
-hitl = false
-risk = "low"
-v6_key = "3-11-record-sm-2-evidence-across-every-workspace"
-
-[[entry]]
 id = 12
 type = "story"
 title = "Record SM-3 evidence across every MVP module"
 description = "SM-3 demonstrated for every MVP module, locally and in CI.\n\nAs a Platform maintainer,\nI want SM-3 demonstrated for every MVP module, locally and in CI,\nSo that test execution and lifecycle are proven for the whole MVP set.\n\n**Repo:** Hexalith.Platform · **Covers:** SM-3, FR-4, FR-5, SM-C4 · **Prerequisites:** module adoption; McpCli test-AppHost migration to the descriptor\n\n**Acceptance Criteria:**\n\n**Given** each MVP module\n**When** its declared minimum environment and its required local and CI integration checks run from its workspace\n**Then** they pass through runner-owned environments\n**And** isolated tests run first without Platform\n\n**Given** CI runs for module candidates\n**When** recorded\n**Then** each identifies the candidate revision and the expected and loaded artifacts\n**And** substituted or uncommitted inputs are refused, and a baseline-only run is labelled\n\n**Given** the lifecycle scenarios from Story 2.10\n**When** they repeat after any lifecycle change\n**Then** the results are recorded again\n\n**Given** any module that has not adopted\n**When** this story is evaluated\n**Then** SM-3 is recorded as open for that module"
 verify = "Verify that they pass through runner-owned environments."
 covers = ["R3"]
-after = []
+after = [21, 22, 23, 24, 25, 26, 27, 28, 9]
 hitl = false
 risk = "low"
 v6_key = "3-12-record-sm-3-evidence-across-every-mvp-module"
