@@ -13,7 +13,7 @@ context:
   - _bmad-output/initiative-platform/tickets/epic-enroll-the-agents-host-composition-ext-host-1/tickets/story-resolve-operational-keys-and-opaque-provider-references-thro-result.md
   - docs/implementation/story-5-4-coupled-delivery-2026-10-25/owner-decisions.json
 after: [4]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
