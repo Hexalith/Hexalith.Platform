@@ -1,7 +1,7 @@
 ---
 title: "Offline SoloOperatorV1 manifest verification"
 ticket: 3
-status: built
+status: done
 interactive: true
 review: "medium"
 baseline_revision: "6a870ca208faadc75623bfa2de8e7d0ddb3ca3d1"

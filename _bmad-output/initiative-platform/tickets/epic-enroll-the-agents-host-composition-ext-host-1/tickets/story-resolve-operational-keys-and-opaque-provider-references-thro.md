@@ -13,7 +13,7 @@ context:
   - docs/implementation/story-5-4-coupled-delivery-2026-10-25/owner-decisions.json
   - references/Hexalith.Agents/_bmad-output/initiative-agents/architecture-agents-2026-06-23-2/architecture-agents-2026-06-23-2.md
 after: [3]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
@@ -109,6 +109,7 @@ Verify the existing manifest vector through the adapter plus the M1–M6 regress
 
 ## Notes
 
-- **12.3 review, 2026-12-27.** The independent M1 calculation matches the known answer. The seven-file digest matches the [receipt](story-verify-solooperatorv1-manifests-with-a-dedicated-system-key-result.md). It reports 55 manifest cases, 93 focused passes and 319 including regressions, zero skips. Accepting this local work is a separate board decision. Use the 64-hex-digit tag, UTC `Z` issuance and nonempty decision and evaluation arrays as synthetic fixtures only. Platform and Agents must confirm shared vectors before production reliance. Agents 5.5 retains startup and every-readiness `OpenDecision` refusal.
+- **12.3 review, 2026-12-27.** The independent M1 calculation matches the known answer. The seven-file digest matches the [receipt](story-verify-solooperatorv1-manifests-with-a-dedicated-system-key-result.md). It reports 55 manifest cases, 93 focused passes and 319 including regressions, zero skips. The source comparison applies to the original build at `8970f946`. Use the 64-hex-digit tag, UTC `Z` issuance and nonempty decision and evaluation arrays as synthetic fixtures only. Platform and Agents must confirm shared vectors before production reliance. Agents 5.5 retains startup and every-readiness `OpenDecision` refusal.
 - **Owner follow-up.** All six current operational references remain open. Target, integration date and installed command with independently pinned inputs await separate owner acceptance. Neither old four-path enrollment nor the single credential qualification case proves this adapter. Keep the gap in authenticated write history open.
 - **High risk.** A wrong binding can disclose a credential across tenants. Beyond S1, repeat the cancelled A lookup while B completes on the same opaque handle. Confirm only B can receive its own positive observation.
+- Decision: 2026-12-31. Close 12.3 and 12.4 for offline scope only. The [12.4 receipt](story-resolve-operational-keys-and-opaque-provider-references-thro-result.md#operational-boundary) describes the build before ticket approval. Its 15-file digest matches the implementation in `2f3b86ea`. The current inventory endpoints cannot supply the stronger proof used in the fixtures. Installed interoperability and owner acceptance remain open.

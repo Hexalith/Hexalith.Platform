@@ -1,7 +1,7 @@
 ---
 title: "Resolve operational keys and opaque Provider references through Dapr"
 ticket: 4
-status: built
+status: done
 interactive: true
 review: "medium"
 baseline_revision: "0765fc3d40b62c146fce2268a9d6a51e8a44877b"
