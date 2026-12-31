@@ -6,6 +6,12 @@ public sealed class PlatformIdentityOptions
     /// <summary>Gets or sets configured trusted issuer identifiers for operator verification.</summary>
     public string[] TrustedIssuers { get; set; } = [];
 
+    /// <summary>Gets or sets the dedicated Party-only approver resolver workload. Disabled by default.</summary>
+    public string? ApproverResolver { get; set; }
+
+    /// <summary>Gets or sets the authenticated caller scheme for protected current reads.</summary>
+    public string? CallerScheme { get; set; }
+
     /// <summary>Gets or sets trusted provisioning workloads.</summary>
     public string[] ProvisioningSources { get; set; } = [];
 

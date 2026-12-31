@@ -622,8 +622,18 @@ public sealed class EventStoreExtensionCompositionTests
         using JsonDocument report = JsonDocument.Parse(await readiness.Content.ReadAsStringAsync(TestContext.Current.CancellationToken).ConfigureAwait(true));
         JsonElement entry = report.RootElement.GetProperty("results").GetProperty("eventstore-extensions");
         entry.GetProperty("status").GetString().ShouldBe("Healthy");
-        entry.GetProperty("data").GetProperty("platform-test").GetInt32().ShouldBe(1);
-        entry.GetProperty("description").GetString().ShouldNotBeNull().ShouldContain("platform-test@1 (" + Package + ")");
+        entry.GetProperty("reason").GetString().ShouldBe("ok");
+        entry.TryGetProperty("data", out _).ShouldBeFalse();
+        entry.TryGetProperty("description", out _).ShouldBeFalse();
+
+        // EventStore 8.2 keeps extension identities in the in-process health report.
+        HealthReport health = await factory.Services.GetRequiredService<HealthCheckService>()
+            .CheckHealthAsync(registration => registration.Name == "eventstore-extensions", TestContext.Current.CancellationToken)
+            .ConfigureAwait(true);
+        HealthReportEntry extension = health.Entries["eventstore-extensions"];
+        extension.Status.ShouldBe(HealthStatus.Healthy);
+        extension.Data["platform-test"].ShouldBe(1);
+        extension.Description.ShouldNotBeNull().ShouldContain("platform-test@1 (" + Package + ")");
     }
 
     [Fact]

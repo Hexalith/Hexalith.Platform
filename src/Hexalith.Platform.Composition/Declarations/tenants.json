@@ -233,6 +233,16 @@
                 "authorizationPolicy": "authenticated"
               },
               {
+                "name": "create-run-tenant",
+                "kind": "command",
+                "authorizationPolicy": "authenticated"
+              },
+              {
+                "name": "disable-run-tenant",
+                "kind": "command",
+                "authorizationPolicy": "authenticated"
+              },
+              {
                 "name": "list-tenants",
                 "kind": "query",
                 "authorizationPolicy": "authenticated"
@@ -555,6 +565,15 @@
             "operations": [
               "create-tenant",
               "get-tenant"
+            ]
+          },
+          {
+            "name": "tenant-run-lifecycle",
+            "surface": "tenant-api",
+            "operations": [
+              "create-run-tenant",
+              "get-tenant",
+              "disable-run-tenant"
             ]
           },
           {

@@ -1,0 +1,1379 @@
+{
+  "current": {
+    "auditSteps": {
+      "builds-pin": 0,
+      "dotnet-info": 0,
+      "published-artifacts": 1,
+      "revision": 0
+    },
+    "catalog": {
+      "blob": "960020a7672ceb053a34822870e12ba2f045bad4",
+      "path": "Props/Directory.Packages.props",
+      "sha256": "8652e3c43cb43f32700df147c5ca513e8e7a424c121146aeda24ee5be9756b13",
+      "sourceRevision": "2d3665a65ca6647b57537dffa4351f0e4e8e659d"
+    },
+    "eventStore": "<HexalithEventStoreVersion Condition=\"'$(HexalithEventStoreVersion)' == ''\">8.2.0</HexalithEventStoreVersion>",
+    "eventStoreLock": [
+      "Hexalith.EventStore.Admin.Abstractions",
+      "Hexalith.EventStore.Aspire",
+      "Hexalith.EventStore.Client",
+      "Hexalith.EventStore.Contracts",
+      "Hexalith.EventStore.DomainService",
+      "Hexalith.EventStore.Gateway",
+      "Hexalith.EventStore.Server",
+      "Hexalith.EventStore.ServiceDefaults"
+    ],
+    "executor": "6.25.1+29b3dcba9735912b0e321dc5b2287313eb6d490e",
+    "exit": {
+      "appHost": 0,
+      "audit": 1,
+      "buildsTuple": 0,
+      "catalog": 0,
+      "eventStoreProperty": 0,
+      "packages": 0,
+      "peelTag": 0,
+      "provenance": 0,
+      "releaseTag": 0,
+      "revision": 0
+    },
+    "provenance": {
+      "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+      "repository": "Hexalith.EventStore",
+      "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+      "source": "module/hexalith.module-manifest.v2.json",
+      "version": "8.0.0"
+    },
+    "refusal": "Builds release tag v6.25.1 names commit 29b3dcba9735912b0e321dc5b2287313eb6d490e, but the recorded Builds gitlink is 2d3665a65ca6647b57537dffa4351f0e4e8e659d.",
+    "restore": 0,
+    "sources": {
+      "boundProvenanceSha256": "01beb10fe4a6c90d53e94a025f211a9117b39fa87c90630513106631efb1c8eb",
+      "checkoutRefusal": "Current owner gitlink differs from the committed source binding: Hexalith.EventStore",
+      "mcpUniqueIds": "3.0.10",
+      "provenanceSha256": "01beb10fe4a6c90d53e94a025f211a9117b39fa87c90630513106631efb1c8eb",
+      "qualifications": 0,
+      "snapshotSha256": {
+        "conversations": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496",
+        "eventstore": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "folders": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe",
+        "mcpcli": "79556a3d886e450cf8e7c8fedbf09e51300e8f9aa56e1cb7baedbd82a0037219",
+        "memories": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65",
+        "parties": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+        "projects": "0c1b2769941786d230430f08b852a0afc053dc5eda0d0894946e004afa6ea092",
+        "tenants": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
+      },
+      "staleBindings": {
+        "eventstore": {
+          "active": {
+            "declarationSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+            "sourceRevision": "23bcf15b2730e408a3cf2667663bda2960015d31"
+          },
+          "recorded": {
+            "declarationSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+            "sourceRevision": "b9ab1f7f9c5b21c565eba68f4f5e9f8033eec2f1"
+          }
+        },
+        "memories": {
+          "active": {
+            "declarationSha256": "309472350b25bb265584de0e12d15560da379590e24aaf60d50fec916d99a648",
+            "sourceRevision": "29f3715e0b50226860aee9042cc6d94f31338575"
+          },
+          "recorded": {
+            "declarationSha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65",
+            "sourceRevision": "a276183a4dcd3d92202ba6265d991620ff904448"
+          }
+        },
+        "parties": {
+          "active": {
+            "declarationSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+            "sourceRevision": "ede14d892381c76855c542430a1e5c346e0a73ef"
+          },
+          "recorded": {
+            "declarationSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+            "sourceRevision": "a8688a6b348611a1518b6942023c2a596b9bff67"
+          }
+        },
+        "tenants": {
+          "active": {
+            "declarationSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3",
+            "sourceRevision": "25ce2e279a43bf75eb91c96e2839f6a76c1689f1"
+          },
+          "recorded": {
+            "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746",
+            "sourceRevision": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6"
+          }
+        }
+      }
+    },
+    "version": 0
+  },
+  "releases": {
+    "6.25.1": {
+      "appHostExit": 0,
+      "archives": {
+        "Hexalith.Conversations.Contracts": {
+          "contentHash": "W+hrUx5UQh+vu/QayTCLuHtEwUvzDPVp6LhCWGDEeB3InSKZGVpVOXC/yzGaqp8ipPVYkG7B5kCfdAjPbFStgg==",
+          "sha256": "ce8e1d7ce15f65ddea8b1f6dd26e10f1f7db4f245462516d2bbfa775b7f5e0df",
+          "signature": 0,
+          "version": "2.6.1"
+        },
+        "Hexalith.Conversations.EventStoreExtensions": {
+          "contentHash": "MF2e+E3w6q3EEe70bpqk09UWdbMaJ6Xx7YoQ7LRGO1gh286+0nr7tT56ugNqypBlzTPrGrp/PbVn1O9HjXDdHA==",
+          "sha256": "f55bd6b80d6b7d76aa5c3947bca2221107f0b668368e2b89e44deacadd04dc99",
+          "signature": 0,
+          "version": "2.6.1"
+        },
+        "Hexalith.EventStore.Admin.Abstractions": {
+          "contentHash": "pSgb6eysooq+tbVJXgi5Aa7vlEvo26DRT/sIMMuJBmAdvfS712mw7R+QjTprev6djEMKVcqVXH0gkjl9qxcClg==",
+          "sha256": "31a644813206bb9940f4ee68e92249bd87b9ac35b25e27cf6f31eb00d1856c6f",
+          "signature": 0,
+          "version": "8.0.0"
+        },
+        "Hexalith.EventStore.Aspire": {
+          "contentHash": "4neyiA6dmQi8qtkJYyQk/nFErZUd1WfZeCCzGgJFWQ+VK0QTYXxY9BuXgbIAvZdGupN+4K5tnwOjrwgf+1ziDw==",
+          "sha256": "aad9fa2308a3a3bc79b9506aa3ded03ba927460512fb4c17a8dd905ddd2c2085",
+          "signature": 0,
+          "version": "8.0.0"
+        },
+        "Hexalith.EventStore.Client": {
+          "contentHash": "xI1Sw/r1z8ipIYXuL5RoETOwQbFhaTKKjvANOu3uB/sdL+QugTUB8lrY7aKtyP+bU5valbzAokrugJV1na+qDQ==",
+          "sha256": "38694d43cda4d4641921a9ce3d2c36886731ffe23bf236b3e94b0dfde36ab9fe",
+          "signature": 0,
+          "version": "8.0.0"
+        },
+        "Hexalith.EventStore.Contracts": {
+          "contentHash": "VVkz6oVcvmOKQriLzszU3hnAcXZ6qN2L8njpVK70VQVsh/pyBetun8PMUj9/OqVd7viorTH4m7q7ZoTUNXt1Cw==",
+          "contractsDll": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+          "sha256": "4586658ec5e0e7a804c052cc35fef40bbc71e049ca9ae09649c739479a1329de",
+          "signature": 0,
+          "version": "8.0.0"
+        },
+        "Hexalith.EventStore.DomainService": {
+          "contentHash": "gGSOBdN+q2ky4pCvvUoU1DRWKeO/xHQ0gbYYa7E9kcnk/5Pr+sJ/ysYg7Kv903/oxpbSPD1ntrzZk9s2irjhmg==",
+          "sha256": "c1fff6bad53acd0dc1d69191586e089ab5148e1cc79f1a76b33763f6d5415585",
+          "signature": 0,
+          "version": "8.0.0"
+        },
+        "Hexalith.EventStore.Gateway": {
+          "contentHash": "VMUistb/0NE2h79Ksnl4WtBc4OHhSzCL122Dn568b+nAzYaLYaPdMNee6m1V17fdhKIgmltV4PgLiGFcsztygg==",
+          "sha256": "b4124fdb889b7b215ec22a73f0cf882079ce398a4f409f1fc14dec2d2439f641",
+          "signature": 0,
+          "version": "8.0.0"
+        },
+        "Hexalith.EventStore.Server": {
+          "contentHash": "8ZO4R3SH9o/TxptI08PYpBmPmHJdYsnmqDYmpQf58Gx5+HnM84/jj5yrpPwYzFLgI1As3Lmq5Np7mkNh89F6sA==",
+          "sha256": "5531bdd0089dab042ed28b28cbfde62c6dd0dde4e17faafcd2e21455de9572d3",
+          "signature": 0,
+          "version": "8.0.0"
+        },
+        "Hexalith.EventStore.ServiceDefaults": {
+          "contentHash": "3JNskTwgP4ZGFFy6ukOLG+M+MrfSVN187bcKhIz3LQk0aiYrvtSTZvh0BjKNTowQIUjYm+Jeu7duFifH8c7crw==",
+          "sha256": "25c67e62d369006e80e6b6b5219a6076ac3a909e6220997a5ac73a111afafe72",
+          "signature": 0,
+          "version": "8.0.0"
+        },
+        "Hexalith.Folders.Contracts": {
+          "contentHash": "ueewNu5JigIxXAT4NAlhKqGGoB0P5r30vwAswKHqIKN35HM09szxhdp28w7JzDyu26vzDZN6NjyDlQgQgOoBWQ==",
+          "sha256": "c62d03294a2e4f9fe1c36ab0fd6341514f9779c15cd1e4f3735055cef08ec5f1",
+          "signature": 0,
+          "version": "2.7.5"
+        },
+        "Hexalith.Folders.EventStoreExtensions": {
+          "contentHash": "oS6QANnIlCeXMtCEZwAyrwtYOvvo1REHyOvWmeJsCGr09HwZCgKruKavSZYpMpJQjVx77dRPqsCa7vqgfhDQNw==",
+          "sha256": "d590b72b711e9049db104590bbd67b1612561fa4f6cdf4fbc278a29b0fa3a0df",
+          "signature": 0,
+          "version": "2.7.5"
+        },
+        "Hexalith.McpCli.Abstractions": {
+          "contentHash": "yDlPYR5fn/BUJCKmZV0bw9vxaM71Rc7R1zd4bHwnIWteJuJaXIgB7kA0uEn5ioQ40JnK2qeEvy56XzCMquDM2Q==",
+          "sha256": "9ac72501fdd56bccda86aa8a5589f5a8e77cbe2b730fe34c1b422566c65be3ea",
+          "signature": 0,
+          "version": "6.0.5"
+        },
+        "Hexalith.Memories.Client.Rest": {
+          "contentHash": "jPa+744DC87IgfYpC+KWxabEnedA7vhsB8kggBp/YgIgMZR7JdlAIZzEKStb8bRu6O+HGWXZtQg4jN/OGIblcg==",
+          "sha256": "bb87c63642607bc011404dff36794f20aeb6d94357b8b955102492a03da269e6",
+          "signature": 0,
+          "version": "4.4.0"
+        },
+        "Hexalith.Memories.Contracts": {
+          "contentHash": "XLp/g6UGl9RGsAo8oNTyscYeSu/TSkopL2p7N4YZwR+gcDLG3F28jFD2revnfPa1EqqhBAH/nhYtBM9P5btBRQ==",
+          "sha256": "35bde0956b0eed5aa64b169ab32d44ff735a60469b1ee7e5c909fca64649fe31",
+          "signature": 0,
+          "version": "4.4.0"
+        },
+        "Hexalith.Memories.EventStore": {
+          "contentHash": "H5R+AebbA5qMFaXDvxgX5IaiGIQdJMWKVgr/MQAWnKF6fvpEFnsmqqfisdgfRiaApUj8Wjw2tD9x5PWuwE8+3w==",
+          "sha256": "1f4980e6826458692605e77e569d316401f8358f985cdf42971dbdc7f5ba6598",
+          "signature": 0,
+          "version": "4.4.0"
+        },
+        "Hexalith.Memories.EventStoreExtensions": {
+          "contentHash": "3eeeiB4oSCQyafvf/fEN0770f4uoFhhZxybBHN3Pt+jEs6/cbWPsZgxe+rsRcGD499PaFkEboezhS4dufqkR9A==",
+          "sha256": "7b9709ca1c4413315796919c3e01556c3eef3e60d31ba23a367a35873b63b3b6",
+          "signature": 0,
+          "version": "4.4.0"
+        },
+        "Hexalith.Parties.Contracts": {
+          "contentHash": "j5EeXIto1hd38kvukfQQ7m5gQxY7SzxncqZB+AS+v/ZJgGi+ijMBkVxpCQDg0Wa2TsdD7dS8f1sUizDRA1rcNQ==",
+          "sha256": "ed525d473495062cdded4000dbff7a13c878c43962318b4a86673b5b34c4b1e6",
+          "signature": 0,
+          "version": "4.2.0"
+        },
+        "Hexalith.Parties.EventStoreExtensions": {
+          "contentHash": "fqw80GCM32s4BkiebzdfOoxjg+8RC7ljajrbIfI1iDmrzKx7GcfD8txmGNMSSgSSB38MzkdZ3pfhbIZcV1JACQ==",
+          "sha256": "6d520808dd6a0d6889ea5073dd4d7666537f61a276ae99a21bc6da85e2ed946b",
+          "signature": 0,
+          "version": "4.2.0"
+        },
+        "Hexalith.Projects.Contracts": {
+          "contentHash": "FLbR/G8RHsR+Ew/REr4iCOiCvXFXa2vq+aV+QdZ2rXr4Kvangocp3isGrLrIeU88maC9Z9vdmkpt65Zwia/qIA==",
+          "sha256": "db6c001f0a0506927de482208399f4c5c2dd4f41fbbf8fd9ff79fa9ab9abecda",
+          "signature": 0,
+          "version": "2.2.0"
+        },
+        "Hexalith.Projects.EventStoreExtensions": {
+          "contentHash": "xNdjC5ynSvF1WS7st6VdIUcasv1IpUfWJw2EuZVqaDd5lLHaNHTHIcWMPzMc4Oitq2QPxpHVWxO7aGI1ANB9tw==",
+          "sha256": "dfcf5394418e46ac380dcd6be8eca0c096ed90d8792e809fb463732efd042d2f",
+          "signature": 0,
+          "version": "2.2.0"
+        },
+        "Hexalith.Tenants.Client": {
+          "contentHash": "ja9RjtwauU6iM7GiRhJJbdif0oI8wEIgrARKZ/1lRhZoAy8KbLP7ZglCnc7RdFr5jGyLM6os5gQ4M3ZK9r9KYg==",
+          "sha256": "8c562a040df48e6890b40955480a82b723247ebe83345fee12c994f6e2df409d",
+          "signature": 0,
+          "version": "8.2.6"
+        },
+        "Hexalith.Tenants.Contracts": {
+          "contentHash": "J736m3a3BXSCp/5D685E/+sfdTbcJNsUzw2ZI+lPzNDkOSSS4CO4x8U1Y8WJ1loEdNUq5KS9IAWLXtr1FxlL5w==",
+          "sha256": "4f7b0697adddd5e11d64a4d7144981e0b6dcf57686f88698f12ff8b48521efbe",
+          "signature": 0,
+          "version": "8.2.6"
+        },
+        "Hexalith.Tenants.Server": {
+          "contentHash": "cBuwZKQjoK5K0uT7YcF+oe1YQyre+yHfcr6Tp+cquCsg3ik/kviONKcncIzY7T7lqQY1KfJHzJ90NW3xdasPSw==",
+          "sha256": "0485b5a912a569094ff6b47e34f82da2bd7865b4e3cb5463e74572fe81437105",
+          "signature": 0,
+          "version": "8.2.6"
+        }
+      },
+      "blob": "48e9074a76c5c0851e37ca2e6c47f4442e18f74d",
+      "candidateWorkflow": false,
+      "commit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+      "consumers": 44,
+      "enrollments": null,
+      "localTag": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+      "marker": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+      "ownerLockDrift": [],
+      "owners": {
+        "conversations": {
+          "commit": "8978540cfc6d8c561e17ec516a88b0f296bedbfd",
+          "localTag": "8978540cfc6d8c561e17ec516a88b0f296bedbfd",
+          "matchesProvenance": true,
+          "sha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496",
+          "version": "2.6.1"
+        },
+        "eventstore": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "localTag": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "matchesProvenance": true,
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "sourceTree": "ec9977306287217322e3e30c9ff8205a65ae545a",
+          "version": "8.0.0"
+        },
+        "folders": {
+          "commit": "cda8b6ce1286ab134f50ded9f770979f3e781dd3",
+          "localTag": "cda8b6ce1286ab134f50ded9f770979f3e781dd3",
+          "matchesProvenance": true,
+          "sha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe",
+          "version": "2.7.5"
+        },
+        "mcpcli": {
+          "commit": "417a214c77e9cdee44260d1cbd2ca2bca0c61123",
+          "localTag": "417a214c77e9cdee44260d1cbd2ca2bca0c61123",
+          "matchesProvenance": true,
+          "sha256": "79556a3d886e450cf8e7c8fedbf09e51300e8f9aa56e1cb7baedbd82a0037219",
+          "version": "6.0.5"
+        },
+        "memories": {
+          "commit": "81860016d75228720fe197b6ba430e92a98f2a6c",
+          "localTag": "81860016d75228720fe197b6ba430e92a98f2a6c",
+          "matchesProvenance": true,
+          "sha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65",
+          "version": "4.4.0"
+        },
+        "parties": {
+          "commit": "b4aa462828315a977c35206c11f5bfb3082d79bd",
+          "localTag": "b4aa462828315a977c35206c11f5bfb3082d79bd",
+          "matchesProvenance": true,
+          "sha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+          "version": "4.2.0"
+        },
+        "projects": {
+          "commit": "78718eb986195774975e1c1badb3377d21abd40b",
+          "localTag": "78718eb986195774975e1c1badb3377d21abd40b",
+          "matchesProvenance": true,
+          "sha256": "0c1b2769941786d230430f08b852a0afc053dc5eda0d0894946e004afa6ea092",
+          "version": "2.2.0"
+        },
+        "tenants": {
+          "commit": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6",
+          "localTag": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6",
+          "matchesProvenance": true,
+          "sha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746",
+          "version": "8.2.6"
+        }
+      },
+      "pins": {
+        "HexalithAspireAppHostSdkVersion": "17.0.2",
+        "HexalithAspireHostingDaprVersion": "17.0.0-preview.1.261120-0454",
+        "HexalithCommonsVersion": "3.0.10",
+        "HexalithDaprCliVersion": "1.19.1",
+        "HexalithDaprRuntimeVersion": "1.19.3",
+        "HexalithFrontComposerVersion": "6.6.1",
+        "_HexalithPublishedWorksVersion": "2.2.1"
+      },
+      "qualificationSource": false,
+      "releaseId": 499522029,
+      "resolved": {
+        "Hexalith.Parties": [
+          "Dapr.Client/1.19.1",
+          "Hexalith.Commons.UniqueIds/3.0.10"
+        ],
+        "Hexalith.Platform.CatalogBuilder": [
+          "Dapr.Client/1.19.1",
+          "Hexalith.Commons.UniqueIds/3.0.10"
+        ],
+        "Hexalith.Platform.Composition": [
+          "Aspire.Hosting/17.0.2",
+          "Dapr.Client/1.19.1",
+          "Hexalith.Commons.UniqueIds/3.0.10"
+        ],
+        "Hexalith.Platform.EventStoreHost": [
+          "Dapr.Client/1.19.1",
+          "Hexalith.Commons.UniqueIds/3.0.10"
+        ]
+      },
+      "sha256": "43d6d079ef654ad9662e1533f68fa4bc282a759b06b79e9280cfb78d9deb5a81",
+      "tool": {
+        "cached": true,
+        "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+        "contractsDll": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+        "executor": "6.25.1+29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "hostContracts": "8.0.0",
+        "sha256": "cd36817032b87ece1ef2a9e0a4e27d410c275be50b5e73001b072f21ab8ea403",
+        "signature": 0,
+        "version": "6.25.1"
+      }
+    },
+    "6.27.1": {
+      "appHostExit": 0,
+      "archives": {
+        "Hexalith.Conversations.Contracts": {
+          "contentHash": "W+hrUx5UQh+vu/QayTCLuHtEwUvzDPVp6LhCWGDEeB3InSKZGVpVOXC/yzGaqp8ipPVYkG7B5kCfdAjPbFStgg==",
+          "sha256": "ce8e1d7ce15f65ddea8b1f6dd26e10f1f7db4f245462516d2bbfa775b7f5e0df",
+          "signature": 0,
+          "version": "2.6.1"
+        },
+        "Hexalith.Conversations.EventStoreExtensions": {
+          "contentHash": "MF2e+E3w6q3EEe70bpqk09UWdbMaJ6Xx7YoQ7LRGO1gh286+0nr7tT56ugNqypBlzTPrGrp/PbVn1O9HjXDdHA==",
+          "sha256": "f55bd6b80d6b7d76aa5c3947bca2221107f0b668368e2b89e44deacadd04dc99",
+          "signature": 0,
+          "version": "2.6.1"
+        },
+        "Hexalith.EventStore.Admin.Abstractions": {
+          "contentHash": "AJVzkRd72J/j4gy0iz2AMmxz9a8ZiA9D01NFv30tLWpf39SxXMDQvrUUkHhpYKBl6dOQ4C0dmcKY94bJikBfxw==",
+          "sha256": "0473dfef4a591618d856f6563ee09e10ad4bada5f23efe39abe35f0e89d6b992",
+          "signature": 0,
+          "version": "8.2.0"
+        },
+        "Hexalith.EventStore.Aspire": {
+          "contentHash": "FJEma0GEsBDHVd3dTZVuu5t8TfvKnfzW80sGcipzEIp8Y9O+G+7/XVKcemlBKQ7aFcK7ahLJPpHhU1jf0bwGDw==",
+          "sha256": "3769db88c8d6fdda2c0c11fef10dc1fb9b1bf607a8f8c37be4fe4ac2378a7873",
+          "signature": 0,
+          "version": "8.2.0"
+        },
+        "Hexalith.EventStore.Client": {
+          "contentHash": "WaP4cauONS3dhOkLdNCF8PYKbssKPMSwakh4fdsVbzZW8mx30a3bFwaN8WEc1PCIjSG+twL5pHqWM0/BTVudOw==",
+          "sha256": "fad00a9bad155ea99340ae4d4e303c58fbe365000575eb4d0da8b3d76c8ff0b2",
+          "signature": 0,
+          "version": "8.2.0"
+        },
+        "Hexalith.EventStore.Contracts": {
+          "contentHash": "rgBPoBPm33ylu+sc5gdDv3B4M1AY1rmMjQPJkjNgy8hGn1z6FnA24OkcKrYeQCCqsaaVy9B3f/6Sy0JSlir6Dg==",
+          "contractsDll": "52eeec47c2e9ed00507660987951e27b595288efde9a96d4375d339ca4848610",
+          "sha256": "26ee2c1d846f5b35de96012c156f30b717a9344e63e9979a52cecd0abb766cc9",
+          "signature": 0,
+          "version": "8.2.0"
+        },
+        "Hexalith.EventStore.DomainService": {
+          "contentHash": "7zJ6nw5HiAVYAKiwuXQf41mYu7QSF8wrJjlujOCdbke2x+5VPqirxjnylwoh/FxiXpyqXTZ0qOcX+AA2EtAH0A==",
+          "sha256": "e0b90935b9da04659b9691a7ea27031d6a0dfccbc0b277ddceaaecf56b396086",
+          "signature": 0,
+          "version": "8.2.0"
+        },
+        "Hexalith.EventStore.Gateway": {
+          "contentHash": "/7aNWZ0xZc7t8//bC1iblfnt6r9fC8nNh9uO1+a8jGp6EqGapldLxPgQ9vBmAcxgNJc60G3qxx4GSGYe0WAJqg==",
+          "sha256": "74119e2b75db7621819fd2a3aac2c680ff0dbe0ff8bac878ec739b4021ac0a85",
+          "signature": 0,
+          "version": "8.2.0"
+        },
+        "Hexalith.EventStore.Server": {
+          "contentHash": "zvy1muiSQToveOXK93T/Fyz0yMyPPqS2nba+zcoPQtsK3Ymc9bnKHuPMzb7dTxZfd6EyYRvhqyZJ9V67EFurew==",
+          "sha256": "113c1b979ca6de0923de92c5f08badf9980cca228937b477babe73012414b59e",
+          "signature": 0,
+          "version": "8.2.0"
+        },
+        "Hexalith.EventStore.ServiceDefaults": {
+          "contentHash": "r0hR8HKb07EbxAoWsGZq7UbM6pEgmXU/wFsoxSZSQFaaSLvHMl90xyUy6dgPVgRYLt4SQ+9B34dZFBivKB7UxQ==",
+          "sha256": "8863ba9e567dc241f35f9a8c3a0123c417d8452bde8d741a521b4aba8bb12fdf",
+          "signature": 0,
+          "version": "8.2.0"
+        },
+        "Hexalith.Folders.Contracts": {
+          "contentHash": "UNo0vi5uyxBTuzqDmecZ9OESNysC+ybZVu3LAm9klxfzyRZje4fDR+3Vtl4GgWiRiK8AxbO3jhLHLp18pFZhgQ==",
+          "sha256": "627d77f4fb2aee658aa726e2a38f39cfacad6e4766c29c9c3f6675bdedc89111",
+          "signature": 0,
+          "version": "2.7.6"
+        },
+        "Hexalith.Folders.EventStoreExtensions": {
+          "contentHash": "r1Uc3xssyYjc2Xw22dG9N+8ewKIXCCZfqkE26Ev6JZS0okKijUY7GeY4oGI9fmd9T1o+RICjvDpMpxvFoBnblQ==",
+          "sha256": "4ec458eebbf00460eb2c2188135514b3ee641f108f6e52f4ff63a059e2e9f292",
+          "signature": 0,
+          "version": "2.7.6"
+        },
+        "Hexalith.McpCli.Abstractions": {
+          "contentHash": "BN1A2k4Lu+Ye0KwCGYWV3L0wlJrZ7hXn2FGtXcrRaleN5Ur5KderFwFUMGCjS4klbwEQ/6bV84+icWr3FYGoUw==",
+          "sha256": "8f00210bb8b763d6e7aceae08c5c509dad34bbafe11336929070a38bbc710f01",
+          "signature": 0,
+          "version": "6.0.6"
+        },
+        "Hexalith.Memories.Client.Rest": {
+          "contentHash": "sA6qgvbKBbGqVLUz4zBaOh1s2M54Gg/RZTGD+ytodgYcO8faj2xBIh8GDx83boDG4ebyrDuxZ16h7izHrEX3Yg==",
+          "sha256": "392a363a0a258648cca01545794778c99f305e397ea64b18b9e03875da39aecb",
+          "signature": 0,
+          "version": "4.6.0"
+        },
+        "Hexalith.Memories.Contracts": {
+          "contentHash": "YgDLdNbKIHVYqR7cDu9hbdlHsBEY4NCEt8PdN8RoQ9rNgTUQ98JrA2IvpguAet3CuSoxTkQaBgEIVWGLFetiyg==",
+          "sha256": "2e852e2d71ce4baeceefe62fb8c8818f03a463060cdcc0404e19ce6ff0e10075",
+          "signature": 0,
+          "version": "4.6.0"
+        },
+        "Hexalith.Memories.EventStore": {
+          "contentHash": "pDe9OyAPKllwpYsQ1iSssDI1j9nvVrhRULrT5E3eRhI80IJfLt9pctG2OxLaE1nt5F3p834MiHzBN5HU/1PkCQ==",
+          "sha256": "8d111d300ba291b0e839141d510017265e87364eef4167a52f760a9c57ffc8d6",
+          "signature": 0,
+          "version": "4.6.0"
+        },
+        "Hexalith.Memories.EventStoreExtensions": {
+          "contentHash": "pP3NmB8tbUd4bkqa96359jM/j56uId8HCvk/y4NbBepuAMmSse/uE4i/ihM1U9oE0ZITSu1al5bp48Ap7M2OkQ==",
+          "sha256": "46dd9797db035ce279a4b2c60623cf2d667bce791b969ef3fb59b5e75c9f8569",
+          "signature": 0,
+          "version": "4.6.0"
+        },
+        "Hexalith.Parties.Contracts": {
+          "contentHash": "td3i70syC1LE4321QckAlpqwiPMXzirs5O19gkOU8XvGA2ML1t50kQi7OuvMECpio1HZuNtQ3iDLiSLbhXFgbw==",
+          "sha256": "6cae51f561aad1b4ad12c4f53e9064249610790f4a6cc69c7ce83d9b3be8b813",
+          "signature": 0,
+          "version": "4.2.1"
+        },
+        "Hexalith.Parties.EventStoreExtensions": {
+          "contentHash": "XSgVSVx+9IbALHk7oU7pEXQTPkgi/MfIETFQPtawAiMz7fK7SbWP4J7DmQ1Xsjjw6awUXn/63IIUm0v3EbII3w==",
+          "sha256": "338d6a0a038ef49c967a3c36b3ef9606d35fe56f70fb44c8de605ef7dd3c692c",
+          "signature": 0,
+          "version": "4.2.1"
+        },
+        "Hexalith.Projects.Contracts": {
+          "contentHash": "FLbR/G8RHsR+Ew/REr4iCOiCvXFXa2vq+aV+QdZ2rXr4Kvangocp3isGrLrIeU88maC9Z9vdmkpt65Zwia/qIA==",
+          "sha256": "db6c001f0a0506927de482208399f4c5c2dd4f41fbbf8fd9ff79fa9ab9abecda",
+          "signature": 0,
+          "version": "2.2.0"
+        },
+        "Hexalith.Projects.EventStoreExtensions": {
+          "contentHash": "xNdjC5ynSvF1WS7st6VdIUcasv1IpUfWJw2EuZVqaDd5lLHaNHTHIcWMPzMc4Oitq2QPxpHVWxO7aGI1ANB9tw==",
+          "sha256": "dfcf5394418e46ac380dcd6be8eca0c096ed90d8792e809fb463732efd042d2f",
+          "signature": 0,
+          "version": "2.2.0"
+        },
+        "Hexalith.Tenants.Client": {
+          "contentHash": "gzCYh0d7TCL+tmiaX1C8pjoubnWXMZYHRWpz2nyWpP9VW4a1NDDloenaInPrsFQc8RlAQU8V5d3ICwEYUJCU2w==",
+          "sha256": "3246ca5f3f31f149b2d27ad8d894773a0417ce001f7e35deec1832a1205dd864",
+          "signature": 0,
+          "version": "8.3.0"
+        },
+        "Hexalith.Tenants.Contracts": {
+          "contentHash": "UA3jnpv3YpgB/wYRoFTuDCcqms0OcJzXcRVy5HmUMDBrLWSW3Di53QiZS9LebmLhQHFiAanDaBQ22+nlpVx/GA==",
+          "sha256": "8a62d33af4da1462619fcbbebe77d66335c697cae28e0d791ca3710f3e4eed2e",
+          "signature": 0,
+          "version": "8.3.0"
+        },
+        "Hexalith.Tenants.Server": {
+          "contentHash": "LjMh2d5tGCV2ybKKapIJNrSDOUFLybdj276vvsxnvdFgiwARX7+PyQKya3/k3IOJ69k3kwwb3hsnSg28z/2vOg==",
+          "sha256": "dde3ec8f821dc4e0edd4eb2e3f6f3d6c3e2f421c2294749cb0bf168fb8bb1592",
+          "signature": 0,
+          "version": "8.3.0"
+        }
+      },
+      "blob": "960020a7672ceb053a34822870e12ba2f045bad4",
+      "candidateWorkflow": true,
+      "commit": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+      "consumers": 44,
+      "enrollments": 0,
+      "localTag": null,
+      "marker": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+      "ownerLockDrift": [
+        "Hexalith.EventStore.Admin.Abstractions",
+        "Hexalith.EventStore.Aspire",
+        "Hexalith.EventStore.Client",
+        "Hexalith.EventStore.Contracts",
+        "Hexalith.EventStore.DomainService",
+        "Hexalith.EventStore.Gateway",
+        "Hexalith.EventStore.Server",
+        "Hexalith.EventStore.ServiceDefaults",
+        "Hexalith.Folders.Contracts",
+        "Hexalith.Folders.EventStoreExtensions",
+        "Hexalith.McpCli.Abstractions",
+        "Hexalith.Memories.Client.Rest",
+        "Hexalith.Memories.Contracts",
+        "Hexalith.Memories.EventStore",
+        "Hexalith.Memories.EventStoreExtensions",
+        "Hexalith.Parties.Contracts",
+        "Hexalith.Parties.EventStoreExtensions",
+        "Hexalith.Tenants.Client",
+        "Hexalith.Tenants.Contracts",
+        "Hexalith.Tenants.Server"
+      ],
+      "owners": {
+        "conversations": {
+          "commit": "8978540cfc6d8c561e17ec516a88b0f296bedbfd",
+          "localTag": "8978540cfc6d8c561e17ec516a88b0f296bedbfd",
+          "matchesProvenance": true,
+          "sha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496",
+          "version": "2.6.1"
+        },
+        "eventstore": {
+          "commit": "73f7c664e8323be142acf45e5019de3c5e33e31b",
+          "localTag": "73f7c664e8323be142acf45e5019de3c5e33e31b",
+          "matchesProvenance": false,
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "sourceTree": "dd0bacb063f7a184cbfa933084a40b2ff416a44a",
+          "version": "8.2.0"
+        },
+        "folders": {
+          "commit": "d6b5454bc3a998a887c5531980b68f8dc06951b7",
+          "localTag": "d6b5454bc3a998a887c5531980b68f8dc06951b7",
+          "matchesProvenance": false,
+          "sha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe",
+          "version": "2.7.6"
+        },
+        "mcpcli": {
+          "commit": "ec3c91586d5095e35a9cc12a84879f036ebc9d84",
+          "localTag": "ec3c91586d5095e35a9cc12a84879f036ebc9d84",
+          "matchesProvenance": false,
+          "sha256": "79556a3d886e450cf8e7c8fedbf09e51300e8f9aa56e1cb7baedbd82a0037219",
+          "version": "6.0.6"
+        },
+        "memories": {
+          "commit": "a276183a4dcd3d92202ba6265d991620ff904448",
+          "localTag": "a276183a4dcd3d92202ba6265d991620ff904448",
+          "matchesProvenance": false,
+          "sha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65",
+          "version": "4.6.0"
+        },
+        "parties": {
+          "commit": "6ab8ae75d79afec3f6d4c4c3f2d8c84813748c79",
+          "localTag": "6ab8ae75d79afec3f6d4c4c3f2d8c84813748c79",
+          "matchesProvenance": false,
+          "sha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+          "version": "4.2.1"
+        },
+        "projects": {
+          "commit": "78718eb986195774975e1c1badb3377d21abd40b",
+          "localTag": "78718eb986195774975e1c1badb3377d21abd40b",
+          "matchesProvenance": true,
+          "sha256": "0c1b2769941786d230430f08b852a0afc053dc5eda0d0894946e004afa6ea092",
+          "version": "2.2.0"
+        },
+        "tenants": {
+          "commit": "af1710e947f07d5ce9246f918215cc526302d271",
+          "localTag": "af1710e947f07d5ce9246f918215cc526302d271",
+          "matchesProvenance": false,
+          "sha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3",
+          "version": "8.3.0"
+        }
+      },
+      "pins": {
+        "HexalithAspireAppHostSdkVersion": "17.0.2",
+        "HexalithAspireHostingDaprVersion": "17.0.0-preview.1.261120-0454",
+        "HexalithCommonsVersion": "3.0.10",
+        "HexalithDaprCliVersion": "1.19.1",
+        "HexalithDaprRuntimeVersion": "1.19.3",
+        "HexalithFrontComposerVersion": "6.6.2",
+        "_HexalithPublishedWorksVersion": "2.3.0"
+      },
+      "qualificationSource": true,
+      "releaseId": 505166127,
+      "resolved": {
+        "Hexalith.Parties": [
+          "Dapr.Client/1.19.1",
+          "Hexalith.Commons.UniqueIds/3.0.10"
+        ],
+        "Hexalith.Platform.CatalogBuilder": [
+          "Dapr.Client/1.19.1",
+          "Hexalith.Commons.UniqueIds/3.0.10"
+        ],
+        "Hexalith.Platform.Composition": [
+          "Aspire.Hosting/17.0.2",
+          "Dapr.Client/1.19.1",
+          "Hexalith.Commons.UniqueIds/3.0.10"
+        ],
+        "Hexalith.Platform.EventStoreHost": [
+          "Dapr.Client/1.19.1",
+          "Hexalith.Commons.UniqueIds/3.0.10"
+        ]
+      },
+      "sha256": "8652e3c43cb43f32700df147c5ca513e8e7a424c121146aeda24ee5be9756b13",
+      "tool": {
+        "cached": false,
+        "contentHash": "fKoRi5w1eydTEhLwURckSi+zxsxmTrxkVLBIaz4tUaAYqcLU0OTmGARAuhsek7nW7X6jzP1aFWcRM8Kyco7+xQ==",
+        "contractsDll": "52eeec47c2e9ed00507660987951e27b595288efde9a96d4375d339ca4848610",
+        "executor": "6.27.1+2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "hostContracts": "8.2.0",
+        "sha256": "e00e6ca73ae28c03aecc13754016fe9eeb126838642e48e2939f1cfa7f890dea",
+        "signature": 0,
+        "version": "6.27.1"
+      }
+    }
+  },
+  "roots": {
+    "Folders": {
+      "current": {
+        "builds": "1d72b6423af72badf922eec5fa673f1051e550dd",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.1.0"
+        },
+        "catalogBlob": "265110fa38fd70e3581622a465c2b102c71c95c1",
+        "ciCd": "9400b3c1d6bbe414fa61ae13a2299b66343c15b6",
+        "ciConfig": {
+          "buildsTag": "v6.26.0",
+          "dotnetTools": false,
+          "moduleManifest": null
+        },
+        "ciRefs": {
+          "v6.26.0": "1d72b6423af72badf922eec5fa673f1051e550dd"
+        },
+        "ciWorkflow": ".github/workflows/ci.yml",
+        "declared": "6.26.0",
+        "directCount": 13,
+        "directTags": {
+          "v6.26.0": "1d72b6423af72badf922eec5fa673f1051e550dd"
+        },
+        "eventStore": "bc45a64fec0dfa7cf2330331adc5b58e789517df",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "d0dc38624d122c2417aadfadee8e7d04e1a63c89",
+        "executor": "6.26.0+1d72b6423af72badf922eec5fa673f1051e550dd",
+        "platform": "e03089e86cc419ad8a79f8daeb807292836c96fc",
+        "platformBinding": {
+          "releaseTag": "v6.25.1",
+          "schemaVersion": 2,
+          "version": "6.25.1"
+        },
+        "platformBuilds": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformDeclared": "6.25.1",
+        "platformEventStore": "b9ab1f7f9c5b21c565eba68f4f5e9f8033eec2f1",
+        "platformRange": "[6.25.1, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "8.0.0"
+        },
+        "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformTool": {
+          "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.25.1"
+        },
+        "restore": 0,
+        "revision": "f723767970d1ea83f8828ffbee76319eba575662",
+        "siblingTags": [
+          "v6.26.0"
+        ],
+        "version": 0
+      },
+      "snapshot": {
+        "builds": "1d72b6423af72badf922eec5fa673f1051e550dd",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.1.0"
+        },
+        "catalogBlob": "265110fa38fd70e3581622a465c2b102c71c95c1",
+        "ciCd": "9400b3c1d6bbe414fa61ae13a2299b66343c15b6",
+        "ciConfig": {
+          "buildsTag": "v6.26.0",
+          "dotnetTools": false,
+          "moduleManifest": null
+        },
+        "ciRefs": {
+          "v6.26.0": "1d72b6423af72badf922eec5fa673f1051e550dd"
+        },
+        "ciWorkflow": ".github/workflows/ci.yml",
+        "declared": "6.26.0",
+        "directCount": 13,
+        "directTags": {
+          "v6.26.0": "1d72b6423af72badf922eec5fa673f1051e550dd"
+        },
+        "eventStore": "bc45a64fec0dfa7cf2330331adc5b58e789517df",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "d0dc38624d122c2417aadfadee8e7d04e1a63c89",
+        "executor": "6.26.0+1d72b6423af72badf922eec5fa673f1051e550dd",
+        "platform": "e03089e86cc419ad8a79f8daeb807292836c96fc",
+        "platformBinding": {
+          "releaseTag": "v6.25.1",
+          "schemaVersion": 2,
+          "version": "6.25.1"
+        },
+        "platformBuilds": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformDeclared": "6.25.1",
+        "platformEventStore": "b9ab1f7f9c5b21c565eba68f4f5e9f8033eec2f1",
+        "platformRange": "[6.25.1, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "8.0.0"
+        },
+        "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformTool": {
+          "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.25.1"
+        },
+        "restore": 0,
+        "revision": "f723767970d1ea83f8828ffbee76319eba575662",
+        "siblingTags": [
+          "v6.26.0"
+        ],
+        "version": 0
+      }
+    },
+    "Parties": {
+      "current": {
+        "builds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.2.0"
+        },
+        "catalogBlob": "960020a7672ceb053a34822870e12ba2f045bad4",
+        "ciCd": "cd9aedd6dc8fb684f24fa366cdb4c6bbeef9e39e",
+        "ciConfig": {
+          "buildsTag": "v6.27.1",
+          "dotnetTools": true,
+          "moduleManifest": "module/hexalith.module-manifest.v2.json"
+        },
+        "ciRefs": {
+          "v6.27.1": "2d3665a65ca6647b57537dffa4351f0e4e8e659d"
+        },
+        "ciWorkflow": ".github/workflows/ci.yml",
+        "declared": "6.25.0",
+        "directCount": 11,
+        "directTags": {
+          "v6.27.1": null
+        },
+        "eventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "dd0bacb063f7a184cbfa933084a40b2ff416a44a",
+        "executor": "6.25.0+4abb324547789db4f304f0a56fda67b3f90f1866",
+        "platform": "592e70840650d414b6b66695541323cc460deeaf",
+        "platformBinding": {
+          "releaseTag": "v6.25.1",
+          "schemaVersion": 2,
+          "version": "6.25.1"
+        },
+        "platformBuilds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "platformDeclared": "6.25.1",
+        "platformEventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "platformRange": "[6.25.1, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "8.0.0"
+        },
+        "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformTool": {
+          "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.25.1"
+        },
+        "restore": 0,
+        "revision": "eb242e26fec0f1c20308ccdae6d2083e65db72c0",
+        "siblingTags": [
+          "v6.27.1"
+        ],
+        "version": 0
+      },
+      "snapshot": {
+        "builds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.2.0"
+        },
+        "catalogBlob": "960020a7672ceb053a34822870e12ba2f045bad4",
+        "ciCd": "cd9aedd6dc8fb684f24fa366cdb4c6bbeef9e39e",
+        "ciConfig": {
+          "buildsTag": "v6.27.1",
+          "dotnetTools": true,
+          "moduleManifest": "module/hexalith.module-manifest.v2.json"
+        },
+        "ciRefs": {
+          "v6.27.1": "2d3665a65ca6647b57537dffa4351f0e4e8e659d"
+        },
+        "ciWorkflow": ".github/workflows/ci.yml",
+        "declared": "6.25.0",
+        "directCount": 11,
+        "directTags": {
+          "v6.27.1": null
+        },
+        "eventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "dd0bacb063f7a184cbfa933084a40b2ff416a44a",
+        "executor": "6.25.0+4abb324547789db4f304f0a56fda67b3f90f1866",
+        "platform": "592e70840650d414b6b66695541323cc460deeaf",
+        "platformBinding": {
+          "releaseTag": "v6.25.1",
+          "schemaVersion": 2,
+          "version": "6.25.1"
+        },
+        "platformBuilds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "platformDeclared": "6.25.1",
+        "platformEventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "platformRange": "[6.25.1, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "8.0.0"
+        },
+        "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformTool": {
+          "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.25.1"
+        },
+        "restore": 0,
+        "revision": "eb242e26fec0f1c20308ccdae6d2083e65db72c0",
+        "siblingTags": [
+          "v6.27.1"
+        ],
+        "version": 0
+      }
+    },
+    "Platform": {
+      "current": {
+        "builds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.2.0"
+        },
+        "catalogBlob": "960020a7672ceb053a34822870e12ba2f045bad4",
+        "ciCd": "028108d4b5b24325815420162b3bc9be4aa81ee4",
+        "ciConfig": {},
+        "ciRefs": {},
+        "ciWorkflow": ".github/workflows/tuple-ci.yml",
+        "declared": "6.25.1",
+        "directCount": 18,
+        "directTags": {
+          "v6.27.1": null
+        },
+        "eventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "dd0bacb063f7a184cbfa933084a40b2ff416a44a",
+        "executor": "6.25.1+29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platform": "9c7418764052fb207cbd864d755de1b2ce7a6de8",
+        "platformBinding": {
+          "releaseTag": "v6.25.1",
+          "schemaVersion": 2,
+          "version": "6.25.1"
+        },
+        "platformBuilds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "platformDeclared": "6.25.1",
+        "platformEventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "platformRange": "[6.25.1, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "8.0.0"
+        },
+        "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformTool": {
+          "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.25.1"
+        },
+        "restore": 0,
+        "revision": "9c7418764052fb207cbd864d755de1b2ce7a6de8",
+        "siblingTags": [
+          "v6.27.1"
+        ],
+        "version": 0
+      },
+      "snapshot": {
+        "builds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.2.0"
+        },
+        "catalogBlob": "960020a7672ceb053a34822870e12ba2f045bad4",
+        "ciCd": "028108d4b5b24325815420162b3bc9be4aa81ee4",
+        "ciConfig": {},
+        "ciRefs": {},
+        "ciWorkflow": ".github/workflows/tuple-ci.yml",
+        "declared": "6.25.1",
+        "directCount": 18,
+        "directTags": {
+          "v6.27.1": null
+        },
+        "eventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "dd0bacb063f7a184cbfa933084a40b2ff416a44a",
+        "executor": "6.25.1+29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platform": "39bd15134c42c078ceacfea55f05c0286c969fee",
+        "platformBinding": {
+          "releaseTag": "v6.25.1",
+          "schemaVersion": 2,
+          "version": "6.25.1"
+        },
+        "platformBuilds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "platformDeclared": "6.25.1",
+        "platformEventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "platformRange": "[6.25.1, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "8.0.0"
+        },
+        "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformTool": {
+          "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.25.1"
+        },
+        "restore": 0,
+        "revision": "39bd15134c42c078ceacfea55f05c0286c969fee",
+        "siblingTags": [
+          "v6.27.1"
+        ],
+        "version": 0
+      }
+    },
+    "Projects": {
+      "current": {
+        "builds": "4abb324547789db4f304f0a56fda67b3f90f1866",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.0.0"
+        },
+        "catalogBlob": "64ad561b1135a0e0cf8953542d289965c04ded6d",
+        "ciCd": "7eb164fa771a552bd1448a1edf2b33a5e75567d5",
+        "ciConfig": {},
+        "ciRefs": {
+          "6ad5854aa14a9950e1fbfc32d7e27953a1c4b82b": "6ad5854aa14a9950e1fbfc32d7e27953a1c4b82b"
+        },
+        "ciWorkflow": ".github/workflows/ci.yml",
+        "declared": "6.23.2",
+        "directCount": 14,
+        "directTags": {
+          "v6.25.0": null
+        },
+        "eventStore": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "ec9977306287217322e3e30c9ff8205a65ae545a",
+        "executor": "6.23.2+7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73",
+        "platform": "b27394c717237af6c85fcb7fc78f3ece5c027437",
+        "platformBinding": {
+          "releaseTag": "v6.24.5",
+          "schemaVersion": 2,
+          "version": "6.24.5"
+        },
+        "platformBuilds": "0818c1c0401f41507392b5a58382f57395c9d5c3",
+        "platformDeclared": "6.24.5",
+        "platformEventStore": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+        "platformRange": "[6.24.5, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "be0745a1d4244dfe2203c498ea8f43d2f1184bad",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "7.7.0"
+        },
+        "platformTagCommit": "0818c1c0401f41507392b5a58382f57395c9d5c3",
+        "platformTool": {
+          "contentHash": "l4pSmmuZ8Qj9EiyPHm1XGPmUTlfwagVSbxygfecwQkoIZBQyb+Ax0/KtLMcnoOVoGJ+zycU/nmNzV9nNByU8pA==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.24.5"
+        },
+        "restore": 0,
+        "revision": "72e011864b3cce0a5c6162b1567131ae63604f4f",
+        "siblingTags": [
+          "v6.25.0"
+        ],
+        "version": 0
+      },
+      "snapshot": {
+        "builds": "4abb324547789db4f304f0a56fda67b3f90f1866",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.0.0"
+        },
+        "catalogBlob": "64ad561b1135a0e0cf8953542d289965c04ded6d",
+        "ciCd": "7eb164fa771a552bd1448a1edf2b33a5e75567d5",
+        "ciConfig": {},
+        "ciRefs": {
+          "6ad5854aa14a9950e1fbfc32d7e27953a1c4b82b": "6ad5854aa14a9950e1fbfc32d7e27953a1c4b82b"
+        },
+        "ciWorkflow": ".github/workflows/ci.yml",
+        "declared": "6.23.2",
+        "directCount": 14,
+        "directTags": {
+          "v6.25.0": null
+        },
+        "eventStore": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "ec9977306287217322e3e30c9ff8205a65ae545a",
+        "executor": "6.23.2+7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73",
+        "platform": "b27394c717237af6c85fcb7fc78f3ece5c027437",
+        "platformBinding": {
+          "releaseTag": "v6.24.5",
+          "schemaVersion": 2,
+          "version": "6.24.5"
+        },
+        "platformBuilds": "0818c1c0401f41507392b5a58382f57395c9d5c3",
+        "platformDeclared": "6.24.5",
+        "platformEventStore": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+        "platformRange": "[6.24.5, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "be0745a1d4244dfe2203c498ea8f43d2f1184bad",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "7.7.0"
+        },
+        "platformTagCommit": "0818c1c0401f41507392b5a58382f57395c9d5c3",
+        "platformTool": {
+          "contentHash": "l4pSmmuZ8Qj9EiyPHm1XGPmUTlfwagVSbxygfecwQkoIZBQyb+Ax0/KtLMcnoOVoGJ+zycU/nmNzV9nNByU8pA==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.24.5"
+        },
+        "restore": 0,
+        "revision": "72e011864b3cce0a5c6162b1567131ae63604f4f",
+        "siblingTags": [
+          "v6.25.0"
+        ],
+        "version": 0
+      }
+    },
+    "Tenants": {
+      "current": {
+        "builds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.2.0"
+        },
+        "catalogBlob": "960020a7672ceb053a34822870e12ba2f045bad4",
+        "ciCd": "028108d4b5b24325815420162b3bc9be4aa81ee4",
+        "ciConfig": {
+          "buildsTag": "v6.27.1",
+          "dotnetTools": false,
+          "moduleManifest": null
+        },
+        "ciRefs": {
+          "v6.27.1": "2d3665a65ca6647b57537dffa4351f0e4e8e659d"
+        },
+        "ciWorkflow": ".github/workflows/ci.yml",
+        "declared": null,
+        "directCount": 10,
+        "directTags": {
+          "v6.27.1": "2d3665a65ca6647b57537dffa4351f0e4e8e659d"
+        },
+        "eventStore": "73f7c664e8323be142acf45e5019de3c5e33e31b",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "dd0bacb063f7a184cbfa933084a40b2ff416a44a",
+        "executor": null,
+        "platform": "e8bc84d5d911145fe6a9a0ffd00d24b7906d6835",
+        "platformBinding": {
+          "releaseTag": "v6.25.1",
+          "schemaVersion": 2,
+          "version": "6.25.1"
+        },
+        "platformBuilds": "1d72b6423af72badf922eec5fa673f1051e550dd",
+        "platformDeclared": "6.25.1",
+        "platformEventStore": "e67c9d79d1572cf2c60f3be90b183a0c1c8332bf",
+        "platformRange": "[6.25.1, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "8.0.0"
+        },
+        "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformTool": {
+          "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.25.1"
+        },
+        "restore": 0,
+        "revision": "d1bb61803ca8d22bf77085546307c7121498c6f1",
+        "siblingTags": [
+          "v6.27.1"
+        ],
+        "version": 1
+      },
+      "snapshot": {
+        "builds": "91b9cfda34f5dce16c7fc40ede74726c72cd6cb5",
+        "catalog": {
+          "AspireAppHostSdk": "17.0.2",
+          "Commons": "3.0.10",
+          "DaprCli": "1.19.1",
+          "DaprRuntime": "1.19.3",
+          "EventStore": "8.2.0"
+        },
+        "catalogBlob": "40a8802d63c5fba2db6d059b031d7c74b998d5d9",
+        "ciCd": "028108d4b5b24325815420162b3bc9be4aa81ee4",
+        "ciConfig": {
+          "buildsTag": "v6.27.0",
+          "dotnetTools": false,
+          "moduleManifest": null
+        },
+        "ciRefs": {
+          "v6.27.0": "91b9cfda34f5dce16c7fc40ede74726c72cd6cb5"
+        },
+        "ciWorkflow": ".github/workflows/ci.yml",
+        "declared": null,
+        "directCount": 10,
+        "directTags": {
+          "v6.27.0": "91b9cfda34f5dce16c7fc40ede74726c72cd6cb5"
+        },
+        "eventStore": "73f7c664e8323be142acf45e5019de3c5e33e31b",
+        "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "eventStoreTree": "dd0bacb063f7a184cbfa933084a40b2ff416a44a",
+        "executor": null,
+        "platform": "e8bc84d5d911145fe6a9a0ffd00d24b7906d6835",
+        "platformBinding": {
+          "releaseTag": "v6.25.1",
+          "schemaVersion": 2,
+          "version": "6.25.1"
+        },
+        "platformBuilds": "1d72b6423af72badf922eec5fa673f1051e550dd",
+        "platformDeclared": "6.25.1",
+        "platformEventStore": "e67c9d79d1572cf2c60f3be90b183a0c1c8332bf",
+        "platformRange": "[6.25.1, 7.0.0-0)",
+        "platformSnapshot": {
+          "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "repository": "Hexalith.EventStore",
+          "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "source": "module/hexalith.module-manifest.v2.json",
+          "version": "8.0.0"
+        },
+        "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+        "platformTool": {
+          "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+          "id": "Hexalith.Builds.Module.Cli",
+          "version": "6.25.1"
+        },
+        "restore": 0,
+        "revision": "504636632a8ceba53282adb728dddbbce5a241d4",
+        "siblingTags": [
+          "v6.27.0"
+        ],
+        "version": 1
+      }
+    }
+  },
+  "snapshot": {
+    "auditSteps": {
+      "builds-pin": 0,
+      "dotnet-info": 0,
+      "published-artifacts": 1,
+      "revision": 0
+    },
+    "catalog": {
+      "blob": "960020a7672ceb053a34822870e12ba2f045bad4",
+      "path": "Props/Directory.Packages.props",
+      "sha256": "8652e3c43cb43f32700df147c5ca513e8e7a424c121146aeda24ee5be9756b13",
+      "sourceRevision": "2d3665a65ca6647b57537dffa4351f0e4e8e659d"
+    },
+    "eventStore": "<HexalithEventStoreVersion Condition=\"'$(HexalithEventStoreVersion)' == ''\">8.2.0</HexalithEventStoreVersion>",
+    "eventStoreLock": [
+      "Hexalith.EventStore.Admin.Abstractions",
+      "Hexalith.EventStore.Aspire",
+      "Hexalith.EventStore.Client",
+      "Hexalith.EventStore.Contracts",
+      "Hexalith.EventStore.DomainService",
+      "Hexalith.EventStore.Gateway",
+      "Hexalith.EventStore.Server",
+      "Hexalith.EventStore.ServiceDefaults"
+    ],
+    "executor": "6.25.1+29b3dcba9735912b0e321dc5b2287313eb6d490e",
+    "exit": {
+      "appHost": 0,
+      "audit": 1,
+      "buildsTuple": 0,
+      "catalog": 0,
+      "eventStoreProperty": 0,
+      "packages": 0,
+      "peelTag": 0,
+      "provenance": 0,
+      "releaseTag": 0,
+      "revision": 0
+    },
+    "provenance": {
+      "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+      "repository": "Hexalith.EventStore",
+      "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+      "source": "module/hexalith.module-manifest.v2.json",
+      "version": "8.0.0"
+    },
+    "refusal": "Builds release tag v6.25.1 names commit 29b3dcba9735912b0e321dc5b2287313eb6d490e, but the recorded Builds gitlink is 2d3665a65ca6647b57537dffa4351f0e4e8e659d.",
+    "restore": 0,
+    "sources": {
+      "boundProvenanceSha256": "01beb10fe4a6c90d53e94a025f211a9117b39fa87c90630513106631efb1c8eb",
+      "checkoutRefusal": "Current owner gitlink differs from the committed source binding: Hexalith.EventStore",
+      "mcpUniqueIds": "3.0.10",
+      "provenanceSha256": "01beb10fe4a6c90d53e94a025f211a9117b39fa87c90630513106631efb1c8eb",
+      "qualifications": 0,
+      "snapshotSha256": {
+        "conversations": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496",
+        "eventstore": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+        "folders": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe",
+        "mcpcli": "79556a3d886e450cf8e7c8fedbf09e51300e8f9aa56e1cb7baedbd82a0037219",
+        "memories": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65",
+        "parties": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+        "projects": "0c1b2769941786d230430f08b852a0afc053dc5eda0d0894946e004afa6ea092",
+        "tenants": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746"
+      },
+      "staleBindings": {
+        "eventstore": {
+          "active": {
+            "declarationSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+            "sourceRevision": "23bcf15b2730e408a3cf2667663bda2960015d31"
+          },
+          "recorded": {
+            "declarationSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+            "sourceRevision": "b9ab1f7f9c5b21c565eba68f4f5e9f8033eec2f1"
+          }
+        },
+        "memories": {
+          "active": {
+            "declarationSha256": "309472350b25bb265584de0e12d15560da379590e24aaf60d50fec916d99a648",
+            "sourceRevision": "29f3715e0b50226860aee9042cc6d94f31338575"
+          },
+          "recorded": {
+            "declarationSha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65",
+            "sourceRevision": "a276183a4dcd3d92202ba6265d991620ff904448"
+          }
+        },
+        "parties": {
+          "active": {
+            "declarationSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+            "sourceRevision": "ede14d892381c76855c542430a1e5c346e0a73ef"
+          },
+          "recorded": {
+            "declarationSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+            "sourceRevision": "a8688a6b348611a1518b6942023c2a596b9bff67"
+          }
+        },
+        "tenants": {
+          "active": {
+            "declarationSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3",
+            "sourceRevision": "25ce2e279a43bf75eb91c96e2839f6a76c1689f1"
+          },
+          "recorded": {
+            "declarationSha256": "16eb566f21800e1be434afaac6dd48fd70ce6052b43f8a0b276bb6ea69d66746",
+            "sourceRevision": "f7c7b7e6d1bee245c89ba09f8a8ef492aceea8d6"
+          }
+        }
+      }
+    },
+    "version": 0
+  },
+  "tools": {
+    "6.23.2": {
+      "contentHash": "th+ti2Zb6lhOJkkULGrD1fBYhQNz5de0qUcK4KFRg1j9Ya2RwLjNek0SB6MwgJgi+8WKOu/jt8Ulpy9ILba8Wg==",
+      "contractsDll": "1accb53ba23614a3bdbf8c3b538d6ab071083bec7fcf42641ad4e95aebfb7f37",
+      "hostContracts": "7.5.1",
+      "sha256": "e90d7653c1b1d167829b9ff3415cdd1444e6bcdba63097b6dc9623a632200df3",
+      "signature": 0,
+      "version": "6.23.2"
+    },
+    "6.24.5": {
+      "contentHash": "l4pSmmuZ8Qj9EiyPHm1XGPmUTlfwagVSbxygfecwQkoIZBQyb+Ax0/KtLMcnoOVoGJ+zycU/nmNzV9nNByU8pA==",
+      "contractsDll": "5fedded132086414b9574d185fe32ffe9f432b588a68c67f64d1c067e4f92821",
+      "hostContracts": "7.7.0",
+      "sha256": "a7fc05f08f66b947b49d3c4cdef6b2268e608c412e23d0b5fe8db3389596810a",
+      "signature": 0,
+      "version": "6.24.5"
+    },
+    "6.25.0": {
+      "contentHash": "GYzGregXaHgqVs4/HdSWZsi47kTvs9aO/fR9Z3FO7Fm0kRs0kN8kna9X797fWUJ3P1Ytiey5RuF6nwn9qGbesQ==",
+      "contractsDll": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+      "hostContracts": "8.0.0",
+      "sha256": "6b29d43af4e28d884ab7819643e6111143b1418556eeff113310e6fb34c562d5",
+      "signature": 0,
+      "version": "6.25.0"
+    },
+    "6.25.1": {
+      "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+      "contractsDll": "b3c5ca7785d57a0051fd42d9997bb02d35134bab21c775c8e62cfba3130b3792",
+      "hostContracts": "8.0.0",
+      "sha256": "cd36817032b87ece1ef2a9e0a4e27d410c275be50b5e73001b072f21ab8ea403",
+      "signature": 0,
+      "version": "6.25.1"
+    },
+    "6.26.0": {
+      "contentHash": "zSfpCKkVWXNX/ccTSq6PMFQaz6Y6zopQdfKRlvJojt+r7Yv+U+4FkiAGfW2m4P/416L8m0RcPqFLHZf+ZnwJnw==",
+      "contractsDll": "22daf572acfacf177dcdd27ad895c35425f1d1daca55ebfd452d859184e932d6",
+      "hostContracts": "8.1.0",
+      "sha256": "f7bcf71c457784914ecf1e9f22aac15e78fe96c85006405ebaf0d2d0d74b4a81",
+      "signature": 0,
+      "version": "6.26.0"
+    }
+  }
+}

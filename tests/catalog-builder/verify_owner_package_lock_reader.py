@@ -114,9 +114,12 @@ def qualify(args):
                     receipt = json.loads((destination / "receipt.json").read_text())
                     counts = {key: len(catalog[key]) for key in ["routes", "operations", "declarations", "idempotency"]}
                     private = len(owners) == 1
-                    # Parties 4.2.0 adds automated erasure with cancellation fence to the full owner catalog.
-                    assert counts == ({"routes": 25, "operations": 25, "declarations": 25, "idempotency": 14} if private
-                                      else {"routes": 75, "operations": 75, "declarations": 75, "idempotency": 51}), counts
+                    # Tenants 8.3.0 adds two run lifecycle commands in both catalog views.
+                    assert counts == ({"routes": 27, "operations": 27, "declarations": 27, "idempotency": 16} if private
+                                      else {"routes": 77, "operations": 77, "declarations": 77, "idempotency": 53}), counts
+                    for route in ("tenants-create-run-tenant", "tenants-disable-run-tenant"):
+                        policy = [(o["kind"], o["eligibility"]) for o in catalog["operations"] if o["routeId"] == route]
+                        assert policy == [("command", "step-up")], (route, policy)
                     # The approved Tenants policy rides on the locked package, not on counts that 8.0.2 and 8.0.4 share.
                     audit = [o["eligibility"] for o in catalog["operations"] if o["routeId"] == "tenants-get-global-administrator-audit"]
                     assert audit == ["UI-only"], audit

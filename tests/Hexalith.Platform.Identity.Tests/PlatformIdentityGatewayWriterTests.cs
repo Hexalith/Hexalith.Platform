@@ -31,6 +31,23 @@ public sealed class PlatformIdentityGatewayWriterTests
     private const string Operation = "Hexalith.Parties.Contracts.Commands.EstablishHumanActorBinding";
 
     [Theory]
+    [InlineData("bindingPurpose", "write-v1")]
+    [InlineData("policyId", "party-actor-current-v1")]
+    public async Task OrdinaryAdmissionRejectsCurrentBeforeRegistryAccess(string field, string value)
+    {
+        var registry = Substitute.For<IIdentityActorRegistryActor>();
+        using ServiceProvider provider = Provider(registry, Substitute.For<IIdentityAdmissionProof>());
+        using IServiceScope request = provider.CreateScope();
+        var admission = request.ServiceProvider.GetRequiredService<IIdentityGatewayAdmission>();
+        var body = JsonNode.Parse(Payload("7"))!.AsObject();
+        body[field] = value;
+        byte[] payload = JsonSerializer.SerializeToUtf8Bytes(body);
+        (await admission.AdmitAsync(Principal(Writer), Scope(payload), payload, TestContext.Current.CancellationToken))
+            .ShouldBeNull();
+        await registry.DidNotReceiveWithAnyArgs().ReadAsync(default!, false, default!, default!);
+    }
+
+    [Theory]
     [InlineData("7.5")]
     [InlineData("9223372036854775808")]
     [InlineData("-9223372036854775809")]

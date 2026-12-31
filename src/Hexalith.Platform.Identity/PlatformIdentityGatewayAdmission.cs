@@ -21,7 +21,7 @@ public sealed partial class PlatformIdentityGatewayAdmission(IOptions<PlatformId
 {
     /// <inheritdoc/>
     public bool RequiresAdmission(string domain, string operation)
-        => IdentityOperationCatalog.RequiresAdmission(operation);
+        => IdentityOperationCatalog.RequiresAdmission(operation) || IsCurrentRead(operation);
 
     /// <inheritdoc/>
     public async Task<string?> AdmitAsync(ClaimsPrincipal principal, IdentityAdmissionScope scope, byte[] payload,
@@ -32,7 +32,7 @@ public sealed partial class PlatformIdentityGatewayAdmission(IOptions<PlatformId
         ArgumentNullException.ThrowIfNull(payload);
         try
         {
-            if (scope.Domain != "party" || !RequiresAdmission(scope.Domain, scope.Operation)
+            if (scope.Domain != "party" || IsCurrentRead(scope.Operation) || !RequiresAdmission(scope.Domain, scope.Operation)
                 || principal.Identity?.IsAuthenticated != true || options.Value.AuthorityRevision <= 0
                 || new AggregateIdentity(scope.TenantId, scope.Domain, scope.AggregateId).TenantId != scope.TenantId)
             {

@@ -1,0 +1,1589 @@
+{
+  "roots": {
+    "Tenants": {
+      "revision": "504636632a8ceba53282adb728dddbbce5a241d4",
+      "directCount": 10,
+      "directSha256": "b4b13a2e203023caf57d8363598ddcadaa6bdd7601427910e85d0dc42a8befad",
+      "builds": "91b9cfda34f5dce16c7fc40ede74726c72cd6cb5",
+      "platform": "e8bc84d5d911145fe6a9a0ffd00d24b7906d6835",
+      "toolVersion": null
+    },
+    "Parties": {
+      "revision": "eb242e26fec0f1c20308ccdae6d2083e65db72c0",
+      "directCount": 11,
+      "directSha256": "179015004d73f5daf243665798f92c9d338e728cd0d28484310fde8a686fb203",
+      "builds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+      "platform": "592e70840650d414b6b66695541323cc460deeaf",
+      "toolVersion": "6.25.0+4abb324547789db4f304f0a56fda67b3f90f1866"
+    },
+    "Folders": {
+      "revision": "f723767970d1ea83f8828ffbee76319eba575662",
+      "directCount": 13,
+      "directSha256": "c8d09d174a7a3dc647bb0f464b2c085c0cd629701f406b48e391ce926abd47ba",
+      "builds": "1d72b6423af72badf922eec5fa673f1051e550dd",
+      "platform": "e03089e86cc419ad8a79f8daeb807292836c96fc",
+      "toolVersion": "6.26.0+1d72b6423af72badf922eec5fa673f1051e550dd"
+    },
+    "Projects": {
+      "revision": "72e011864b3cce0a5c6162b1567131ae63604f4f",
+      "directCount": 14,
+      "directSha256": "1a4e88d7551b457bda6663ae46f1de0e66124db7b73af1c381730abe38764942",
+      "builds": "4abb324547789db4f304f0a56fda67b3f90f1866",
+      "platform": "b27394c717237af6c85fcb7fc78f3ece5c027437",
+      "toolVersion": "6.23.2+7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73"
+    },
+    "Platform": {
+      "revision": "39bd15134c42c078ceacfea55f05c0286c969fee",
+      "directCount": 18,
+      "directSha256": "c4c3d6c5a4ff240532dedc0ba1cfce7dbb61efc06c792e7a923e04e902ee3608",
+      "builds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+      "platform": "39bd15134c42c078ceacfea55f05c0286c969fee",
+      "toolVersion": "6.25.1+29b3dcba9735912b0e321dc5b2287313eb6d490e"
+    }
+  },
+  "modules": {
+    "Tenants": {
+      "workspace": "Tenants",
+      "closure": {
+        "tenants": {
+          "revision": "504636632a8ceba53282adb728dddbbce5a241d4",
+          "manifestSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {
+            "tenants": "/ready",
+            "tenants-api": "/ready"
+          },
+          "tasks": [
+            "create-synthetic-tenant"
+          ]
+        },
+        "eventstore": {
+          "revision": "73f7c664e8323be142acf45e5019de3c5e33e31b",
+          "manifestSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "dependencies": [],
+          "servers": {
+            "eventstore": "/ready"
+          },
+          "tasks": []
+        }
+      },
+      "profiles": [],
+      "ci": {
+        "queriedHead": "504636632a8ceba53282adb728dddbbce5a241d4",
+        "exactHeadRuns": 2,
+        "candidatePolicyEnvironment": false,
+        "candidateReceipt": null,
+        "run": 52938435821,
+        "attempt": 1,
+        "event": "push",
+        "conclusion": "failure",
+        "buildJob": 163898318695,
+        "failedSteps": [
+          "After integration tests hook"
+        ],
+        "unit": "success",
+        "integration": "success",
+        "finalizer": "skipped",
+        "archives": [
+          {
+            "id": 18321000247,
+            "name": "hexalith-ci-results",
+            "sha256": "02dde5050afddd697877bb1dc7809e73cee0ae3afffc22d038414c317611b51f",
+            "files": 16,
+            "trx": 7
+          },
+          {
+            "id": 18320542408,
+            "name": "tenants-product-integration",
+            "sha256": "d840e2a40e4cb3994d310734a3355f221e475dcbd56479c9639bdaf784d74757",
+            "files": 2,
+            "trx": 1
+          }
+        ]
+      },
+      "sm3": "open",
+      "validation": {
+        "exit": 1,
+        "fields": [
+          "dapr-subscriptions",
+          "declaration",
+          "dependency-selectors",
+          "hosting-inventory",
+          "tool-pin"
+        ]
+      },
+      "isolated": [
+        {
+          "startUtc": "2026-12-31T11:06:41Z",
+          "endUtc": "2026-12-31T11:14:18Z",
+          "exit": 0,
+          "total": 878,
+          "succeeded": 878,
+          "failed": 0,
+          "skipped": 0
+        }
+      ],
+      "tests": {
+        "no-suite": {
+          "startUtc": "2026-12-31T11:14:21Z",
+          "endUtc": "2026-12-31T11:14:22Z",
+          "exit": 1,
+          "diagnostic": "no local hexalith-module"
+        }
+      },
+      "additionalProbes": {
+        "minimum": {
+          "startUtc": "2026-12-31T11:14:22Z",
+          "endUtc": "2026-12-31T11:14:22Z",
+          "exit": 1,
+          "diagnostic": "no local hexalith-module"
+        },
+        "prep": {
+          "startUtc": "2026-12-31T11:12:26Z",
+          "endUtc": "2026-12-31T11:12:27Z",
+          "exit": 2,
+          "rules": [
+            "HXW009"
+          ]
+        },
+        "direct-min": {
+          "startUtc": "2026-12-31T11:14:23Z",
+          "endUtc": "2026-12-31T11:14:24Z",
+          "exit": 2,
+          "rules": [
+            "HXW009"
+          ]
+        }
+      }
+    },
+    "Parties": {
+      "workspace": "Parties",
+      "closure": {
+        "parties": {
+          "revision": "eb242e26fec0f1c20308ccdae6d2083e65db72c0",
+          "manifestSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+          "dependencies": [
+            "eventstore",
+            "tenants",
+            "memories"
+          ],
+          "servers": {
+            "parties": "/ready"
+          },
+          "tasks": []
+        },
+        "memories": {
+          "revision": "29f3715e0b50226860aee9042cc6d94f31338575",
+          "manifestSha256": "309472350b25bb265584de0e12d15560da379590e24aaf60d50fec916d99a648",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {
+            "memories": "/ready",
+            "memories-access-telemetry-clock": "/ready",
+            "memories-access-telemetry": "/ready",
+            "memories-domain-service": "/ready"
+          },
+          "tasks": []
+        },
+        "eventstore": {
+          "revision": "23bcf15b2730e408a3cf2667663bda2960015d31",
+          "manifestSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "dependencies": [],
+          "servers": {
+            "eventstore": "/ready"
+          },
+          "tasks": []
+        },
+        "tenants": {
+          "revision": "25ce2e279a43bf75eb91c96e2839f6a76c1689f1",
+          "manifestSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {
+            "tenants": "/ready",
+            "tenants-api": "/ready"
+          },
+          "tasks": [
+            "create-synthetic-tenant"
+          ]
+        }
+      },
+      "profiles": [
+        {
+          "name": "platform-source",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Parties.Platform.IntegrationTests/Hexalith.Parties.Platform.IntegrationTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "source"
+        },
+        {
+          "name": "platform-package",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Parties.Platform.IntegrationTests/Hexalith.Parties.Platform.IntegrationTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "package"
+        },
+        {
+          "name": "lifecycle-package",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Parties.Platform.LifecycleTests/Hexalith.Parties.Platform.LifecycleTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "package"
+        },
+        {
+          "name": "attached-lifecycle-package",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Parties.Platform.AttachedLifecycleTests/Hexalith.Parties.Platform.AttachedLifecycleQualification.Tests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "package"
+        }
+      ],
+      "ci": {
+        "queriedHead": "eb242e26fec0f1c20308ccdae6d2083e65db72c0",
+        "exactHeadRuns": 1,
+        "candidatePolicyEnvironment": false,
+        "candidateReceipt": null,
+        "run": 52953130605,
+        "attempt": 1,
+        "event": "push",
+        "conclusion": "failure",
+        "buildJob": 163947423012,
+        "failedSteps": [
+          "Validate and prepare module"
+        ],
+        "unit": "skipped",
+        "integration": "skipped",
+        "finalizer": "skipped",
+        "archives": []
+      },
+      "sm3": "open",
+      "validation": {
+        "exit": 1,
+        "fields": [
+          "dapr-subscriptions",
+          "dependency-selectors",
+          "hosting-inventory",
+          "tool-pin"
+        ]
+      },
+      "isolated": [
+        {
+          "startUtc": "2026-12-31T11:06:49Z",
+          "endUtc": "2026-12-31T11:07:47Z",
+          "exit": 0,
+          "total": 273,
+          "succeeded": 273,
+          "failed": 0,
+          "skipped": 0
+        }
+      ],
+      "tests": {
+        "platform-source": {
+          "startUtc": "2026-12-31T11:09:02Z",
+          "endUtc": "2026-12-31T11:09:03Z",
+          "exit": 4,
+          "rules": [
+            "HXT007"
+          ]
+        },
+        "platform-package": {
+          "startUtc": "2026-12-31T11:09:03Z",
+          "endUtc": "2026-12-31T11:09:05Z",
+          "exit": 4,
+          "rules": [
+            "HXT007"
+          ]
+        },
+        "lifecycle-package": {
+          "startUtc": "2026-12-31T11:09:05Z",
+          "endUtc": "2026-12-31T11:09:06Z",
+          "exit": 4,
+          "rules": [
+            "HXT007"
+          ]
+        },
+        "attached-lifecycle-package": {
+          "startUtc": "2026-12-31T11:09:06Z",
+          "endUtc": "2026-12-31T11:09:08Z",
+          "exit": 4,
+          "rules": [
+            "HXT007"
+          ]
+        }
+      },
+      "additionalProbes": {
+        "prep": {
+          "startUtc": "2026-12-31T11:12:26Z",
+          "endUtc": "2026-12-31T11:12:28Z",
+          "exit": 2,
+          "rules": [
+            "HXW009"
+          ]
+        },
+        "direct-min": {
+          "startUtc": "2026-12-31T11:12:28Z",
+          "endUtc": "2026-12-31T11:12:29Z",
+          "exit": 2,
+          "rules": [
+            "HXW009"
+          ]
+        },
+        "tagprep": {
+          "startUtc": "2026-12-31T11:14:37Z",
+          "endUtc": "2026-12-31T11:14:43Z",
+          "exit": 2,
+          "rules": [
+            "HXW009"
+          ]
+        },
+        "tag-minimum": {
+          "startUtc": "2026-12-31T11:14:50Z",
+          "endUtc": "2026-12-31T11:14:53Z",
+          "exit": 2,
+          "rules": [
+            "HXW009"
+          ]
+        },
+        "tag-plan": {
+          "startUtc": "2026-12-31T11:14:53Z",
+          "endUtc": "2026-12-31T11:14:55Z",
+          "exit": 4,
+          "rules": [
+            "HXT007"
+          ]
+        }
+      }
+    },
+    "Folders": {
+      "workspace": "Folders",
+      "closure": {
+        "folders": {
+          "revision": "f723767970d1ea83f8828ffbee76319eba575662",
+          "manifestSha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe",
+          "dependencies": [
+            "eventstore",
+            "tenants",
+            "memories"
+          ],
+          "servers": {
+            "folders": "/ready",
+            "folders-workers": "/ready"
+          },
+          "tasks": []
+        },
+        "memories": {
+          "revision": "308dc8ab0a88e68e186660bd35fc0051d97fab59",
+          "manifestSha256": "309472350b25bb265584de0e12d15560da379590e24aaf60d50fec916d99a648",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {
+            "memories": "/ready",
+            "memories-access-telemetry-clock": "/ready",
+            "memories-access-telemetry": "/ready",
+            "memories-domain-service": "/ready"
+          },
+          "tasks": []
+        },
+        "eventstore": {
+          "revision": "bc45a64fec0dfa7cf2330331adc5b58e789517df",
+          "manifestSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "dependencies": [],
+          "servers": {
+            "eventstore": "/ready"
+          },
+          "tasks": []
+        },
+        "tenants": {
+          "revision": "af1710e947f07d5ce9246f918215cc526302d271",
+          "manifestSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {
+            "tenants": "/ready",
+            "tenants-api": "/ready"
+          },
+          "tasks": [
+            "create-synthetic-tenant"
+          ]
+        }
+      },
+      "profiles": [],
+      "ci": {
+        "queriedHead": "f723767970d1ea83f8828ffbee76319eba575662",
+        "exactHeadRuns": 5,
+        "candidatePolicyEnvironment": false,
+        "candidateReceipt": null,
+        "run": 52290530388,
+        "attempt": 1,
+        "event": "push",
+        "conclusion": "failure",
+        "buildJob": 161712713001,
+        "failedSteps": [
+          "Stage 1 guard owned CI/CD content"
+        ],
+        "unit": "skipped",
+        "integration": "skipped",
+        "finalizer": "skipped",
+        "archives": []
+      },
+      "sm3": "open",
+      "validation": {
+        "exit": 1,
+        "fields": [
+          "dapr-subscriptions",
+          "dependency-selectors",
+          "tool-pin"
+        ]
+      },
+      "isolated": [
+        {
+          "startUtc": "2026-12-31T11:08:20Z",
+          "endUtc": "2026-12-31T11:12:30Z",
+          "exit": 2,
+          "total": 750,
+          "succeeded": 674,
+          "failed": 76,
+          "skipped": 0
+        },
+        {
+          "startUtc": "2026-12-31T11:14:32Z",
+          "endUtc": "2026-12-31T11:19:57Z",
+          "exit": 0,
+          "total": 750,
+          "succeeded": 750,
+          "failed": 0,
+          "skipped": 0
+        }
+      ],
+      "tests": {
+        "no-suite": {
+          "startUtc": "2026-12-31T11:13:13Z",
+          "endUtc": "2026-12-31T11:13:14Z",
+          "exit": 1,
+          "rules": [
+            "HXC002"
+          ]
+        }
+      },
+      "additionalProbes": {
+        "minimum": {
+          "startUtc": "2026-12-31T11:13:14Z",
+          "endUtc": "2026-12-31T11:14:22Z",
+          "exit": 3,
+          "rules": [
+            "HXP020"
+          ],
+          "beforeDown": {
+            "ownerRunId": "6ae99d6bebc38fc039d44ad9173152c8",
+            "environmentId": "7a98ba0e96b2a8f168ef0ce35919ffda",
+            "attemptId": "edfa602584d885546f46676c218d0ccb",
+            "createdAt": "2026-12-31T11:13:14.4785896+00:00",
+            "ageSeconds": 68.0998081,
+            "failureRunIds": [],
+            "retention": "unavailable",
+            "cleanup": "complete",
+            "startupDeadlineUtc": "2026-12-31T11:23:14.4785896+00:00",
+            "executionDeadlineUtc": null,
+            "attachedRunIds": [],
+            "attachmentInformation": "none",
+            "holdDeadlineUtc": null,
+            "attachments": []
+          },
+          "resourcesBefore": {
+            "containerIds": 0,
+            "processIds": 0,
+            "unverified": false,
+            "isEmpty": true,
+            "workspaceIds": 0,
+            "claimIds": 0,
+            "discoveryFailures": 0,
+            "resourceIds": 0
+          },
+          "down": {
+            "id": "6ae99d6bebc38fc039d44ad9173152c8",
+            "exit": 0,
+            "remaining": {
+              "containerIds": [],
+              "processIds": [],
+              "unverified": false,
+              "isEmpty": true,
+              "workspaceIds": [],
+              "claimIds": [],
+              "discoveryFailures": [],
+              "resourceIds": []
+            }
+          },
+          "afterDown": []
+        }
+      }
+    },
+    "Projects": {
+      "workspace": "Projects",
+      "closure": {
+        "projects": {
+          "revision": "72e011864b3cce0a5c6162b1567131ae63604f4f",
+          "manifestSha256": "b165f1e9fbf9f389861a5c08ecc122dd870dda65fb7c9f126b81adc065ba17f6",
+          "dependencies": [
+            "eventstore",
+            "tenants",
+            "parties",
+            "conversations",
+            "folders",
+            "memories"
+          ],
+          "servers": {
+            "projects": "/ready"
+          },
+          "tasks": []
+        },
+        "memories": {
+          "revision": "f2b00ee36857e27dcbd636643c4c9ae2d230b82a",
+          "manifestSha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {
+            "memories": "/ready",
+            "memories-access-telemetry-clock": "/ready",
+            "memories-access-telemetry": "/ready",
+            "memories-domain-service": "/ready"
+          },
+          "tasks": []
+        },
+        "eventstore": {
+          "revision": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+          "manifestSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "dependencies": [],
+          "servers": {
+            "eventstore": "/ready"
+          },
+          "tasks": []
+        },
+        "folders": {
+          "revision": "cda8b6ce1286ab134f50ded9f770979f3e781dd3",
+          "manifestSha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe",
+          "dependencies": [
+            "eventstore",
+            "tenants",
+            "memories"
+          ],
+          "servers": {
+            "folders": "/ready",
+            "folders-workers": "/ready"
+          },
+          "tasks": []
+        },
+        "tenants": {
+          "revision": "52301216d3b93d6a1c955762870d571cb27e1309",
+          "manifestSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {
+            "tenants": "/ready",
+            "tenants-api": "/ready"
+          },
+          "tasks": [
+            "create-synthetic-tenant"
+          ]
+        },
+        "conversations": {
+          "revision": "b09838c0b34fab72720c3f2418a7feef0660f805",
+          "manifestSha256": "e9c7fe584232f623b08729492f8f0ca9ea6722283e097abdcb81b3bec39d3496",
+          "dependencies": [
+            "eventstore",
+            "tenants",
+            "memories"
+          ],
+          "servers": {
+            "conversation": "/ready",
+            "conversations-api": "/ready"
+          },
+          "tasks": []
+        },
+        "parties": {
+          "revision": "b4aa462828315a977c35206c11f5bfb3082d79bd",
+          "manifestSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+          "dependencies": [
+            "eventstore",
+            "tenants",
+            "memories"
+          ],
+          "servers": {
+            "parties": "/ready"
+          },
+          "tasks": []
+        }
+      },
+      "profiles": [
+        {
+          "name": "durable-story-7-1",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Projects.Platform.IntegrationTests/Hexalith.Projects.Platform.IntegrationTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "source"
+        },
+        {
+          "name": "durable-story-7-1-package",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Projects.Platform.IntegrationTests/Hexalith.Projects.Platform.IntegrationTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "package"
+        }
+      ],
+      "ci": {
+        "queriedHead": "72e011864b3cce0a5c6162b1567131ae63604f4f",
+        "exactHeadRuns": 0,
+        "candidatePolicyEnvironment": false,
+        "candidateReceipt": null
+      },
+      "sm3": "open",
+      "validation": {
+        "exit": 1,
+        "fields": [
+          "dapr-subscriptions",
+          "dependency-selectors",
+          "eventstore-image",
+          "hosting-inventory",
+          "tool-pin"
+        ]
+      },
+      "isolated": [
+        {
+          "startUtc": "2026-12-31T11:10:20Z",
+          "endUtc": "2026-12-31T11:10:28Z",
+          "exit": 0,
+          "total": 208,
+          "succeeded": 208,
+          "failed": 0,
+          "skipped": 0
+        }
+      ],
+      "tests": {
+        "durable-story-7-1": {
+          "startUtc": "2026-12-31T11:13:52Z",
+          "endUtc": "2026-12-31T11:13:55Z",
+          "exit": 2,
+          "rules": [
+            "HXR015"
+          ]
+        },
+        "durable-story-7-1-package": {
+          "startUtc": "2026-12-31T11:13:55Z",
+          "endUtc": "2026-12-31T11:13:57Z",
+          "exit": 2,
+          "rules": [
+            "HXW013"
+          ]
+        }
+      },
+      "additionalProbes": {
+        "package-prep": {
+          "startUtc": "2026-12-31T11:15:53Z",
+          "endUtc": "2026-12-31T11:15:55Z",
+          "exit": 2,
+          "rules": [
+            "HXW011",
+            "HXW009",
+            "HXW010"
+          ]
+        },
+        "retry-source": {
+          "startUtc": "2026-12-31T11:15:55Z",
+          "endUtc": "2026-12-31T11:17:03Z",
+          "exit": 3,
+          "rules": [
+            "HXP020"
+          ],
+          "beforeDown": {
+            "ownerRunId": "9bd1cfc2ecccd5b9fb2b500094e11caf",
+            "environmentId": "93dd25e362031562055ad201e7d3d337",
+            "attemptId": "41dbf0b7eb758c9a55e341be8a65896d",
+            "createdAt": "2026-12-31T11:15:55.7745815+00:00",
+            "ageSeconds": 67.8428893,
+            "failureRunIds": [
+              "9bd1cfc2ecccd5b9fb2b500094e11caf"
+            ],
+            "retention": "failure-retained",
+            "cleanup": "not-requested",
+            "startupDeadlineUtc": "2026-12-31T11:25:55.7745815+00:00",
+            "executionDeadlineUtc": null,
+            "attachedRunIds": [],
+            "attachmentInformation": "none",
+            "holdDeadlineUtc": null,
+            "attachments": []
+          },
+          "resourcesBefore": {
+            "containerIds": 0,
+            "processIds": 0,
+            "unverified": false,
+            "isEmpty": false,
+            "workspaceIds": 1,
+            "claimIds": 21,
+            "discoveryFailures": 0,
+            "resourceIds": 22
+          },
+          "down": {
+            "id": "9bd1cfc2ecccd5b9fb2b500094e11caf",
+            "exit": 0,
+            "remaining": {
+              "containerIds": [],
+              "processIds": [],
+              "unverified": false,
+              "isEmpty": true,
+              "workspaceIds": [],
+              "claimIds": [],
+              "discoveryFailures": [],
+              "resourceIds": []
+            }
+          },
+          "afterDown": [],
+          "resultExtract": {
+            "terminal": {
+              "outcome": "failed",
+              "recordedAt": "2026-12-31T11:17:02.4399123Z",
+              "cause": "startup-failure",
+              "diagnosticIds": [
+                "lifecycle"
+              ]
+            },
+            "cleanup": {
+              "state": "populated",
+              "disposition": "complete",
+              "observedAt": "2026-12-31T11:17:04.8878681Z",
+              "ownedResourceIds": [],
+              "leftoverResourceIds": [],
+              "failures": [],
+              "diagnosticIds": [
+                "lifecycle"
+              ],
+              "attemptId": "e4d96954177030334222d3880bdfdd4d"
+            },
+            "retention": {
+              "state": "populated",
+              "disposition": "released",
+              "failureRunIds": [
+                "9bd1cfc2ecccd5b9fb2b500094e11caf"
+              ],
+              "retainedResourceIds": [],
+              "reason": "owned-cleanup-verified",
+              "recordedAt": "2026-12-31T11:17:04.8878681Z"
+            },
+            "bindings": {
+              "run": {
+                "runId": "9bd1cfc2ecccd5b9fb2b500094e11caf",
+                "attemptId": "41dbf0b7eb758c9a55e341be8a65896d",
+                "attemptSequence": 1,
+                "ownerRunId": "9bd1cfc2ecccd5b9fb2b500094e11caf",
+                "environmentId": "93dd25e362031562055ad201e7d3d337",
+                "role": "owner"
+              },
+              "tool": {
+                "state": "populated",
+                "name": "hexalith-module",
+                "version": "6.23.2",
+                "contentIdentity": "sha256:4071000141f36b47c973781839ad9cef72ea6d503eb88b1f7456d2788c2be402",
+                "buildsAdoption": {
+                  "state": "not-yet-populated"
+                },
+                "platformAcceptance": {
+                  "state": "not-yet-populated"
+                },
+                "integrationQualification": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "candidate": {
+                "state": "populated",
+                "classification": "baseline-only",
+                "reason": "No authenticated candidate request was selected."
+              },
+              "deadlines": {
+                "startup": {
+                  "state": "populated",
+                  "origin": "environment-requested",
+                  "originAt": "2026-12-31T11:15:55.7745815Z",
+                  "effectiveSeconds": 600,
+                  "expiresAt": "2026-12-31T11:25:55.7745815Z",
+                  "override": {
+                    "state": "not-overridden"
+                  },
+                  "actualDurationSeconds": 66.6041873
+                },
+                "execution": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "artifacts": {
+                "expected": {
+                  "state": "not-yet-populated"
+                },
+                "loaded": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "environment": {
+                "readiness": {
+                  "state": "not-yet-populated"
+                },
+                "startupTasks": {
+                  "state": "not-yet-populated"
+                },
+                "mode": "source"
+              }
+            }
+          }
+        },
+        "retry-minimum": {
+          "startUtc": "2026-12-31T11:17:05Z",
+          "endUtc": "2026-12-31T11:17:59Z",
+          "exit": 3,
+          "rules": [
+            "HXP020"
+          ],
+          "beforeDown": {
+            "ownerRunId": "57c59250076efc7eaac8713cec67203f",
+            "environmentId": "b6738fb435a427f7cc8a7c77d333cd97",
+            "attemptId": "7c70d282ef65060c369db6fe28c56e1a",
+            "createdAt": "2026-12-31T11:17:05.2325396+00:00",
+            "ageSeconds": 54.1732364,
+            "failureRunIds": [],
+            "retention": "unavailable",
+            "cleanup": "complete",
+            "startupDeadlineUtc": "2026-12-31T11:27:05.2325396+00:00",
+            "executionDeadlineUtc": null,
+            "attachedRunIds": [],
+            "attachmentInformation": "none",
+            "holdDeadlineUtc": null,
+            "attachments": []
+          },
+          "resourcesBefore": {
+            "containerIds": 0,
+            "processIds": 0,
+            "unverified": false,
+            "isEmpty": true,
+            "workspaceIds": 0,
+            "claimIds": 0,
+            "discoveryFailures": 0,
+            "resourceIds": 0
+          },
+          "down": {
+            "id": "57c59250076efc7eaac8713cec67203f",
+            "exit": 0,
+            "remaining": {
+              "containerIds": [],
+              "processIds": [],
+              "unverified": false,
+              "isEmpty": true,
+              "workspaceIds": [],
+              "claimIds": [],
+              "discoveryFailures": [],
+              "resourceIds": []
+            }
+          },
+          "afterDown": []
+        }
+      }
+    },
+    "EventStore": {
+      "workspace": "Platform",
+      "closure": {
+        "eventstore": {
+          "revision": "23bcf15b2730e408a3cf2667663bda2960015d31",
+          "manifestSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "dependencies": [],
+          "servers": {
+            "eventstore": "/ready"
+          },
+          "tasks": []
+        }
+      },
+      "profiles": [
+        {
+          "name": "platform-source",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.EventStore.Platform.IntegrationTests/Hexalith.EventStore.Platform.IntegrationTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 120,
+          "stopTimeoutSeconds": 90,
+          "mode": "source"
+        },
+        {
+          "name": "platform-package",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.EventStore.Platform.IntegrationTests/Hexalith.EventStore.Platform.IntegrationTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 120,
+          "stopTimeoutSeconds": 90,
+          "mode": "package"
+        }
+      ],
+      "ci": {
+        "queriedHead": "23bcf15b2730e408a3cf2667663bda2960015d31",
+        "exactHeadRuns": 1,
+        "candidatePolicyEnvironment": false,
+        "candidateReceipt": null,
+        "run": 52933083710,
+        "attempt": 1,
+        "event": "push",
+        "conclusion": "success",
+        "buildJob": 163880444985,
+        "failedSteps": [],
+        "unit": "success",
+        "integration": "success",
+        "finalizer": "skipped",
+        "archives": [
+          {
+            "id": 18318905994,
+            "name": "eventstore-integration",
+            "sha256": "1ed13ae7aebe8505a4e5d8c7baa8560f1936bddff6bc755fdf3fa37cafa0bf41",
+            "files": 4,
+            "trx": 4
+          },
+          {
+            "id": 18317462755,
+            "name": "eventstore-offline",
+            "sha256": "6a389fcf6cd6c6d448d003fbde9c4f80d6168101136a09338149810400471cf3",
+            "files": 3,
+            "trx": 3
+          }
+        ]
+      },
+      "sm3": "open",
+      "validation": {
+        "exit": 0,
+        "fields": []
+      },
+      "isolated": [
+        {
+          "startUtc": "2026-12-31T11:10:26Z",
+          "endUtc": "2026-12-31T11:11:38Z",
+          "exit": 2,
+          "total": 1941,
+          "succeeded": 1698,
+          "failed": 241,
+          "skipped": 2
+        },
+        {
+          "startUtc": "2026-12-31T11:12:53Z",
+          "endUtc": "2026-12-31T11:19:37Z",
+          "exit": 2,
+          "total": 1940,
+          "succeeded": 1907,
+          "failed": 31,
+          "skipped": 2
+        }
+      ],
+      "standaloneBoundary": {
+        "startUtc": "2026-12-31T11:15:42Z",
+        "endUtc": "2026-12-31T11:16:45Z",
+        "exit": 0,
+        "total": 39,
+        "succeeded": 39,
+        "failed": 0,
+        "skipped": 0
+      },
+      "tests": {
+        "platform-source": {
+          "startUtc": "2026-12-31T11:14:06Z",
+          "endUtc": "2026-12-31T11:15:46Z",
+          "exit": 3,
+          "rules": [
+            "HXP020"
+          ],
+          "beforeDown": {
+            "ownerRunId": "a7d2a90597662264e1a110661649d325",
+            "environmentId": "6e6557f24c39e7aeaf4369ffdb0cfde3",
+            "attemptId": "5c4e69174d8a142a5d54670895deb495",
+            "createdAt": "2026-12-31T11:14:06.3869015+00:00",
+            "ageSeconds": 100.3020296,
+            "failureRunIds": [
+              "a7d2a90597662264e1a110661649d325"
+            ],
+            "retention": "failure-retained",
+            "cleanup": "not-requested",
+            "startupDeadlineUtc": "2026-12-31T11:24:06.3869015+00:00",
+            "executionDeadlineUtc": null,
+            "attachedRunIds": [],
+            "attachmentInformation": "none",
+            "holdDeadlineUtc": null,
+            "attachments": []
+          },
+          "resourcesBefore": {
+            "containerIds": 0,
+            "processIds": 0,
+            "unverified": false,
+            "isEmpty": false,
+            "workspaceIds": 1,
+            "claimIds": 21,
+            "discoveryFailures": 0,
+            "resourceIds": 22
+          },
+          "down": {
+            "id": "a7d2a90597662264e1a110661649d325",
+            "exit": 0,
+            "remaining": {
+              "containerIds": [],
+              "processIds": [],
+              "unverified": false,
+              "isEmpty": true,
+              "workspaceIds": [],
+              "claimIds": [],
+              "discoveryFailures": [],
+              "resourceIds": []
+            }
+          },
+          "afterDown": [],
+          "resultExtract": {
+            "terminal": {
+              "outcome": "failed",
+              "recordedAt": "2026-12-31T11:15:45.4845371Z",
+              "cause": "startup-failure",
+              "diagnosticIds": [
+                "lifecycle"
+              ]
+            },
+            "cleanup": {
+              "state": "populated",
+              "disposition": "complete",
+              "observedAt": "2026-12-31T11:15:47.9477242Z",
+              "ownedResourceIds": [],
+              "leftoverResourceIds": [],
+              "failures": [],
+              "diagnosticIds": [
+                "lifecycle"
+              ],
+              "attemptId": "ee1def704e97770988f97484bb988592"
+            },
+            "retention": {
+              "state": "populated",
+              "disposition": "released",
+              "failureRunIds": [
+                "a7d2a90597662264e1a110661649d325"
+              ],
+              "retainedResourceIds": [],
+              "reason": "owned-cleanup-verified",
+              "recordedAt": "2026-12-31T11:15:47.9477242Z"
+            },
+            "bindings": {
+              "run": {
+                "runId": "a7d2a90597662264e1a110661649d325",
+                "attemptId": "5c4e69174d8a142a5d54670895deb495",
+                "attemptSequence": 1,
+                "ownerRunId": "a7d2a90597662264e1a110661649d325",
+                "environmentId": "6e6557f24c39e7aeaf4369ffdb0cfde3",
+                "role": "owner"
+              },
+              "tool": {
+                "state": "populated",
+                "name": "hexalith-module",
+                "version": "6.25.1",
+                "contentIdentity": "sha256:e595b744835e610bd68939c4ca5f2b327f8c7fac742f7df4f3d90774b7ccf2e9",
+                "buildsAdoption": {
+                  "state": "not-yet-populated"
+                },
+                "platformAcceptance": {
+                  "state": "not-yet-populated"
+                },
+                "integrationQualification": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "candidate": {
+                "state": "populated",
+                "classification": "baseline-only",
+                "reason": "No authenticated candidate request was selected."
+              },
+              "deadlines": {
+                "startup": {
+                  "state": "populated",
+                  "origin": "environment-requested",
+                  "originAt": "2026-12-31T11:14:06.3869015Z",
+                  "effectiveSeconds": 600,
+                  "expiresAt": "2026-12-31T11:24:06.3869015Z",
+                  "override": {
+                    "state": "not-overridden"
+                  },
+                  "actualDurationSeconds": 99.0537862
+                },
+                "execution": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "artifacts": {
+                "expected": {
+                  "state": "not-yet-populated"
+                },
+                "loaded": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "environment": {
+                "readiness": {
+                  "state": "not-yet-populated"
+                },
+                "startupTasks": {
+                  "state": "not-yet-populated"
+                },
+                "mode": "source"
+              }
+            }
+          }
+        },
+        "platform-package": {
+          "startUtc": "2026-12-31T11:15:48Z",
+          "endUtc": "2026-12-31T11:15:53Z",
+          "exit": 3,
+          "rules": [
+            "HXP020"
+          ]
+        }
+      },
+      "additionalProbes": {}
+    },
+    "Memories": {
+      "workspace": "Platform",
+      "closure": {
+        "memories": {
+          "revision": "29f3715e0b50226860aee9042cc6d94f31338575",
+          "manifestSha256": "309472350b25bb265584de0e12d15560da379590e24aaf60d50fec916d99a648",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {
+            "memories": "/ready",
+            "memories-access-telemetry-clock": "/ready",
+            "memories-access-telemetry": "/ready",
+            "memories-domain-service": "/ready"
+          },
+          "tasks": []
+        },
+        "eventstore": {
+          "revision": "23bcf15b2730e408a3cf2667663bda2960015d31",
+          "manifestSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "dependencies": [],
+          "servers": {
+            "eventstore": "/ready"
+          },
+          "tasks": []
+        }
+      },
+      "profiles": [
+        {
+          "name": "functional-retention",
+          "executor": "python3",
+          "entry": "tools/verify-access-telemetry-lifecycle.py",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 14400,
+          "stopTimeoutSeconds": 900,
+          "mode": "source",
+          "daprRuntimeVersion": "1.18.1"
+        },
+        {
+          "name": "platform-candidate",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Memories.Platform.CandidateTests/Hexalith.Memories.Platform.CandidateTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "package"
+        }
+      ],
+      "ci": {
+        "queriedHead": "29f3715e0b50226860aee9042cc6d94f31338575",
+        "exactHeadRuns": 1,
+        "candidatePolicyEnvironment": false,
+        "candidateReceipt": null,
+        "run": 52924465806,
+        "attempt": 1,
+        "event": "push",
+        "conclusion": "failure",
+        "buildJob": 163852141219,
+        "failedSteps": [
+          "After unit tests hook"
+        ],
+        "unit": "success",
+        "integration": "skipped",
+        "finalizer": "skipped",
+        "archives": [
+          {
+            "id": 18312649810,
+            "name": "hexalith-ci-results",
+            "sha256": "76e7dba4355c93c075deaffdf978220e6918ae8a44ef0520b8451579b65a51d5",
+            "files": 19,
+            "trx": 9
+          }
+        ]
+      },
+      "sm3": "open",
+      "validation": {
+        "exit": 0,
+        "fields": []
+      },
+      "isolated": [
+        {
+          "startUtc": "2026-12-31T11:10:26Z",
+          "endUtc": "2026-12-31T11:10:50Z",
+          "exit": 0,
+          "total": 799,
+          "succeeded": 799,
+          "failed": 0,
+          "skipped": 0
+        }
+      ],
+      "tests": {
+        "functional-retention": {
+          "startUtc": "2026-12-31T11:15:53Z",
+          "endUtc": "2026-12-31T11:15:56Z",
+          "exit": 2,
+          "rules": [
+            "HXR012"
+          ]
+        },
+        "platform-candidate": {
+          "startUtc": "2026-12-31T11:15:56Z",
+          "endUtc": "2026-12-31T11:16:01Z",
+          "exit": 3,
+          "rules": [
+            "HXP020"
+          ]
+        }
+      },
+      "additionalProbes": {
+        "runtime": {
+          "startUtc": "2026-12-31T11:17:34Z",
+          "endUtc": "2026-12-31T11:18:31Z",
+          "exit": 3,
+          "rules": [
+            "HXP020"
+          ],
+          "beforeDown": {
+            "ownerRunId": "86cc63b2807502566e06072a4437d478",
+            "environmentId": "cb8f1c664407722c154255c2e7e05362",
+            "attemptId": "7f16291be17816461b22d82808101f51",
+            "createdAt": "2026-12-31T11:17:34.8655576+00:00",
+            "ageSeconds": 57.0893228,
+            "failureRunIds": [
+              "86cc63b2807502566e06072a4437d478"
+            ],
+            "retention": "failure-retained",
+            "cleanup": "not-requested",
+            "startupDeadlineUtc": "2026-12-31T11:27:34.8655576+00:00",
+            "executionDeadlineUtc": null,
+            "attachedRunIds": [],
+            "attachmentInformation": "none",
+            "holdDeadlineUtc": null,
+            "attachments": []
+          },
+          "resourcesBefore": {
+            "containerIds": 0,
+            "processIds": 0,
+            "unverified": false,
+            "isEmpty": false,
+            "workspaceIds": 1,
+            "claimIds": 21,
+            "discoveryFailures": 0,
+            "resourceIds": 22
+          },
+          "down": {
+            "id": "86cc63b2807502566e06072a4437d478",
+            "exit": 0,
+            "remaining": {
+              "containerIds": [],
+              "processIds": [],
+              "unverified": false,
+              "isEmpty": true,
+              "workspaceIds": [],
+              "claimIds": [],
+              "discoveryFailures": [],
+              "resourceIds": []
+            }
+          },
+          "afterDown": [],
+          "resultExtract": {
+            "terminal": {
+              "outcome": "failed",
+              "recordedAt": "2026-12-31T11:18:30.9853471Z",
+              "cause": "startup-failure",
+              "diagnosticIds": [
+                "lifecycle"
+              ]
+            },
+            "cleanup": {
+              "state": "populated",
+              "disposition": "complete",
+              "observedAt": "2026-12-31T11:18:32.9710458Z",
+              "ownedResourceIds": [],
+              "leftoverResourceIds": [],
+              "failures": [],
+              "diagnosticIds": [
+                "lifecycle"
+              ],
+              "attemptId": "41ce108bd164662b22f7de94444cda93"
+            },
+            "retention": {
+              "state": "populated",
+              "disposition": "released",
+              "failureRunIds": [
+                "86cc63b2807502566e06072a4437d478"
+              ],
+              "retainedResourceIds": [],
+              "reason": "owned-cleanup-verified",
+              "recordedAt": "2026-12-31T11:18:32.9710458Z"
+            },
+            "bindings": {
+              "run": {
+                "runId": "86cc63b2807502566e06072a4437d478",
+                "attemptId": "7f16291be17816461b22d82808101f51",
+                "attemptSequence": 1,
+                "ownerRunId": "86cc63b2807502566e06072a4437d478",
+                "environmentId": "cb8f1c664407722c154255c2e7e05362",
+                "role": "owner"
+              },
+              "tool": {
+                "state": "populated",
+                "name": "hexalith-module",
+                "version": "6.25.1",
+                "contentIdentity": "sha256:e595b744835e610bd68939c4ca5f2b327f8c7fac742f7df4f3d90774b7ccf2e9",
+                "buildsAdoption": {
+                  "state": "not-yet-populated"
+                },
+                "platformAcceptance": {
+                  "state": "not-yet-populated"
+                },
+                "integrationQualification": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "candidate": {
+                "state": "populated",
+                "classification": "baseline-only",
+                "reason": "No authenticated candidate request was selected."
+              },
+              "deadlines": {
+                "startup": {
+                  "state": "populated",
+                  "origin": "environment-requested",
+                  "originAt": "2026-12-31T11:17:34.8655576Z",
+                  "effectiveSeconds": 600,
+                  "expiresAt": "2026-12-31T11:27:34.8655576Z",
+                  "override": {
+                    "state": "not-overridden"
+                  },
+                  "actualDurationSeconds": 56.0935165
+                },
+                "execution": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "artifacts": {
+                "expected": {
+                  "state": "not-yet-populated"
+                },
+                "loaded": {
+                  "state": "not-yet-populated"
+                }
+              },
+              "environment": {
+                "readiness": {
+                  "state": "not-yet-populated"
+                },
+                "startupTasks": {
+                  "state": "not-yet-populated"
+                },
+                "mode": "source"
+              }
+            }
+          }
+        }
+      }
+    },
+    "McpCli": {
+      "workspace": "Platform",
+      "closure": {
+        "mcpcli": {
+          "revision": "7409a8b5b95130b6cad9e9f80235da65495c8be8",
+          "manifestSha256": "79556a3d886e450cf8e7c8fedbf09e51300e8f9aa56e1cb7baedbd82a0037219",
+          "dependencies": [
+            "eventstore"
+          ],
+          "servers": {},
+          "tasks": []
+        },
+        "eventstore": {
+          "revision": "23bcf15b2730e408a3cf2667663bda2960015d31",
+          "manifestSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+          "dependencies": [],
+          "servers": {
+            "eventstore": "/ready"
+          },
+          "tasks": []
+        }
+      },
+      "profiles": [],
+      "ci": {
+        "queriedHead": "7409a8b5b95130b6cad9e9f80235da65495c8be8",
+        "exactHeadRuns": 5,
+        "candidatePolicyEnvironment": false,
+        "candidateReceipt": null,
+        "run": 52279714307,
+        "attempt": 1,
+        "event": "push",
+        "conclusion": "failure",
+        "buildJob": 161676704547,
+        "failedSteps": [
+          "Run ./.github/actions/linux-conformance"
+        ],
+        "unit": "success",
+        "integration": "success",
+        "finalizer": "skipped",
+        "archives": [
+          {
+            "id": 18048127652,
+            "name": "mcpcli-linux-live-diagnostics",
+            "sha256": "4207d8648cc9f52b62601a45a756798b08a8e3c59d06bf7a73b658ebcd73d005",
+            "files": 881,
+            "trx": 0
+          },
+          {
+            "id": 18045500513,
+            "name": "mcpcli-linux-conformance-diagnostics",
+            "sha256": "4f87e1d2463747d993c614fe5e58171cec864f933385aeeee79818cb31535d0c",
+            "files": 7,
+            "trx": 0
+          },
+          {
+            "id": 18044277974,
+            "name": "mcpcli-product-packages",
+            "sha256": "518120558edc3790f1ebcbbb601d443d0bdf80f9dbd15e0e3fcffbfc88b87e7a",
+            "files": 65,
+            "trx": 0
+          },
+          {
+            "id": 18043498448,
+            "name": "mcpcli-windows-product-diagnostics",
+            "sha256": "e7280b19d5ea502fc5df3d1d0b625dc6bb486bf75cd5d4398ab74e9219ab2185",
+            "files": 234,
+            "trx": 0
+          },
+          {
+            "id": 18043108619,
+            "name": "mcpcli-linux-packages-diagnostics",
+            "sha256": "27a5347ee5f254cece8623a35a6b755f138581c404dcd993278aad08644740b7",
+            "files": 236,
+            "trx": 0
+          }
+        ]
+      },
+      "sm3": "open",
+      "validation": {
+        "exit": 0,
+        "fields": []
+      },
+      "isolated": [
+        {
+          "startUtc": "2026-12-31T11:10:26Z",
+          "endUtc": "2026-12-31T11:10:35Z",
+          "exit": 0,
+          "total": 20,
+          "succeeded": 20,
+          "failed": 0,
+          "skipped": 0
+        }
+      ],
+      "tests": {
+        "no-suite": {
+          "startUtc": "2026-12-31T11:16:02Z",
+          "endUtc": "2026-12-31T11:16:04Z",
+          "exit": 1,
+          "rules": [
+            "HXC002"
+          ]
+        }
+      },
+      "additionalProbes": {
+        "minimum": {
+          "startUtc": "2026-12-31T11:16:04Z",
+          "endUtc": "2026-12-31T11:17:19Z",
+          "exit": 3,
+          "rules": [
+            "HXP020"
+          ],
+          "beforeDown": {
+            "ownerRunId": "66febe43fb7e7919dbf37ecb17d6aca7",
+            "environmentId": "7be8d472e61815b7afe96b74d547917f",
+            "attemptId": "15d797321687a57b53e309f5d676136a",
+            "createdAt": "2026-12-31T11:16:04.8152002+00:00",
+            "ageSeconds": 74.5272481,
+            "failureRunIds": [],
+            "retention": "unavailable",
+            "cleanup": "complete",
+            "startupDeadlineUtc": "2026-12-31T11:26:04.8152002+00:00",
+            "executionDeadlineUtc": null,
+            "attachedRunIds": [],
+            "attachmentInformation": "none",
+            "holdDeadlineUtc": null,
+            "attachments": []
+          },
+          "resourcesBefore": {
+            "containerIds": 0,
+            "processIds": 0,
+            "unverified": false,
+            "isEmpty": true,
+            "workspaceIds": 0,
+            "claimIds": 0,
+            "discoveryFailures": 0,
+            "resourceIds": 0
+          },
+          "down": {
+            "id": "66febe43fb7e7919dbf37ecb17d6aca7",
+            "exit": 0,
+            "remaining": {
+              "containerIds": [],
+              "processIds": [],
+              "unverified": false,
+              "isEmpty": true,
+              "workspaceIds": [],
+              "claimIds": [],
+              "discoveryFailures": [],
+              "resourceIds": []
+            }
+          },
+          "afterDown": []
+        }
+      }
+    }
+  },
+  "lifecycle": [
+    {
+      "startUtc": "2026-12-31T11:09:00Z",
+      "endUtc": "2026-12-31T11:09:02Z",
+      "exit": 1,
+      "message": "prepare-build refused: HXW009"
+    },
+    {
+      "startUtc": "2026-12-31T11:14:43Z",
+      "endUtc": "2026-12-31T11:14:50Z",
+      "exit": 1,
+      "message": "prepare-build refused: HXW009"
+    }
+  ]
+}

@@ -58,6 +58,9 @@ public sealed partial class PlatformIdentityGatewayAdmission
 
             var provenance = provenanceVerifier.Verify(scope, payload, root.GetProperty("operatorProof").GetString());
             if (provenance?.OperatorActorId is not { } op || !Canonical(op) || op == writer
+                || !Canonical(scope.MessageId) || scope.MessageId == scope.LogicalId
+                || scope.MessageId == actor || scope.MessageId == op || scope.MessageId == writer
+                || scope.LogicalId == actor || scope.LogicalId == op || scope.LogicalId == writer
                 || provenance.SourceId == writer || provenance.IssuedAt > started
                 || !lookup && (at < provenance.IssuedAt || at > started)) return null;
             var observed = await authority.ObserveAsync(human, writer, op, scope, cleanup, started, cancellationToken).ConfigureAwait(false);

@@ -1,0 +1,112 @@
+{
+  "Folders": {
+    "builds": "1d72b6423af72badf922eec5fa673f1051e550dd",
+    "catalog": {
+      "AspireAppHostSdk": "17.0.2",
+      "Commons": "3.0.10",
+      "DaprCli": "1.19.1",
+      "DaprRuntime": "1.19.3",
+      "EventStore": "8.1.0"
+    },
+    "catalogBlob": "265110fa38fd70e3581622a465c2b102c71c95c1",
+    "ciCd": "33d284fc629d55a2d4e1b0f397afad559a03a40d",
+    "ciConfig": {
+      "buildsTag": "v6.26.0",
+      "dotnetTools": false,
+      "moduleManifest": null
+    },
+    "ciRefs": {
+      "v6.26.0": "1d72b6423af72badf922eec5fa673f1051e550dd"
+    },
+    "ciWorkflow": ".github/workflows/ci.yml",
+    "declared": "6.26.0",
+    "directCount": 13,
+    "directTags": {
+      "v6.26.0": "1d72b6423af72badf922eec5fa673f1051e550dd"
+    },
+    "eventStore": "7f5f4b8bba32abc8aa92a060e3b0afdb8591edea",
+    "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+    "eventStoreTree": "3e6909df28995c68becc24c0db7eb1cb640f69c7",
+    "executor": "6.26.0+1d72b6423af72badf922eec5fa673f1051e550dd",
+    "platform": "39bd15134c42c078ceacfea55f05c0286c969fee",
+    "platformBinding": {
+      "releaseTag": "v6.25.1",
+      "schemaVersion": 2,
+      "version": "6.25.1"
+    },
+    "platformBuilds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+    "platformDeclared": "6.25.1",
+    "platformEventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+    "platformRange": "[6.25.1, 7.0.0-0)",
+    "platformSnapshot": {
+      "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+      "repository": "Hexalith.EventStore",
+      "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+      "source": "module/hexalith.module-manifest.v2.json",
+      "version": "8.0.0"
+    },
+    "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+    "platformTool": {
+      "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+      "id": "Hexalith.Builds.Module.Cli",
+      "version": "6.25.1"
+    },
+    "restore": 0,
+    "revision": "e19078500f342b893fe94b545a8326c43d22995a",
+    "siblingTags": [
+      "v6.26.0"
+    ],
+    "version": 0
+  },
+  "Projects": {
+    "builds": "7aba23ebf89913d35fc4d7b4c376f09729fadac9",
+    "catalog": {
+      "AspireAppHostSdk": "17.0.2",
+      "Commons": "3.0.10",
+      "DaprCli": "1.19.1",
+      "DaprRuntime": "1.19.3",
+      "EventStore": "8.2.0"
+    },
+    "catalogBlob": "960020a7672ceb053a34822870e12ba2f045bad4",
+    "ciCd": "33d284fc629d55a2d4e1b0f397afad559a03a40d",
+    "ciConfig": {},
+    "ciRefs": {
+      "6ad5854aa14a9950e1fbfc32d7e27953a1c4b82b": "6ad5854aa14a9950e1fbfc32d7e27953a1c4b82b"
+    },
+    "ciWorkflow": ".github/workflows/ci.yml",
+    "declared": "6.23.2",
+    "directCount": 14,
+    "directTags": {},
+    "eventStore": "7f5f4b8bba32abc8aa92a060e3b0afdb8591edea",
+    "eventStoreManifest": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+    "eventStoreTree": "3e6909df28995c68becc24c0db7eb1cb640f69c7",
+    "executor": "6.23.2+7077a301e6156e21f0f5fdf74d9cc3c6e8a2ac73",
+    "platform": "39bd15134c42c078ceacfea55f05c0286c969fee",
+    "platformBinding": {
+      "releaseTag": "v6.25.1",
+      "schemaVersion": 2,
+      "version": "6.25.1"
+    },
+    "platformBuilds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+    "platformDeclared": "6.25.1",
+    "platformEventStore": "23bcf15b2730e408a3cf2667663bda2960015d31",
+    "platformRange": "[6.25.1, 7.0.0-0)",
+    "platformSnapshot": {
+      "commit": "2ecaf16cdea445be8310d0a1666528f8ddfd50a5",
+      "repository": "Hexalith.EventStore",
+      "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+      "source": "module/hexalith.module-manifest.v2.json",
+      "version": "8.0.0"
+    },
+    "platformTagCommit": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+    "platformTool": {
+      "contentHash": "oDhxkv7KjquaXRaeeOHlqCmCHTL6KHePWMe1Ul3r5TRgGTGXywCiAEaNy+HTMsmoJ5UzcpHuHcdfYeYeYHUhaQ==",
+      "id": "Hexalith.Builds.Module.Cli",
+      "version": "6.25.1"
+    },
+    "restore": 0,
+    "revision": "fb13ea2fc881ba7cebad348a9030889afab7cba7",
+    "siblingTags": [],
+    "version": 0
+  }
+}
