@@ -27,7 +27,7 @@ live_authority_granted: false
 
 ## Description
 
-Recovery, Identity and Audit assess whether existing equipment and services can independently record and acknowledge every archive opening. Independent recovery must be established before Identity assesses human preparation and the Administrator settles key and witness choices.
+The offline assessment found no proven way to record and acknowledge every archive opening independently. The custodian must establish independent recovery before Identity verifies preparation access and the Administrator settles key and witness choices for the 4.43 and 4.44 reviews.
 
 **Offline only · HOLD.** The 27 December 2026 instruction restores the [standing AD-6 scope](../../../architecture-platform-2026-09-27/architecture-platform-2026-09-27.md#ad-6--environment-specific-identity-realms-adopted-amended) for planning. No factor option, witness waiver or execution approval follows. The [two-method exercise](story-qualify-both-administrator-mfa-methods-offline.md) is dormant.
 
@@ -35,19 +35,27 @@ Recovery, Identity and Audit assess whether existing equipment and services can 
 
 ### Private evidence review
 
-**Blocked at independent recovery · Keep the archive sealed.** The Administrator selected **33A** for offline design, prioritizing existing equipment and services. Apply [Winston’s recommendation](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#executive-summary) as the evidence standard. Preserve [recovery decisions 1–32](#sole-operator-review). No implementation, replacement assessment or exercise is authorized.
+**Independent recovery blocked · Keep the archive sealed.** The Administrator completed the offline discussion on 27 December 2026. Preserve [recovery decisions 1–32](#sole-operator-review). The [architecture assessment](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#open-questions) proposed decision 34. **41A answered it.** No further choice is pending on that finding.
 
-**Decision 34 · Not demonstrated · Recovery owns the first gap**
+| Recovery discussion | Settled outcome for planning |
+| --- | --- |
+| 33A, 34–35, 36B and 37A · Opening | Existing equipment and services took priority. The reported key release path allows use outside the proposed reader. Fresh authorization on every subsequent opening remains unverified. The offline assessment and comparison found no proven way to enforce exclusive opening. |
+| 38A, 39B and 40A · Acknowledgment | An independently verified automated receipt is eligible for technical acknowledgment only. No independent acknowledger is established. Any external verifier considered offline must be independent, preserve confidentiality and receive only opaque event references and timestamps. Preserve the approved private route and separate human response and deputy duties. |
+| 41A · Administrator finding | **Exclusive control not demonstrated.** A cancelled opening and actual decryption followed by immediate device loss before sign-in can leave identical release records. |
+| 42A and 43A · Managed decryption | Eligible for offline comparison only under exclusive human control. Neither provider staff nor automation may independently access the credential or exercise administrative authority. The comparison of five commercial and open-source approaches established no qualifying solution. No provider selected. |
+| 44A and 45A · Custom solution | Feasibility review complete. An interruption can separate decryption from a later audit write. A subsequent outage can defeat a finite acknowledgment deadline even after an availability check. The Administrator accepted the finding and parked the design. |
 
-On 27 December 2026 the Administrator found that the available records do not establish exclusive control of every opening (answer 41A). A cancelled opening and a successful decryption followed by device loss before sign-in can leave identical release records.
+### Reopening evidence
 
-**Custom solution parked (45A).** The Administrator accepted the offline feasibility finding. An interruption can separate decryption from a later audit write. A subsequent outage of the private notification route can prevent timely acknowledgment even after a successful availability check. Reconsider the design only with new evidence addressing both gaps. No prototype, procurement or policy change follows.
+**First owner · Recovery custodian, with Identity and Audit.** Keep feasibility parked unless new evidence addresses **both** failures. No repeat assessment, replacement search, implementation, prototype, purchase, policy change or exercise is authorized.
+
+> Using only newly available, already authorized records, show that every usable path leaves an independent, durable record of actual decryption even if the device fails at that instant. Show that the same event receives timely independent acknowledgment despite a delivery outage, without sign-in or operator intervention. Return only sanitized findings and opaque references with scope, validity and stop conditions. If either guarantee is missing, record the first gap and retain HOLD. Keep the archive sealed.
 
 | Owner | Evidence required to revisit feasibility |
 | --- | --- |
 | Recovery and Identity | Identify the protected component that alone can decrypt the exact archive without releasing a reusable key or plaintext to another reader. Account for [every copy and opening path](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#operational-and-security-posture), including recovery, restore and privileged overrides. Show enforced coverage or denial for each. |
-| Audit and Recovery | Show that actual decryption and an independent durable record survive together, even on immediate device loss. Prove [delivery and independent acknowledgment](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#integration-and-data-flows) without sign-in, restart or operator intervention. Bind each receipt to the exact event and approved deadline, including clock uncertainty. The acknowledgment method and deadline remain unsettled. |
-| Administrator | Reassess exclusive control only on new evidence. An independent automated receipt may be considered for technical acknowledgment under an agreed rule. It cannot provide human response or deputy coverage. Missing or conflicting evidence keeps recovery on HOLD. |
+| Audit and Recovery | Show that actual decryption and an independent durable record survive together, even on immediate device loss. Prove [delivery and independent acknowledgment](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#integration-and-data-flows) without sign-in, restart or operator intervention. Bind each receipt to the exact event and approved deadline, including clock uncertainty. |
+| Administrator | Reassess exclusive control only on new evidence. Eligibility of automated technical receipts is settled. The specific receipt rule and deadline still require agreement with Recovery and Audit. Missing or conflicting evidence keeps recovery on HOLD. |
 
 **Evidence order.** Use protected references with scope, validity and stop condition. Keep all identifying details outside Git. Neither path is established. Defer the second until the first clears.
 
@@ -119,6 +127,8 @@ Verify: Distinguish release without opening from decryption followed by device l
 
 ## Notes
 
+Decision: 2026-12-31 — Reconcile the Administrator’s [completed recovery discussion](#private-evidence-review) through 45A with the [blocked result](story-prepare-the-administrator-key-and-witness-decisions-offline-result.md). The finding closes the discussion only. Keep both reviews withheld under standing AD-6 and preserve all [operational holds](../staging-sequence.md#administrator-mfa-holds).
+
 Decision: 2026-12-27 — The Administrator selected 33A and directed application of the [offline architecture finding](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#handoff-to-sofia). Retain answers 1–32, the sole operator, absence requirements and standing AD-6. No exception, risk acceptance, appointment or custody change follows. Withhold both reviews pending [independent recovery](#private-evidence-review) and the remaining entry checks.
 
 Decision: 2026-12-27 — The Administrator and Identity owner authorized this offline replan only. Preserve the [earlier decisions](../staging-sequence.md#owner-review-record) below as history. No resolution of the dormant exception is due.
@@ -135,6 +145,6 @@ Decision: 2026-12-27 — The same person confirmed both roles and accepted the s
 
 Decision: 2026-12-27 — Preserve the [owner decisions and technical review](../staging-sequence.md#owner-review-record). Withdrawal of existing privilege was the first condition for that proposal. Conditional D3 B and the proposed term grant no authority.
 
-Unknown: Recovery and Identity lack evidence of exclusive, independently recorded decryption on every usable path. Timely independent acknowledgment, safe interruption, absence coverage and compliant human preparation remain unproven.
+Unknown: The Recovery custodian lacks proof of exclusive, independently recorded decryption on every usable path. Audit and Recovery lack proof of timely independent acknowledgment through interruption. Absence coverage, safe interruption and compliant human preparation remain unresolved.
 
 - High risk because access can be circular. Have a second reader remove the proposed new credentials from the preparation scenario and check whether entry still works on paper.

@@ -29,7 +29,7 @@ live_authority_granted: false
 
 Using the [4.42 policy and preparation decisions](story-prepare-the-administrator-key-and-witness-decisions-offline.md#minimum-remaining-choices), Identity, DBA, audit and application owners supply the dated baseline, human READ decision and completed sign-in baselines for 4.45.
 
-**Planning only · HOLD.** P3 and P7 can be reviewed from existing records in parallel with [4.43 service recovery](story-qualify-independent-recovery-custody-and-alert-delivery.md). No new access follows.
+**Planning only · HOLD.** Only after the [full 4.42 handoff](../staging-sequence.md#from-rehearsal-to-inventory-acceptance) may owners review P3 and P7 from existing records in parallel with [4.43 service recovery](story-qualify-independent-recovery-custody-and-alert-delivery.md). No new access follows.
 
 ## Requirements
 

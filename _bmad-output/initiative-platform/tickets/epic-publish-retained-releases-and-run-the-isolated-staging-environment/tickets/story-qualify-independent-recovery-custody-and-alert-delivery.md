@@ -29,7 +29,7 @@ live_authority_granted: false
 
 Using the [4.42 recovery and preparation decisions](story-prepare-the-administrator-key-and-witness-decisions-offline.md#private-evidence-review), the custodian supplies independent recovery, transport and acknowledged alert evidence for the joint 4.45 review.
 
-**Planning only · HOLD.** Review P6 in parallel with [4.44 baseline and human audit](story-verify-the-keycloak-baseline-and-live-audit-method.md). Use existing authorized records only. Neither review permits a preparation session.
+**Planning only · HOLD.** Only after the [full 4.42 handoff](../staging-sequence.md#from-rehearsal-to-inventory-acceptance) may P6 proceed in parallel with [4.44 baseline and human audit](story-verify-the-keycloak-baseline-and-live-audit-method.md). Use existing authorized records only. Neither review permits a preparation session.
 
 ## Requirements
 
