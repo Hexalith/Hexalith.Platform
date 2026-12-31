@@ -1,0 +1,66 @@
+{
+  "A.TrustedEnvelope": {
+    "current": "fixture-1",
+    "native": 17,
+    "next": "fixture-2",
+    "rotatedNative": 24,
+    "notBefore": "2026-12-26T12:00:00Z",
+    "verifyUntil": "2026-12-29T12:00:00Z"
+  },
+  "A.ContentDigest": {
+    "current": "fixture-1",
+    "native": 17,
+    "next": "fixture-2",
+    "rotatedNative": 24,
+    "notBefore": "2026-12-26T12:00:00Z",
+    "verifyUntil": "2026-12-29T12:00:00Z"
+  },
+  "B.TrustedEnvelope": {
+    "current": "fixture-1",
+    "native": 17,
+    "next": "fixture-2",
+    "rotatedNative": 24,
+    "notBefore": "2026-12-26T12:00:00Z",
+    "verifyUntil": "2026-12-29T12:00:00Z"
+  },
+  "B.ContentDigest": {
+    "current": "fixture-1",
+    "native": 17,
+    "next": "fixture-2",
+    "rotatedNative": 24,
+    "notBefore": "2026-12-26T12:00:00Z",
+    "verifyUntil": "2026-12-29T12:00:00Z"
+  },
+  "system.SecurityObservation": {
+    "current": "fixture-1",
+    "native": 17,
+    "next": "fixture-2",
+    "rotatedNative": 24,
+    "notBefore": "2026-12-26T12:00:00Z",
+    "verifyUntil": "2026-12-29T12:00:00Z"
+  },
+  "system.ReleaseManifest": {
+    "current": "fixture-1",
+    "native": 17,
+    "next": "fixture-2",
+    "rotatedNative": 24,
+    "notBefore": "2026-12-26T12:00:00Z",
+    "verifyUntil": "2026-12-29T12:00:00Z"
+  },
+  "A.ProviderCredential": {
+    "current": "fixture-1",
+    "native": 17,
+    "next": "fixture-2",
+    "rotatedNative": 24,
+    "notBefore": "2026-12-26T12:00:00Z",
+    "verifyUntil": "2026-12-29T12:00:00Z"
+  },
+  "B.ProviderCredential": {
+    "current": "fixture-1",
+    "native": 17,
+    "next": "fixture-2",
+    "rotatedNative": 24,
+    "notBefore": "2026-12-26T12:00:00Z",
+    "verifyUntil": "2026-12-29T12:00:00Z"
+  }
+}

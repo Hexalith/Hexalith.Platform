@@ -1,0 +1,14 @@
+{
+  "issuer": "issuer",
+  "audience": "audience",
+  "version": "p1",
+  "notBefore": "2026-12-26T12:00:00Z",
+  "validUntil": "2026-12-30T12:00:00Z",
+  "timing": [
+    300,
+    30,
+    600,
+    86400,
+    604800
+  ]
+}

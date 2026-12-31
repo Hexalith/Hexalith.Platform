@@ -1,0 +1,31 @@
+{
+  "data": [
+    "reader",
+    "read-policy",
+    "read-lease"
+  ],
+  "metadata": [
+    "auditor",
+    "audit-policy",
+    "audit-lease"
+  ],
+  "metadataRecord": [
+    "object-1",
+    "revision-1",
+    "cluster-owner"
+  ],
+  "hosts": [
+    "host-A",
+    "host-B"
+  ],
+  "callers": [
+    "subject-A",
+    "subject-B"
+  ],
+  "tenants": [
+    "A",
+    "B"
+  ],
+  "operation": "inspect",
+  "revision": "1"
+}

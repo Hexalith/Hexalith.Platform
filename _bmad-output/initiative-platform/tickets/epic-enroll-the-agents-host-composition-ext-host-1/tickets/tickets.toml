@@ -126,7 +126,7 @@ after = [5, 8]
 hitl = true
 risk = "high"
 refine = true
-notes = ["High risk of combining unrelated installations. Have the owners independently reconstruct the same installed identities from the retained evidence."]
+notes = ["High risk of combining unrelated installations. Have the owners independently reconstruct the same installed identities from the retained evidence.", "Story 12.5 defines the EXT-SECRETS-BASE-1 v1 receipt and review command in eng/ext-secrets-base-1/README.md. Compare the registered harness, target, inputs, loaded identities and signed readbacks. Offline evidence cannot qualify an installation."]
 unknown = "Which exact compatible installation, owner decisions, registered commands and input pins authorize each component run, and which other exercised seams are Available or covered by an approved registered joint procedure?"
 
 [[entry]]

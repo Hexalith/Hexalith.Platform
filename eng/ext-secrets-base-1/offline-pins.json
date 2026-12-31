@@ -1,0 +1,11 @@
+{
+  "manifest": "6bd7e9f37ca44536a92d1e278e7a4a113d728ff86ec1a472652ab460fb848c3f",
+  "files": {
+    "profile": "d40305cbebda05eb076b33f534eac0f4c8792247cde8737bfe2cfa6215cdc1c4",
+    "workloads": "ef5acebff310d8fdff5185e1b6df5893afc82dd0c56235b0e076b3530ef3f718",
+    "versions": "bb7e4caba061454db9f314813266bb89e4fd9ef632f00b3466a3096ff43cb40f",
+    "installation": "12cbd2574255fa55bac8fc3ece9bd51f14ff114015ca4627aa4a3398703a793f"
+  },
+  "release": "af6dc2f699e9e368d1a438b3e3e9611de51fe8f34969510ffceada94492e29de",
+  "cases": "a404dc776b8ce2a6e4b2fd98e7440fe11771869fbc30a8f9b897a757a6e19a7a"
+}
