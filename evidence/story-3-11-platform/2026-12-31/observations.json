@@ -1,0 +1,462 @@
+{
+  "dateUtc": "2026-12-31",
+  "sm2": "open",
+  "workspaces": {
+    "Tenants": {
+      "head": "504636632a8ceba53282adb728dddbbce5a241d4",
+      "platform": "e8bc84d5d911145fe6a9a0ffd00d24b7906d6835",
+      "builds": "91b9cfda34f5dce16c7fc40ede74726c72cd6cb5",
+      "platformBuilds": "1d72b6423af72badf922eec5fa673f1051e550dd",
+      "tool": null,
+      "platformTool": "6.25.1",
+      "directMatches": 10,
+      "directSha256": "b4b13a2e203023caf57d8363598ddcadaa6bdd7601427910e85d0dc42a8befad",
+      "initializedNested": 0
+    },
+    "Parties": {
+      "head": "0aaa4fedc6d2461cfddce46268026ebc9b636679",
+      "platform": "504e7ebf429db1c8c3ef6599db01f528dcb1c13d",
+      "builds": "91b9cfda34f5dce16c7fc40ede74726c72cd6cb5",
+      "platformBuilds": "4abb324547789db4f304f0a56fda67b3f90f1866",
+      "tool": "6.25.0",
+      "platformTool": "6.25.0",
+      "directMatches": 11,
+      "directSha256": "bb275ede4222bb1c6160c5710133aa9f9c1953b99dea8adcf803939af5a191de",
+      "initializedNested": 0
+    },
+    "Folders": {
+      "head": "f723767970d1ea83f8828ffbee76319eba575662",
+      "platform": "e03089e86cc419ad8a79f8daeb807292836c96fc",
+      "builds": "1d72b6423af72badf922eec5fa673f1051e550dd",
+      "platformBuilds": "29b3dcba9735912b0e321dc5b2287313eb6d490e",
+      "tool": "6.26.0",
+      "platformTool": "6.25.1",
+      "directMatches": 13,
+      "directSha256": "c8d09d174a7a3dc647bb0f464b2c085c0cd629701f406b48e391ce926abd47ba",
+      "initializedNested": 0
+    },
+    "Projects": {
+      "head": "72e011864b3cce0a5c6162b1567131ae63604f4f",
+      "platform": "b27394c717237af6c85fcb7fc78f3ece5c027437",
+      "builds": "4abb324547789db4f304f0a56fda67b3f90f1866",
+      "platformBuilds": "0818c1c0401f41507392b5a58382f57395c9d5c3",
+      "tool": "6.23.2",
+      "platformTool": "6.24.5",
+      "directMatches": 14,
+      "directSha256": "1a4e88d7551b457bda6663ae46f1de0e66124db7b73af1c381730abe38764942",
+      "initializedNested": 0
+    },
+    "Platform": {
+      "head": "1f67b050a759b5e7cd5ed77d6f5eafed9e348231",
+      "platform": "1f67b050a759b5e7cd5ed77d6f5eafed9e348231",
+      "builds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+      "platformBuilds": "2d3665a65ca6647b57537dffa4351f0e4e8e659d",
+      "tool": "6.25.1",
+      "platformTool": "6.25.1",
+      "directMatches": 18,
+      "directSha256": "c4c3d6c5a4ff240532dedc0ba1cfce7dbb61efc06c792e7a923e04e902ee3608",
+      "initializedNested": 0
+    }
+  },
+  "modules": {
+    "Tenants": {
+      "sm2": "open",
+      "workspace": "Tenants",
+      "owner": "504636632a8ceba53282adb728dddbbce5a241d4",
+      "manifestSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3",
+      "dependencies": [
+        "eventstore"
+      ],
+      "declaredServers": [
+        "tenants",
+        "tenants-api"
+      ],
+      "adoptionExit": 1,
+      "adoptionFailures": {
+        "dapr-subscriptions": 10,
+        "declaration": 1,
+        "dependency-selectors": 8,
+        "hosting-inventory": 1,
+        "tool-pin": 1
+      },
+      "adoptionPasses": [
+        "eventstore-extensions",
+        "eventstore-image",
+        "gitlinks",
+        "nested-references",
+        "references",
+        "workspace"
+      ],
+      "debug": [
+        {
+          "exit": 1,
+          "rule": null
+        }
+      ],
+      "debugger": {
+        "preparationDiagnostics": [
+          "HXW009"
+        ],
+        "preparationExit": 2,
+        "hit": false
+      }
+    },
+    "Parties": {
+      "sm2": "open",
+      "workspace": "Parties",
+      "owner": "0aaa4fedc6d2461cfddce46268026ebc9b636679",
+      "manifestSha256": "a02a5e6c2213841ef1f0a573f3b69c5077c39bc9fcdb754b262c74f4bfb9d625",
+      "dependencies": [
+        "eventstore",
+        "tenants",
+        "memories"
+      ],
+      "declaredServers": [
+        "parties"
+      ],
+      "adoptionExit": 1,
+      "adoptionFailures": {
+        "dapr-subscriptions": 24,
+        "dependency-selectors": 6,
+        "hosting-inventory": 1
+      },
+      "adoptionPasses": [
+        "declaration",
+        "eventstore-extensions",
+        "eventstore-image",
+        "gitlinks",
+        "nested-references",
+        "references",
+        "tool-pin",
+        "workspace"
+      ],
+      "debug": [
+        {
+          "exit": 2,
+          "rule": "HXW009"
+        }
+      ],
+      "debugger": {
+        "preparationDiagnostics": [
+          "HXW009"
+        ],
+        "preparationExit": 2,
+        "hit": false
+      }
+    },
+    "Folders": {
+      "sm2": "open",
+      "workspace": "Folders",
+      "owner": "f723767970d1ea83f8828ffbee76319eba575662",
+      "manifestSha256": "bd3c5a501e95813c8fef795c6fd1e6d3bc12f9326b50012a0b2e22ce2008efbe",
+      "dependencies": [
+        "eventstore",
+        "tenants",
+        "memories"
+      ],
+      "declaredServers": [
+        "folders",
+        "folders-workers"
+      ],
+      "adoptionExit": 1,
+      "adoptionFailures": {
+        "dapr-subscriptions": 40,
+        "dependency-selectors": 60,
+        "tool-pin": 1
+      },
+      "adoptionPasses": [
+        "declaration",
+        "eventstore-extensions",
+        "eventstore-image",
+        "gitlinks",
+        "hosting-inventory",
+        "nested-references",
+        "references",
+        "workspace"
+      ],
+      "debug": [
+        {
+          "exit": 3,
+          "rule": "HXP020",
+          "runId": "95b3c87dda89cf40e13bc78ff8233100",
+          "environmentId": "d992fa18a595bff9f437cda571d39e80",
+          "effectiveDeadlineSeconds": 600,
+          "startupDurationSeconds": 58.2099789,
+          "cleanupDisposition": "complete",
+          "mappingHash": "0aeb3c184ccf7ad0fa72ae27f936ad497d23d4f9de2b6b18cd8074479ad35c23"
+        }
+      ],
+      "debugger": {
+        "scope": "isolated executable before host creation",
+        "preparationDiagnostics": [
+          "HXW011"
+        ],
+        "preparationExit": 0,
+        "preparationMappingHash": "af8e0bcd9171a28a562dfce710848394f6d0a81ac055edfb43c1ee71b13f5e1b",
+        "file": "src/Hexalith.Folders.Server/Program.cs",
+        "base": {
+          "utc": "2026-12-31 09:59:46.109242+00:00",
+          "thread": 2577443,
+          "line": 4,
+          "output": [],
+          "sourceSha256": "959c464da85f2ae64c4b709907b760b569262d124379eceb236f794344ab4d2e",
+          "loadedDllSha256": "0eb1e266d812a7c5509e3e7b0e8b7ca32c0604c48c451f013b21a827d9fd737e",
+          "pdbSha256": "176d85a5fa0bb068d137ef4f772ba8195f66da5a5b8805d98e352313fcc104a1"
+        },
+        "edit": {
+          "utc": "2026-12-31 09:59:59.202374+00:00",
+          "thread": 2587726,
+          "line": 5,
+          "output": [
+            "SM2-Folders"
+          ],
+          "sourceSha256": "018dedc203d13d9214c9bffcda441dcb0a0eaf70dd1bc7eaec4301a4a2a0dbe9",
+          "loadedDllSha256": "1bc663dbb30972b73f4b5599e1512c6accca961e7b742b7e33911360678df3a7",
+          "pdbSha256": "7df2a88bde3b1ad839abd4cd27cec87f353e2a105f0323da61acda486007cc93"
+        }
+      }
+    },
+    "Projects": {
+      "sm2": "open",
+      "workspace": "Projects",
+      "owner": "72e011864b3cce0a5c6162b1567131ae63604f4f",
+      "manifestSha256": "b165f1e9fbf9f389861a5c08ecc122dd870dda65fb7c9f126b81adc065ba17f6",
+      "dependencies": [
+        "eventstore",
+        "tenants",
+        "parties",
+        "conversations",
+        "folders",
+        "memories"
+      ],
+      "declaredServers": [
+        "projects"
+      ],
+      "adoptionExit": 1,
+      "adoptionFailures": {
+        "dapr-subscriptions": 64,
+        "dependency-selectors": 154,
+        "eventstore-image": 1,
+        "hosting-inventory": 1,
+        "tool-pin": 1
+      },
+      "adoptionPasses": [
+        "declaration",
+        "eventstore-extensions",
+        "gitlinks",
+        "nested-references",
+        "references",
+        "workspace"
+      ],
+      "debug": [
+        {
+          "exit": 2,
+          "rule": "HXR015"
+        },
+        {
+          "exit": 3,
+          "rule": "HXP020",
+          "runId": "cd9d8e3d6b62739ff610c622cedb80cd",
+          "environmentId": "aa4b9ca404c5a43822a63e1c80fe828f",
+          "effectiveDeadlineSeconds": 600,
+          "startupDurationSeconds": 53.991634,
+          "cleanupDisposition": "complete",
+          "mappingHash": "e347ad9c1210d0cd3a654c37793469a180c7f1f381bcd06fbd7b2fa86436d174"
+        }
+      ],
+      "debugger": {
+        "scope": "isolated executable before host creation",
+        "preparationDiagnostics": [
+          "HXW011",
+          "HXW009",
+          "HXW010"
+        ],
+        "preparationExit": 0,
+        "preparationMappingHash": "674ff2a882a90efefff280fe8f84cf36d285c32a000df57d8e4a61389368bd1b",
+        "file": "src/Hexalith.Projects.Server/Program.cs",
+        "base": {
+          "utc": "2026-12-31 10:02:00.649358+00:00",
+          "thread": 2679319,
+          "line": 12,
+          "output": [],
+          "sourceSha256": "a73248b7d2b8f39b626abe2824c305b115ed49866e69efd261af42c71bf0689d",
+          "loadedDllSha256": "635ebceffa14c2df3a128b422f90b71b7fd89fb4465376f89739cb93fe46f6aa",
+          "pdbSha256": "d9b713c27352e75d09b9ed1f325545d68db37a99daaba1364acef446a0294c3f"
+        },
+        "edit": {
+          "utc": "2026-12-31 10:02:11.888482+00:00",
+          "thread": 2687196,
+          "line": 13,
+          "output": [
+            "SM2-Projects"
+          ],
+          "sourceSha256": "b70165e4fd23f09e3e6607d2dbbdbcabd4475dd2c10cb39cddd3c226a18c54e0",
+          "loadedDllSha256": "697a91872249e68ca616f203d80872ce8856298e391c97cc1ad0c7ca53b52f42",
+          "pdbSha256": "08ca02d018dea0640848aebfc963dbcd35f980834abe11048a256e9cad9640b3"
+        }
+      }
+    },
+    "EventStore": {
+      "sm2": "open",
+      "workspace": "Platform",
+      "owner": "23bcf15b2730e408a3cf2667663bda2960015d31",
+      "manifestSha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53",
+      "dependencies": [],
+      "declaredServers": [
+        "eventstore"
+      ],
+      "debug": [
+        {
+          "exit": 3,
+          "rule": "HXP020",
+          "runId": "9dac1ac1f779182d16f9d686e2516449",
+          "environmentId": "e3771629ca06584b1e21dd8fb1d26785",
+          "effectiveDeadlineSeconds": 600,
+          "startupDurationSeconds": 55.8182451,
+          "cleanupDisposition": "complete",
+          "mappingHash": "eb8db48e234cf868178a2598df5d368cd2337d333065c7257e199ea55dc3d1e7"
+        }
+      ],
+      "debugger": {
+        "scope": "isolated executable before host creation",
+        "preparationDiagnostics": [],
+        "preparationExit": 0,
+        "preparationMappingHash": "14c47814c8ee7042608c34d87938a505ab29f92ac2e1caa4a0e416ca8946b72c",
+        "file": "src/Hexalith.EventStore/Program.cs",
+        "base": {
+          "utc": "2026-12-31 09:59:28.523345+00:00",
+          "thread": 2563432,
+          "line": 13,
+          "output": [],
+          "sourceSha256": "f1d9eb86b36e7b5bcd9ce9cbce0bcff2d4b1e3bb623053c7356b9711237c8e98",
+          "loadedDllSha256": "678a97179e070b3ab4685243d8c887f3f1e05c7670563f85db22e49a4a0dabf9",
+          "pdbSha256": "38a63959f703d8048d5126540d0f9a65d079a29fc9b188be192d12b7d4152917"
+        },
+        "edit": {
+          "utc": "2026-12-31 09:59:37.038849+00:00",
+          "thread": 2570259,
+          "line": 14,
+          "output": [
+            "SM2-EventStore"
+          ],
+          "sourceSha256": "9ec9d9fd3dba7656fc0c6211ab3fe976826ee91f9926e77e243636fb09ac153d",
+          "loadedDllSha256": "84fd99b6de0edfeef24710c3df587ead73f638c43f4c57942d135d62bc5b3a0a",
+          "pdbSha256": "f6249454f5ed23c57e238e8b20255f6d833b8b0b3112a108aed7f68202a1b812"
+        }
+      }
+    },
+    "Memories": {
+      "sm2": "open",
+      "workspace": "Platform",
+      "owner": "29f3715e0b50226860aee9042cc6d94f31338575",
+      "manifestSha256": "309472350b25bb265584de0e12d15560da379590e24aaf60d50fec916d99a648",
+      "dependencies": [
+        "eventstore"
+      ],
+      "declaredServers": [
+        "memories",
+        "memories-access-telemetry-clock",
+        "memories-access-telemetry",
+        "memories-domain-service"
+      ],
+      "debug": [
+        {
+          "exit": 3,
+          "rule": "HXP020",
+          "runId": "7ef18c49ef7ec22d5adb1ba2e1560051",
+          "environmentId": "5334d72561bc522012be16c076eda495",
+          "effectiveDeadlineSeconds": 600,
+          "startupDurationSeconds": 45.8704389,
+          "cleanupDisposition": "complete",
+          "mappingHash": "20f0a2887ff1a9521480c325a5c50d99bc42922c87a458e97bb53fafe984f1eb"
+        }
+      ],
+      "debugger": {
+        "scope": "isolated executable before host creation",
+        "preparationDiagnostics": [],
+        "preparationExit": 0,
+        "preparationMappingHash": "37c12c92a59b226db8076b7b5620f718a059547224c669daae39a83e3bb882c8",
+        "file": "src/Hexalith.Memories.Server/Program.cs",
+        "base": {
+          "utc": "2026-12-31 10:00:29.338714+00:00",
+          "thread": 2611283,
+          "line": 19,
+          "output": [],
+          "sourceSha256": "c2aab891d796e37e29bffdb4f3cb46e365ab413ff514e739c007602d2c52a92b",
+          "loadedDllSha256": "1fb2eaa18990019f6134c8b7e4c39146260561b99be9da8dbf57842f917dd930",
+          "pdbSha256": "d281b51f522cdea666fd80964960e0811e94d206d679a606e87433d242b9890d"
+        },
+        "edit": {
+          "utc": "2026-12-31 10:00:42.244583+00:00",
+          "thread": 2621201,
+          "line": 20,
+          "output": [
+            "SM2-Memories"
+          ],
+          "sourceSha256": "95337256a98ba1f1f95325635ff539ed1cb074b0a591f64aa7f8d8e0812b7f11",
+          "loadedDllSha256": "219512417f9d7978e0f91060cd1f6db8c3a9afec0a4d96c4bd303de029804f9f",
+          "pdbSha256": "168d0a05005339afaa269aaddf2514c315109546c2fa5ca3412b32d1bebb2016"
+        }
+      }
+    },
+    "McpCli": {
+      "sm2": "open",
+      "workspace": "Platform",
+      "owner": "7409a8b5b95130b6cad9e9f80235da65495c8be8",
+      "manifestSha256": "79556a3d886e450cf8e7c8fedbf09e51300e8f9aa56e1cb7baedbd82a0037219",
+      "dependencies": [
+        "eventstore"
+      ],
+      "declaredServers": [],
+      "debug": [
+        {
+          "exit": 3,
+          "rule": "HXP020",
+          "runId": "61bc2f55b38143ef2f3de0c66ffd4f49",
+          "environmentId": "6ca6d26c51a304f9ad5eaf1033709c4d",
+          "effectiveDeadlineSeconds": 600,
+          "startupDurationSeconds": 54.7482296,
+          "cleanupDisposition": "complete",
+          "mappingHash": "ec92be31f63441d2517e841437b4a5d20e841469d1f8ed76b7350704713f9185"
+        },
+        {
+          "exit": 3,
+          "rule": "HXP020",
+          "runId": "c8ec78cd6eb146f46c6f68e4033c79a5",
+          "environmentId": "7eb7aaff5a4ae62c252ebac93af0165a",
+          "effectiveDeadlineSeconds": 600,
+          "startupDurationSeconds": 68.9426496,
+          "cleanupDisposition": "complete",
+          "mappingHash": "f64ca1ad26bc276e0718a2503566b2349a35ae903afd7c4ef49618883e192219"
+        }
+      ],
+      "debugger": {
+        "scope": "run-scoped CLI before readiness",
+        "preparationDiagnostics": [],
+        "file": "src/Hexalith.McpCli/Program.cs",
+        "base": {
+          "utc": "2026-12-31 09:56:37+00:00",
+          "thread": 2461415,
+          "line": 17,
+          "output": [
+            "3.0.0+7409a8b5b95130b6cad9e9f80235da65495c8be8"
+          ],
+          "sourceSha256": "9d4e419d57f122ca75208e863ee7e555f0db8e7061fe8e1169292d386d2a35e1",
+          "loadedDllSha256": "7d2da3dd877c5d9b8085919b6b07b227179b77cbb35639de7ca4a5b4521864bf",
+          "pdbSha256": null
+        },
+        "edit": {
+          "utc": "2026-12-31 09:57:58.709962+00:00",
+          "thread": 2502262,
+          "line": 17,
+          "output": [
+            "SM2-McpCli 3.0.0+7409a8b5b95130b6cad9e9f80235da65495c8be8"
+          ],
+          "sourceSha256": "cf9ca3f1268ec24a15c1f25162d352d4420f41177d644cefe37752ce734cfa6d",
+          "loadedDllSha256": "2f58898c6530d2f627f4039d189eb1ae69528901a52c419ab913e673da70b4e3",
+          "pdbSha256": "2a6a97f7d1f4fd5d41e957b95487dcc25aad43bca500919d8dc913472f5f6138"
+        }
+      }
+    }
+  }
+}
