@@ -1,0 +1,93 @@
+## Tenants
+[tenants debug]
+Cannot find a tool in the manifest file that has a command named 'hexalith-module'.
+[prepare-build] HXW009 Local owned Builds configuration/tag inspection failed.
+
+## Parties
+[parties debug]
+unavailable: PrerequisiteUnavailable
+HXW009 Prerequisite PrerequisiteUnavailable field=<job>/parties/.github/hexalith-ci.json: The executing Builds Tooling version/source differs from the owned producer.
+[prepare-build] HXW009 The executing Builds Tooling version/source differs from the owned producer.
+
+## Folders
+[folders debug]
+failed: TopologyOrLifecycle
+HXP020 Topology TopologyOrLifecycle field=platform: <job>/folders/references/Hexalith.Memories/module/hexalith.module-manifest.v2.json: memories/server/Authentication:BoundStreamRead:PrivateKey: runtime.extensions.configurationInputs: binding is unavailable. deadline='600s' diagnostics='<job>/data/hexalith-builds/g4-runs/diagnostics/95b3c87dda89cf40e13bc78ff8233100'. (Supply the named owner input; no resources were started.)
+[prepare-build] HXW011 Platform identity e03089e86cc419ad8a79f8daeb807292836c96fc has no local v<SemVer> release tag.
+[base]
+library loaded: <job>/build-Folders/bin/Hexalith.Folders.Server/debug/Hexalith.Folders.Server.dll
+symbols loaded
+stopped, reason: breakpoint 1 hit, thread id: 2577443, stopped threads: all, times= 1, frame={Program.<Main>$() at <job>/Hexalith.Folders/src/Hexalith.Folders.Server/Program.cs:4}
+[edit]
+library loaded: <job>/build-Folders/bin/Hexalith.Folders.Server/debug/Hexalith.Folders.Server.dll
+symbols loaded
+SM2-Folders
+stopped, reason: breakpoint 1 hit, thread id: 2587726, stopped threads: all, times= 1, frame={Program.<Main>$() at <job>/Hexalith.Folders/src/Hexalith.Folders.Server/Program.cs:5}
+
+## Projects
+[projects debug]
+unavailable: PrerequisiteUnavailable
+HXR015 Prerequisite PrerequisiteUnavailable field=aspire: Aspire CLI observed '17.0.2+5c94a6324b8e4ad95af4397cbd16994715a9ece7' (exit 0); expected Aspire.AppHost.Sdk/17.0.1. (Install Aspire CLI 17.0.1 to match the catalog-selected Aspire.AppHost.Sdk/17.0.1, then retry.)
+[projects17 debug]
+failed: TopologyOrLifecycle
+HXP020 Topology TopologyOrLifecycle field=platform: Could not load file or assembly 'Aspire.Hosting, Version=17.0.2.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51'. The requested assembly version conflicts with what is already bound in the app domain or specified in the manifest. (0x80131053) deadline='600s' diagnostics='<job>/data/hexalith-builds/g4-runs/diagnostics/cd9d8e3d6b62739ff610c622cedb80cd'. (Supply the named owner input; no resources were started.)
+[prepare-build] HXW011 Platform identity b27394c717237af6c85fcb7fc78f3ece5c027437 has no local v<SemVer> release tag.
+[prepare-build] HXW009 Builds catalog '<job>/Hexalith.Projects/references/Hexalith.Builds' is staged 4abb324547789db4f304f0a56fda67b3f90f1866, checked out 4abb324547789db4f304f0a56fda67b3f90f1866; Platform b27394c717237af6c85fcb7fc78f3ece5c027437 pins 0818c1c0401f41507392b5a58382f57395c9d5c3.
+[prepare-build] HXW010 Tool version 6.23.2 is outside Platform range [6.24.5, 7.0.0-0) at '<job>/Hexalith.Projects/references/Hexalith.Platform/hexalith-platform.json'.
+[base]
+library loaded: <job>/build-Projects/bin/Hexalith.Projects.Server/debug/Hexalith.Projects.Server.dll
+symbols loaded
+stopped, reason: breakpoint 1 hit, thread id: 2679319, stopped threads: all, times= 1, frame={Program.<<Main>$>d__0.MoveNext() at <job>/Hexalith.Projects/src/Hexalith.Projects.Server/Program.cs:12}
+[edit]
+library loaded: <job>/build-Projects/bin/Hexalith.Projects.Server/debug/Hexalith.Projects.Server.dll
+symbols loaded
+SM2-Projects
+stopped, reason: breakpoint 1 hit, thread id: 2687196, stopped threads: all, times= 1, frame={Program.<<Main>$>d__0.MoveNext() at <job>/Hexalith.Projects/src/Hexalith.Projects.Server/Program.cs:13}
+
+## EventStore
+[EventStore debug]
+failed: TopologyOrLifecycle
+HXP020 Topology TopologyOrLifecycle field=platform: Could not load file or assembly 'Hexalith.EventStore.Contracts, Version=8.2.0.0, Culture=neutral, PublicKeyToken=null'. The requested assembly version conflicts with what is already bound in the app domain or specified in the manifest. (0x80131053) deadline='600s' diagnostics='<job>/data/hexalith-builds/g4-runs/diagnostics/9dac1ac1f779182d16f9d686e2516449'. (Supply the named owner input; no resources were started.)
+[base]
+library loaded: <job>/build-EventStore/bin/Hexalith.EventStore/debug/Hexalith.EventStore.dll
+symbols loaded
+stopped, reason: breakpoint 1 hit, thread id: 2563432, stopped threads: all, times= 1, frame={Program.<Main>$() at <job>/Hexalith.Platform/references/Hexalith.EventStore/src/Hexalith.EventStore/Program.cs:13}
+[edit]
+library loaded: <job>/build-EventStore/bin/Hexalith.EventStore/debug/Hexalith.EventStore.dll
+symbols loaded
+SM2-EventStore
+stopped, reason: breakpoint 1 hit, thread id: 2570259, stopped threads: all, times= 1, frame={Program.<Main>$() at <job>/Hexalith.Platform/references/Hexalith.EventStore/src/Hexalith.EventStore/Program.cs:14}
+
+## Memories
+[Memories debug]
+failed: TopologyOrLifecycle
+HXP020 Topology TopologyOrLifecycle field=platform: Could not load file or assembly 'Hexalith.EventStore.Contracts, Version=8.2.0.0, Culture=neutral, PublicKeyToken=null'. The requested assembly version conflicts with what is already bound in the app domain or specified in the manifest. (0x80131053) deadline='600s' diagnostics='<job>/data/hexalith-builds/g4-runs/diagnostics/7ef18c49ef7ec22d5adb1ba2e1560051'. (Supply the named owner input; no resources were started.)
+[base]
+library loaded: <job>/build-Memories/bin/Hexalith.Memories.Server/debug/Hexalith.Memories.Server.dll
+symbols loaded
+stopped, reason: breakpoint 1 hit, thread id: 2611283, stopped threads: all, times= 1, frame={Program.<Main>$() at <job>/Hexalith.Platform/references/Hexalith.Memories/src/Hexalith.Memories.Server/Program.cs:19}
+[edit]
+library loaded: <job>/build-Memories/bin/Hexalith.Memories.Server/debug/Hexalith.Memories.Server.dll
+symbols loaded
+SM2-Memories
+stopped, reason: breakpoint 1 hit, thread id: 2621201, stopped threads: all, times= 1, frame={Program.<Main>$() at <job>/Hexalith.Platform/references/Hexalith.Memories/src/Hexalith.Memories.Server/Program.cs:20}
+
+## McpCli
+[McpCli debug]
+failed: TopologyOrLifecycle
+HXP020 Topology TopologyOrLifecycle field=platform: Could not load file or assembly 'Hexalith.EventStore.Contracts, Version=8.2.0.0, Culture=neutral, PublicKeyToken=null'. The requested assembly version conflicts with what is already bound in the app domain or specified in the manifest. (0x80131053) deadline='600s' diagnostics='<job>/data/hexalith-builds/g4-runs/diagnostics/61bc2f55b38143ef2f3de0c66ffd4f49'. (Supply the named owner input; no resources were started.)
+[McpCli-edit debug]
+failed: TopologyOrLifecycle
+HXP020 Topology TopologyOrLifecycle field=platform: Could not load file or assembly 'Hexalith.EventStore.Contracts, Version=8.2.0.0, Culture=neutral, PublicKeyToken=null'. The requested assembly version conflicts with what is already bound in the app domain or specified in the manifest. (0x80131053) deadline='600s' diagnostics='<job>/data/hexalith-builds/g4-runs/diagnostics/c8ec78cd6eb146f46c6f68e4033c79a5'. (Supply the named owner input; no resources were started.)
+[base]
+library loaded: <job>/data/hexalith-builds/g4-workspaces/61bc2f55b38143ef2f3de0c66ffd4f49/tools/mcpcli/bin/Hexalith.McpCli/debug/Hexalith.McpCli.dll
+symbols loaded
+stopped, reason: breakpoint 1 hit, thread id: 2461415, stopped threads: all, times= 1, frame={Hexalith.McpCli.Program.Main() at <job>/platform/references/Hexalith.McpCli/src/Hexalith.McpCli/Program.cs:17}
+3.0.0+7409a8b5b95130b6cad9e9f80235da65495c8be8
+stopped, reason: exited, exit-code: 0
+[edit]
+library loaded: <job>/data/hexalith-builds/g4-workspaces/c8ec78cd6eb146f46c6f68e4033c79a5/tools/mcpcli/bin/Hexalith.McpCli/debug/Hexalith.McpCli.dll
+symbols loaded
+stopped, reason: breakpoint 1 hit, thread id: 2502262, stopped threads: all, times= 1, frame={Hexalith.McpCli.Program.Main() at <job>/Hexalith.Platform/references/Hexalith.McpCli/src/Hexalith.McpCli/Program.cs:17}
+SM2-McpCli 3.0.0+7409a8b5b95130b6cad9e9f80235da65495c8be8
+stopped, reason: exited, exit-code: 0

@@ -15,7 +15,7 @@ using Microsoft.Extensions.Options;
 namespace Hexalith.Platform.Identity;
 
 /// <summary>Trusted source and verified actor admission using existing authenticated tenant/RBAC hooks.</summary>
-public sealed class PlatformIdentityGatewayAdmission(IOptions<PlatformIdentityOptions> options,
+public sealed partial class PlatformIdentityGatewayAdmission(IOptions<PlatformIdentityOptions> options,
     IIdentityAdmissionSigner signer, PlatformActorRegistry registry, ITenantValidator tenantValidator,
     IRbacValidator rbacValidator, TimeProvider timeProvider, PlatformOperatorProvenanceVerifier provenanceVerifier) : IIdentityGatewayAdmission
 {
@@ -68,6 +68,12 @@ public sealed class PlatformIdentityGatewayAdmission(IOptions<PlatformIdentityOp
             {
                 return null;
             }
+
+            // The ordinary gateway must never issue an unqualified current proof.
+            if (!provision && !query && root.EnumerateObject().Any(property =>
+                property.Name.Equals("bindingPurpose", StringComparison.OrdinalIgnoreCase)
+                || property.Name.Equals("policyId", StringComparison.OrdinalIgnoreCase)
+                    && property.Value.GetString() == "party-actor-current-v1")) return null;
 
             string? actorId = root.TryGetProperty(query ? "expectedActorId" : "actorId", out JsonElement actor)
                 && actor.ValueKind == JsonValueKind.String ? actor.GetString() : null;
