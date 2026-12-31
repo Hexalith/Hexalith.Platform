@@ -46,6 +46,33 @@ class RunOwnedTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             owned.validate_inventory(model)
 
+    def test_projects_administrator_callbacks_require_exact_actor_and_storage_scope(self):
+        model = owned.projects_inventory("ordinary-selected")
+        gateway = model["clients"][0]
+        callbacks = [probe for probe in gateway["probes"]
+            if probe["operation"] == "domain-service:process" and probe["bindings"]]
+        expected = [("tenants", "system", "global-administrators"), ("tenants", "system", "tenants"),
+            ("projects", "ordinary-selected", "projects")]
+        self.assertCountEqual([(probe["audience"], probe["bindings"]) for probe in callbacks],
+            [(receiver, {"eventstore:bound-tenant": tenant, "eventstore:bound-domain": domain,
+                "eventstore:bound-actor": "projects-disposable-owner"}) for receiver, tenant, domain in expected])
+        for probe in callbacks:
+            index = gateway["probes"].index(probe)
+            for fault in ("missing", "audience", "actor", "tenant", "domain", "extra", "unbound"):
+                with self.subTest(fault=fault, domain=probe["bindings"]["eventstore:bound-domain"]):
+                    changed = copy.deepcopy(model)
+                    probes = changed["clients"][0]["probes"]
+                    if fault == "missing":
+                        probes.pop(index)
+                    elif fault == "audience":
+                        probes[index]["audience"] = "eventstore"
+                    elif fault == "unbound":
+                        probes[index]["bindings"].clear()
+                    else:
+                        probes[index]["bindings"]["eventstore:bound-" + fault] = "foreign"
+                    with self.assertRaisesRegex(RuntimeError, "permission-inventory"):
+                        owned.validate_inventory(changed, owned.PROJECTS_OWNER)
+
     def test_projects_enrollment_requires_exact_cohort_and_operations(self):
         model = owned.projects_inventory("ordinary-selected")
         self.assertEqual(set(owned.PROJECTS_COHORT), set(owned.validate_inventory(model, owned.PROJECTS_OWNER)))
@@ -131,6 +158,18 @@ try:
         return lease.issue(lease.token_endpoint, "eventstore", secret, probe)
     assert issue(dict(project_query, bindings=dict(project_query["bindings"], **{o.QUERY_DIGEST: "B" * 64})))
     assert issue(tenants_query)
+    for callback in gateway["probes"]:
+        if callback["operation"] != "domain-service:process" or not callback["bindings"]:
+            continue
+        for field in ("actor", "tenant", "domain"):
+            changed = dict(callback["bindings"])
+            changed["eventstore:bound-" + field] = "foreign"
+            try:
+                issue(dict(callback, bindings=changed))
+            except urllib.error.HTTPError as error:
+                assert error.code == 400
+            else:
+                raise AssertionError("Changed administrator binding was accepted")
     for probe, secret in ((dict(project_query, bindings={}), lease.credentials["eventstore"]),
             (dict(project_query, bindings=dict(project_query["bindings"], **{"eventstore:bound-tenant": "other"})), lease.credentials["eventstore"]),
             (project_query, lease.credentials["projects"])):
@@ -160,7 +199,7 @@ finally:
         completed = self.launch_profile(owned.PROJECTS_OWNER, code)
         self.assertEqual(0, completed.returncode, completed.stderr)
         evidence, cleanup = (json.loads(line) for line in completed.stdout.splitlines() if line.strip())
-        self.assertEqual(15, evidence["freshVerifiedProbes"])
+        self.assertEqual(18, evidence["freshVerifiedProbes"])
         self.assertEqual(3, evidence["resourceCount"])
         self.assertTrue(cleanup["provisioned"])
         self.assertEqual(0, cleanup["observedRemainingContainers"])
