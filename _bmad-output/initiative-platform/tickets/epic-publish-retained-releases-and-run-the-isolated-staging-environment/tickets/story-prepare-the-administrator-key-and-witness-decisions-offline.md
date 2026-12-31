@@ -127,6 +127,8 @@ Verify: Distinguish release without opening from decryption followed by device l
 
 ## Notes
 
+Review: 2026-12-31 — The [one-page recovery evidence review](../review-s442-recovery-evidence.md) found neither guarantee established. The offline risk review brief changes no requirement or authority.
+
 Decision: 2026-12-31 — Reconcile the Administrator’s [completed recovery discussion](#private-evidence-review) through 45A with the [blocked result](story-prepare-the-administrator-key-and-witness-decisions-offline-result.md). The finding closes the discussion only. Keep both reviews withheld under standing AD-6 and preserve all [operational holds](../staging-sequence.md#administrator-mfa-holds).
 
 Decision: 2026-12-27 — The Administrator selected 33A and directed application of the [offline architecture finding](../solution-design-s442-archive-opening/solution-design-s442-archive-opening.md#handoff-to-sofia). Retain answers 1–32, the sole operator, absence requirements and standing AD-6. No exception, risk acceptance, appointment or custody change follows. Withhold both reviews pending [independent recovery](#private-evidence-review) and the remaining entry checks.
