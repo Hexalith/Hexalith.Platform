@@ -147,6 +147,9 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
             DateTimeOffset now = DateTimeOffset.UtcNow;
             packageReaderDeadline = now + ReaderTimeout(TimeSpan.FromMinutes(5), options.RunPlan?.StartupDeadlineUtc, now);
             catalogArguments = PlatformPackageCatalogReader.Prepare(xml, options, mappingWorkspace, build, packageReaderDeadline.Value);
+            // The private reader compiles copied sources inside the attempt workspace.
+            if (options.CandidateProof?.Matches(options) == true)
+                catalogArguments = [.. catalogArguments, "-p:Deterministic=true", "-p:PathMap=" + build + "=/_/reader"];
         }
         else
         {

@@ -47,6 +47,8 @@ class Campaign:
         self.records = {}
         binaries = [b"original-cli", b"original-tooling"]
         package = {"tools/net11.0/any/" + name: body for name, body in zip(q.DLLS, binaries)}
+        for name, path in platform.RELEASE_ENTRIES.items():
+            package["tools/net11.0/any/" + path] = q.encode(name)
         for name, body in zip(q.DLLS, binaries):
             write(root/"executor"/name, body)
         commit = "f"*40
@@ -73,6 +75,8 @@ class Campaign:
             self.policy["issuers"][kind] = dict(origin=origin, key=b64(key))
             self.evidence[kind] = dict(purpose=kind, policyId=q.POLICY, scope=scope if i else release)
         self.prepare_reports(scope)
+        self.evidence["platformAcceptance"]["releaseEntries"] = {
+            name: q.digest(q.encode(name)) for name in platform.RELEASE_ENTRIES}
         for kind, evidence in self.evidence.items():
             self.policy["issuers"][kind]["evidenceDigest"] = q.digest(q.encode(evidence))
 
@@ -261,6 +265,12 @@ class Campaign:
     def export(self):
         for i in range(3):
             self.issue(i)
+        # Independent offline policy matching candidate-consumer/compare.py's synthetic inputs.
+        entries = ("Hexalith.Platform.CatalogBuilder", "Hexalith.McpCli", "Hexalith.Memories.Platform.CandidateTests")
+        self.policy["candidate"] = dict(repository="Hexalith/Hexalith.Memories", committedRevision="a"*40,
+            platformAcceptance=self.records["platformAcceptance"]["recordDigest"],
+            entries={name: q.digest(q.encode(name)) for name in entries},
+            runtimeConfigSha256=q.digest(q.encode("runtime"))[7:], depsSha256=q.digest(q.encode("deps"))[7:])
         return q.encode(dict(policy=self.policy, records=self.records, api={p:v for p,v in self.api.items()
                              if any(k in p for k in ("Qualification.yml", "Adoption.yml", "Acceptance.yml", "runs/30", "artifacts/90"))},
                              archives={k:b64((self.root/(k+".zip")).read_bytes()) for k in q.KINDS}))
@@ -314,6 +324,18 @@ class TestRecords(unittest.TestCase):
                 platform.acceptance(evidence,c.root,[],c.api.__getitem__,{})
         finally:
             path.write_bytes(original)
+
+    def test_only_exact_packaged_hosts_can_be_accepted(self):
+        c = self.c
+        c.issue(0)
+        c.issue(1)
+        evidence = c.evidence["platformAcceptance"]
+        pins = evidence["releaseEntries"]
+        for changed in ({}, dict(pins, extra=q.digest(b"extra")),
+                        *({**pins, name: q.digest(b"changed")} for name in pins)):
+            with patch.dict(evidence, releaseEntries=changed), self.assertRaises(ValueError):
+                c.issue(2)
+            self.assertFalse((c.root/"platformAcceptance").exists())
 
     def test_release_member_substitution(self):
         c = self.c

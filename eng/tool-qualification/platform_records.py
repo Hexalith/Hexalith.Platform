@@ -39,6 +39,10 @@ LOCAL = {
 HOSTED = {"success": "passed", "failure": "failed", "startup-cancellation": "cancelled",
           "execution-cancellation": "cancelled"}
 PACKAGE = "Hexalith.Builds.Module.Cli"
+RELEASE_ENTRIES = {
+    "Hexalith.Builds.Module.AppHost": "g4-host/Hexalith.Builds.Module.AppHost.dll",
+    "Hexalith.Builds.Module.EventStoreHost": "g4-host/bin/EventStoreHost/Hexalith.Builds.Module.EventStoreHost.dll",
+}
 
 
 def bound_json(bundle, name, expected=None):
@@ -306,8 +310,14 @@ def acceptance(evidence, root, binaries, get, pin):
                 and metadata.findtext("{*}version") == version)
         repository, = metadata.findall("{*}repository")
         require(repository.get("url") == "https://github.com/" + BUILDS and repository.get("commit") == commit)
+        prefix = "tools/" + builds_tuple.tool_framework(version) + "/any/"
         for name, binary in zip(DLLS, binaries, strict=True):
-            require(archive.read("tools/" + builds_tuple.tool_framework(version) + "/any/" + name) == binary)
+            require(archive.read(prefix + name) == binary)
+        hosts = {}
+        for name, path in RELEASE_ENTRIES.items():
+            require(prefix + path in members and archive.getinfo(prefix + path).file_size > 0)
+            hosts[name] = digest(archive.read(prefix + path))
+        require(evidence.get("releaseEntries") == hosts)
 
 
 if __name__ == "__main__":

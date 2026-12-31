@@ -206,6 +206,22 @@ new run. A change to the owner fixture settings requires review of the
 configuration digest, all source and import pins, the test entry, runtimeconfig
 and deps file hashes. Never install the fixture as enrollment.
 
+Freeze the reviewed suite and artifact inventory in Builds before release.
+For the five `Suite.EntryIdentities` values use `platformAcceptance` for the
+two packaged hosts and `reviewed` for CatalogBuilder, generic McpCli and the
+test executable. Use `reviewed` for `RuntimeConfigSha256` and `DepsSha256`.
+These names select fixed [independent measurements](../tool-qualification/README.md#memories-measurements).
+Any literal digest must match its authority. Keep all other pins concrete.
+The gate resolves these values before launch and again during validation.
+
+Rebuild independently twice with the exact source, SDK, package graph and
+worker checkout path (`/home/hx-candidate/job/source`). Generated test code
+can depend on that path. Use fresh run IDs, private feeds, caches and outputs.
+Compare the DLLs, private archives and test runtimeconfig and deps files byte
+for byte. The candidate producer fixes the private ZIP timestamps before
+restore. Released packages stay byte-exact. The controller must still observe
+distinct attempt-bound evidence. Stop on any drift or missing review.
+
 After separate authorization, use the protected Builds consumer job only.
 The execution account transports the authenticated first outcome. The separate
 controller account verifies and retains it under `RUNNER_TEMP/protected-candidate`
