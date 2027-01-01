@@ -100,7 +100,10 @@ The extension tuple profile runs every required component case selected in
 `eng/tuple-ci-extension-suites.json`, including the original SDK controls. It also builds the actual Platform host using the named
 Builds catalog selection and starts it with a disposable Dapr state sidecar. The
 component check compares the restored archive, selected assets and loaded DLL
-against signed NuGet 2.2.5 and requires `platform-test@1` in the extension readiness
-result. The check records the overall HTTP status. The ordinary owned MTP run
+against signed NuGet 2.2.5. It checks the host process ID and DLL digest against
+the host's own observation. With EventStore 8.2 the public `eventstore-extensions`
+check must report `Healthy` with reason `ok` and omit `data` and `description`.
+The in-process composition test verifies `platform-test@1` and the package name.
+The component records the overall HTTP status. The ordinary owned MTP run
 qualifies distributed readiness separately, using the authenticated released
 Tenants and Memories images and the SDK-issued fixture proof.

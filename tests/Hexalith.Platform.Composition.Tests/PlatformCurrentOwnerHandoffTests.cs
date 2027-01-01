@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.Workspace;
+using Hexalith.Platform.CatalogArtifacts;
 using Shouldly;
 
 /// <summary>Executes the signed entry/Tooling transport with its bounded test-only security overlay and a fresh reader before application resources start.</summary>
@@ -14,7 +15,7 @@ public sealed class PlatformCurrentOwnerHandoffTests
 {
     /// <summary>The genuine pinned pair is lock-verified and admitted by its version; crossed, split or out-of-range versions refuse.</summary>
     [Fact]
-    public void CurrentSignedHostAndToolingPairCannotBeCrossed()
+    public async Task CurrentSignedHostAndToolingPairCannotBeCrossed()
     {
         string tool = typeof(PlatformCurrentOwnerHandoffTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .Single(attribute => attribute.Key == "PlatformTestPublishedToolRoot").Value!;
@@ -36,6 +37,70 @@ public sealed class PlatformCurrentOwnerHandoffTests
         // A range whose floor is the next major generation refuses the current pair.
         int major = int.Parse(PlatformTestPins.ToolVersion.Split('.')[0], System.Globalization.CultureInfo.InvariantCulture);
         PlatformPartiesValidationContext.IsPublishedPair(hostVersion, toolingVersion, $"[{major + 1}.0.0, {major + 2}.0.0-0)").ShouldBeFalse();
+        await VerifySourceHostAsync(tool, host);
+    }
+
+    private static async Task VerifySourceHostAsync(string tool, string host)
+    {
+        string root = PlatformTestRepository.Root;
+        string manifest = Path.Combine(root, "references", "Hexalith.EventStore", "module", "hexalith.module-manifest.v2.json");
+        CancellationToken token = TestContext.Current.CancellationToken;
+        SourceMapping mapping = await WorkspaceRootResolver.ResolveAsync(manifest, WorkspaceMode.Source, token);
+        mapping.PlatformIdentity.ShouldNotBeNull().CatalogCommit.ShouldBe(PlatformTestPins.BuildsGitlink);
+        string source = PlatformTestPins.Git(root, "rev-parse", "HEAD:references/Hexalith.EventStore");
+        string checkout = mapping.Entries.Single(entry => entry.Identity == "Hexalith.EventStore").Path.ShouldNotBeNull();
+        PlatformTestPins.Git(checkout, "rev-parse", "HEAD").ShouldBe(source);
+        string workspace = Path.Combine(Path.GetTempPath(), "source-apphost-" + Guid.NewGuid().ToString("N"));
+        CompositionWorkspace.CreatePrivateDirectory(workspace);
+        try
+        {
+            DateTimeOffset deadline = DateTimeOffset.UtcNow.AddSeconds(600);
+            await SourceMappingMaterializer.WriteAsync(mapping, workspace, token);
+            string model = await PlatformManifestCommand.BuildModelAsync(mapping, workspace, deadline, token);
+            var plan = CompositionRunPlanFactory.Create(CompositionRunPlanFactory.NewRunId(), workspace,
+                Path.Combine(workspace, "dapr-home"), CompositionPortAllocator.Allocate(1), [], [],
+                mapping, [manifest], "eventstore", model) with
+            {
+                PlatformDeclarationHash = Hash(manifest), StartupDeadlineUtc = deadline,
+            };
+            string planPath = Path.Combine(workspace, "plan.json");
+            string receipt = Path.Combine(workspace, "contracts.json");
+            await CompositionDocumentStore.WriteAsync(planPath, plan, token);
+            await CompositionDaprComponentRenderer.WriteAsync(plan, token);
+            string key = CompositionSigningKey.Create();
+            var start = CompositionProcess.CreateStartInfo("dotnet", ["exec", host, "--validate-platform"], workspace,
+                new Dictionary<string, string>
+                {
+                    [CompositionEnvironment.PlanPath] = planPath,
+                    [CompositionEnvironment.SigningKey] = key,
+                    [CompositionEnvironment.RunId] = plan.RunId,
+                    [CompositionEnvironment.DaprRuntimePath] = Path.Combine(plan.DaprHome, ".dapr", "bin"),
+                    ["DOTNET_ENVIRONMENT"] = "Development",
+                    ["DOTNET_STARTUP_HOOKS"] = typeof(StartupHook).Assembly.Location,
+                    ["PLATFORM_TEST_CONTRACTS_RECEIPT"] = receipt,
+                });
+            var result = await CompositionProcess.RunAsync(start, CompositionStartupClock.Remaining(deadline, DateTimeOffset.UtcNow), token);
+            result.TimedOut.ShouldBeFalse();
+            result.ExitCode.ShouldBe(0, result.ErrorOutput.Replace(key, "[redacted]", StringComparison.Ordinal));
+            using JsonDocument observed = JsonDocument.Parse(File.ReadAllBytes(receipt));
+            JsonElement body = observed.RootElement.EnumerateArray().Single();
+            const string member = "g4-host/Hexalith.EventStore.Contracts.dll";
+            string expected = PlatformTestPins.LockedArchiveMemberHash(tool, member);
+            string location = body.GetProperty("Location").GetString().ShouldNotBeNull();
+            location.ShouldBe(Path.GetFullPath(Path.Combine(tool, member)));
+            using var graph = JsonDocument.Parse(File.ReadAllBytes(Path.ChangeExtension(host, ".deps.json")));
+            var asset = OwnerPackageLock.ReadAssets(graph.RootElement)["Hexalith.EventStore.Contracts"];
+            var sdk = PlatformPartiesPackageFixture.Lock.Verify(asset, PlatformPartiesPackageFixture.PackageFolders, location);
+            sdk.Version.ShouldBe(PlatformTestPins.CatalogVersion("EventStore"));
+            sdk.ExpectedSha256.ShouldBe(expected);
+            TestContext.Current.TestOutputHelper!.WriteLine(JsonSerializer.Serialize(new
+            {
+                phase = "source-apphost", source, mapping.ContentHash, sdk.Version, expected, loaded = body,
+            }));
+            body.GetProperty("context").GetString().ShouldBe("Default");
+            body.GetProperty("sha256").GetString().ShouldBe(expected);
+        }
+        finally { Directory.Delete(workspace, true); }
     }
 
     /// <summary>Preflight can enrich only derived consumer cache; a fresh ordinary proof and reader preserve the same signed command inputs.</summary>

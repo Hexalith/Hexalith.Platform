@@ -261,8 +261,10 @@ try {
     if ((int)response.StatusCode is not (200 or 503)) throw new InvalidOperationException($"Unexpected readiness HTTP status {(int)response.StatusCode}");
     using var report = JsonDocument.Parse(await response.Content.ReadAsStringAsync(deadline.Token));
     var check = report.RootElement.GetProperty("results").GetProperty("eventstore-extensions");
-    if (check.GetProperty("status").GetString() != "Healthy" || check.GetProperty("data").GetProperty("platform-test").GetInt32() != 1)
-        throw new InvalidOperationException(check.GetRawText());
+    // The public readiness contract omits extension details. Authenticate the fixture separately in the host process.
+    if (check.GetProperty("status").GetString() != "Healthy" || check.GetProperty("reason").GetString() != "ok"
+        || check.TryGetProperty("data", out _) || check.TryGetProperty("description", out _))
+        throw new InvalidOperationException("Unexpected public extension readiness response.");
     using var loaded = JsonDocument.Parse(await File.ReadAllTextAsync(args[3], deadline.Token));
     Console.WriteLine("SIGNED_PROBE=" + JsonSerializer.Serialize(new { httpStatus = (int)response.StatusCode, extensionReadiness = check, loaded = loaded.RootElement, hostProcess = host.Id }));
 } finally {

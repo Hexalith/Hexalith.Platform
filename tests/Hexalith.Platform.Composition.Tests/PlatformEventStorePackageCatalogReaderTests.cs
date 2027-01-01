@@ -34,6 +34,15 @@ public sealed class PlatformEventStorePackageCatalogReaderTests
         var composition = owners.VerifyLoaded(PlatformPackageCatalogQualification.LoadedPackages("eventstore").Concat(PlatformPackageCatalogQualification.LoadedPackages("tenants")),
             PlatformPartiesPackageFixture.PackageFolders).ToDictionary(identity => identity.Assembly, StringComparer.Ordinal);
         composition.Count.ShouldBe(6);
+        const string contracts = "Hexalith.EventStore.Contracts";
+        var sdk = evidence[contracts];
+        sdk.Version.ShouldBe(PlatformTestPins.CatalogVersion("EventStore"));
+        sdk.LoadedSha256.ShouldBe(sdk.ExpectedSha256);
+        TestContext.Current.TestOutputHelper!.WriteLine(JsonSerializer.Serialize(new
+        {
+            phase = "package-reader", sdk.PackageId, sdk.Version, sdk.ContentHash, sdk.LoadedPath,
+            sdk.ExpectedSha256, sdk.LoadedSha256,
+        }));
         foreach ((string name, OwnerPackageIdentity loaded) in composition)
         {
             string output = Path.Combine(fixture.Reader, "output", name + ".dll");
