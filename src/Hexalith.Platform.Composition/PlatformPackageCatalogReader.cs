@@ -10,7 +10,7 @@ internal static class PlatformPackageCatalogReader
     private const string _task = "Hexalith.Builds.Tooling.Workspace.CatalogVersionValidationTask";
 
     /// <summary>Checks the complete materialized authority before importing it and retains effective package/asset validation in the reader.</summary>
-    internal static IReadOnlyList<string> Prepare(XDocument reader, PlatformCompositionOptions options, string workspace, string build, DateTimeOffset deadlineUtc)
+    internal static IReadOnlyList<string> Prepare(XDocument reader, PlatformCompositionOptions options, string workspace, string build, DateTimeOffset deadlineUtc, bool audited = false)
     {
         string mapping = Path.Combine(workspace, "source-mapping", "mapping.json");
         _ = SourceMapping.LoadVerified(mapping, options.Mapping.ContentHash);
@@ -60,7 +60,11 @@ internal static class PlatformPackageCatalogReader
             "-p:UseHexalithProjectReferences=false", "-p:UseNuGetDeps=true",
             // ImportDirectoryPackagesProps is disabled above; preserve the owning Platform's transitive pin policy.
             "-p:CentralPackageTransitivePinningEnabled=true",
-            .. options.CurrentOwnerProof is { } current ? new[] { "-p:RestoreConfigFile=" + current.ReaderConfig, "-p:RestorePackagesPath=" + current.Cache } : Array.Empty<string>()];
+            .. options.CurrentOwnerProof is { } current
+                ? new[] { "-p:RestoreConfigFile=" + current.ReaderConfig, "-p:RestorePackagesPath=" + current.Cache }
+                    .Concat(!audited && current.ReaderFallbackCache is { } fallback ? ["-p:RestoreAdditionalProjectFallbackFolders=" + fallback] : [])
+                    .ToArray()
+                : Array.Empty<string>()];
     }
 
     private static string Escape(string value) => value.Replace("%", "%25", StringComparison.Ordinal).Replace("$", "%24", StringComparison.Ordinal)

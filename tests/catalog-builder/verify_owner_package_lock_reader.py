@@ -7,8 +7,10 @@ the lock contentHash and each loaded DLL against its lock-verified archive membe
 
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
 import tempfile
@@ -67,7 +69,7 @@ def qualify(args):
             xml.write(project, encoding="unicode")
             output = work / "output"
             consumer.execute(["dotnet", "build", str(project), "-c", "Release", "--output", str(output),
-                              "-m:1", "-nr:false", "--disable-build-servers", "-warnaserror",
+                              "-nr:false", "-warnaserror",
                               *consumer.properties(args.builds_root, sdk, tenants),
                               "-p:HexalithMemoriesVersion=" + memories, "-p:HexalithMcpCliVersion=" + mcp, "-p:HexalithPartiesVersion=" + parties],
                              args.evidence / "build.log")
@@ -80,8 +82,13 @@ def qualify(args):
                                                                                          "Hexalith.Memories.", "Hexalith.Parties.", "Hexalith.McpCli."))}
             # Every owner package the reader restored must be a lock entry at exactly its locked version.
             assert {package: versions.get(package) for package in owner_libraries} == owner_libraries, owner_libraries
-            for package, version in owner_libraries.items():
-                consumer.execute(["dotnet", "nuget", "verify", str(archive(folders, package, version)), "--all"], args.evidence / (package + "-signature.log"))
+            workers = min(8, max(2, os.cpu_count() or 4))
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                list(pool.map(
+                    lambda item: consumer.execute(
+                        ["dotnet", "nuget", "verify", str(archive(folders, item[0], item[1])), "--all"],
+                        args.evidence / (item[0] + "-signature.log")),
+                    owner_libraries.items()))
 
             def execute_case(name, *, owners=OWNERS, lock_document=None, lock_path=LOCK, package_folders=None, fault=None, substitute=False,
                              expected=False, refusal=None):
@@ -143,35 +150,40 @@ def qualify(args):
                     assert not list(destination.iterdir()), name
                     assert refusal in completed.stderr, completed.stderr
                     row["refusedBeforeOutput"] = True
-                report["cases"].append(row)
-                save()
+                return row
 
-            # Current pins: admitted with the AR-12 evidence of every loaded owner body.
-            execute_case("current-pins-full-reader", expected=True)
-            execute_case("current-pins-private-eventstore-reader", owners=OWNERS[:1], expected=True)
-            # Unknown version: the selected Memories packages have no lock entry.
             missing = {**lock, "packages": [entry for entry in lock["packages"] if not entry["id"].startswith("Hexalith.Memories.")]}
-            execute_case("unknown-version", lock_document=missing, refusal="no entry for Hexalith.Memories.")
-            # Stale lock: the entry names another version.
             stale = {**lock, "packages": [{**entry, "version": "7.0.5"} if entry["id"] == "Hexalith.Tenants.Server" else entry for entry in lock["packages"]]}
-            execute_case("stale-lock", lock_document=stale, refusal="names Hexalith.Tenants.Server 7.0.5, but " + tenants + " is selected")
-            # Tampered archive: a package folder listed first holds different .nupkg bytes.
             tampered = work / "tampered-packages"
             original = archive(folders, "Hexalith.Parties.Contracts", parties)
             copy = tampered / original.relative_to(next(Path(folder) for folder in folders if original.is_relative_to(folder)))
             copy.parent.mkdir(parents=True)
             copy.write_bytes(original.read_bytes() + b"\0")
-            execute_case("tampered-archive", package_folders=[str(tampered), *folders],
-                         refusal="owner package Hexalith.Parties.Contracts " + parties + " archive has contentHash")
-            execute_case("missing-lock", lock_path=work / "absent-owner-packages.lock.json", refusal="is missing or unreadable")
-            # Substituted DLLs: changed bytes for every loaded owner body, and an older genuine body under the same name.
-            for name in sorted(path.stem for path in output.glob("*.dll") if path.stem.startswith(("Hexalith.EventStore.", "Hexalith.Tenants.",
-                    "Hexalith.Memories.", "Hexalith.Parties.", "Hexalith.McpCli."))):
-                execute_case("changed-" + name, fault=name, refusal="loaded assembly '" + name + "' differs from its lock-verified package member")
-            execute_case("older-genuine-tenants-body", substitute=True,
-                         refusal="loaded assembly 'Hexalith.Tenants.Contracts' differs from its lock-verified package member")
-            execute_case("duplicate-owner", owners=[*OWNERS, OWNERS[0]], refusal="without duplicate owner or adapter assemblies")
-            execute_case("foreign-adapter", owners=[{**OWNERS[0], "adapterAssembly": "Hexalith.Foreign.Server"}, *OWNERS[1:]], refusal="Hexalith.Foreign.Server")
+
+            case_calls = [
+                # Current pins: admitted with the AR-12 evidence of every loaded owner body.
+                ("current-pins-full-reader", dict(expected=True)),
+                ("current-pins-private-eventstore-reader", dict(owners=OWNERS[:1], expected=True)),
+                # Unknown version: the selected Memories packages have no lock entry.
+                ("unknown-version", dict(lock_document=missing, refusal="no entry for Hexalith.Memories.")),
+                # Stale lock: the entry names another version.
+                ("stale-lock", dict(lock_document=stale, refusal="names Hexalith.Tenants.Server 7.0.5, but " + tenants + " is selected")),
+                # Tampered archive: a package folder listed first holds different .nupkg bytes.
+                ("tampered-archive", dict(package_folders=[str(tampered), *folders],
+                                          refusal="owner package Hexalith.Parties.Contracts " + parties + " archive has contentHash")),
+                ("missing-lock", dict(lock_path=work / "absent-owner-packages.lock.json", refusal="is missing or unreadable")),
+                # Substituted DLLs: changed bytes for every loaded owner body, and an older genuine body under the same name.
+                *[("changed-" + name, dict(fault=name, refusal="loaded assembly '" + name + "' differs from its lock-verified package member"))
+                  for name in sorted(path.stem for path in output.glob("*.dll") if path.stem.startswith(("Hexalith.EventStore.", "Hexalith.Tenants.",
+                          "Hexalith.Memories.", "Hexalith.Parties.", "Hexalith.McpCli.")))],
+                ("older-genuine-tenants-body", dict(substitute=True,
+                                                    refusal="loaded assembly 'Hexalith.Tenants.Contracts' differs from its lock-verified package member")),
+                ("duplicate-owner", dict(owners=[*OWNERS, OWNERS[0]], refusal="without duplicate owner or adapter assemblies")),
+                ("foreign-adapter", dict(owners=[{**OWNERS[0], "adapterAssembly": "Hexalith.Foreign.Server"}, *OWNERS[1:]], refusal="Hexalith.Foreign.Server")),
+            ]
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                report["cases"] = list(pool.map(lambda spec: execute_case(spec[0], **spec[1]), case_calls))
+            save()
             for name, expected in report["executedArtifacts"]["files"].items():
                 assert consumer.digest(output / name) == expected, name
             report.update(status="passed", caseCount=len(report["cases"]), originalReaderFilesUnchanged=True)

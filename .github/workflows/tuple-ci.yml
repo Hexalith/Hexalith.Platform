@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: tuple-ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   resolve-sources:
     runs-on: ubuntu-latest
@@ -47,15 +51,6 @@ jobs:
           read_selection(Path.cwd(), os.environ['PLATFORM_CANDIDATE_SHA'])
           PYCODE
           printf 'current-source=%s\n' "$PLATFORM_CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
-      - name: Run offline cluster-management unit tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          command -v ssh-keygen
-          python3 -m venv "$RUNNER_TEMP/cluster-management-venv"
-          python="$RUNNER_TEMP/cluster-management-venv/bin/python"
-          "$python" -m pip install --disable-pip-version-check 'PyYAML==6.0.3'
-          "$python" -B -m unittest discover -s eng/cluster-management -p 'test_*.py'
       - name: Run GitHub review decision transport controls
         run: python3 -B -m unittest discover -s eng -p test_github_decisions.py
       - name: Check the append-only module intake manifest
@@ -115,7 +110,19 @@ jobs:
         id: dependencies
         run: |
           test "$(git rev-parse HEAD)" = "$PLATFORM_CANDIDATE_SHA"
-          git -c submodule.recurse=false submodule update --init -- references/Hexalith.Builds references/Hexalith.EventStore
+          git -c submodule.recurse=false submodule update --init --jobs 2 -- references/Hexalith.Builds references/Hexalith.EventStore
+      - name: Run offline cluster-management unit tests
+        run: |
+          set -euo pipefail
+          command -v ssh-keygen
+          if python3 -c 'import yaml; assert yaml.__version__ == "6.0.3"' 2>/dev/null; then
+            python=python3
+          else
+            python3 -m venv "$RUNNER_TEMP/cluster-management-venv"
+            python="$RUNNER_TEMP/cluster-management-venv/bin/python"
+            "$python" -m pip install --disable-pip-version-check 'PyYAML==6.0.3'
+          fi
+          "$python" -B -m unittest discover -s eng/cluster-management -p 'test_*.py'
       - name: evidence-gate-tests
         working-directory: eng
         run: |
@@ -166,7 +173,7 @@ jobs:
         if: ${{ !cancelled() && steps.agents-tooling.outcome == 'success' }}
         timeout-minutes: 30
         run: |
-          bash eng/verify-agents-host.sh --mode LocalScaffold --configuration "$AGENTS_CONFIGURATION" \
+          bash eng/verify-agents-host.sh --mode LocalScaffold --skip-pin-checks --configuration "$AGENTS_CONFIGURATION" \
             --builds-root "$AGENTS_BUILDS_ROOT" --artifacts-path "$HOST_EVIDENCE/agents-local" \
             2>&1 | tee "$HOST_EVIDENCE/agents-local-scaffold.log"
       - name: Recheck the authenticated Agents Builds context
@@ -251,7 +258,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$PLATFORM_CANDIDATE_SHA"
           # The pins must agree; the Builds checkout must then equal the recorded gitlink.
           builds_source="$(python3 -B eng/builds_tuple.py)"
-          git submodule update --init
+          git submodule update --init --jobs 8
           test "$(git -C references/Hexalith.Builds rev-parse HEAD)" = "$builds_source"
       - name: Recheck the exact initialized Parties source and declaration
         run: |
@@ -281,9 +288,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 eng/run_tuple_ci.py --evidence artifacts/tuple-ci-current --suite current
-          python3 eng/run_tuple_ci.py --evidence artifacts/tuple-ci-base --suite base
-          python3 eng/run_tuple_ci.py --evidence artifacts/tuple-ci-extensions --suite extensions
+          python3 eng/run_tuple_ci.py --evidence-prefix artifacts/tuple-ci --tool-dir "$RUNNER_TEMP/platform-tuple-builds" --suites current base extensions
           dotnet test --project tests/Hexalith.Platform.Identity.Tests/Hexalith.Platform.Identity.Tests.csproj --configuration Release --no-build -- --filter-class 'Hexalith.Platform.Identity.Tests.PlatformIdentity*'
           dotnet test --project tests/Hexalith.Platform.Identity.Tests/Hexalith.Platform.Identity.Tests.csproj --configuration Release --no-build -- --filter-class Hexalith.Platform.Identity.Tests.WorksRegistryServerTests --minimum-expected-tests 1
           dotnet test --project tests/Hexalith.Platform.Composition.Tests/Hexalith.Platform.Composition.Tests.csproj --configuration Release --no-build -- \

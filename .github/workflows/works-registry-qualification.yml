@@ -43,7 +43,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git -c submodule.recurse=false submodule update --init \
+          git -c submodule.recurse=false submodule update --init --jobs 8 \
             references/Hexalith.Builds references/Hexalith.EventStore references/Hexalith.Works references/Hexalith.CiCd \
             references/Hexalith.Commons references/Hexalith.McpCli references/Hexalith.Parties \
             references/Hexalith.PolymorphicSerializations references/Hexalith.Tenants

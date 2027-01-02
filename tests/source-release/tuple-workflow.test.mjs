@@ -136,13 +136,15 @@ test('tuple execution runs every required suite and retains its evidence directo
   const suites = ['current', 'base', 'extensions'];
   const directories = suites.map(suite => `artifacts/tuple-ci-${suite}`);
   const result = spawnSync('bash', ['-c', [
+    'RUNNER_TEMP=/tmp/test-runner',
     'python3() { printf "%s\\n" "$*"; }',
     'dotnet() { :; }',
     preflight.run,
   ].join('\n')], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(result.stdout.trim().split('\n'), suites.map((suite, index) =>
-    `eng/run_tuple_ci.py --evidence ${directories[index]} --suite ${suite}`));
+  assert.deepEqual(result.stdout.trim().split('\n'), [
+    'eng/run_tuple_ci.py --evidence-prefix artifacts/tuple-ci --tool-dir /tmp/test-runner/platform-tuple-builds --suites current base extensions',
+  ]);
 
   const upload = steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
   assert.deepEqual(upload.with.path.trim().split('\n'), [
@@ -157,7 +159,7 @@ test('source resolution refuses Builds tag drift and execution binds the checkou
   assert.ok(tag > resolution.findIndex(step => step.id === 'sources'));
   assert.equal(resolution[tag].env.GH_TOKEN, '${{ github.token }}');
   const dependencies = workflow.jobs.tuple.steps.find(step => step.id === 'dependencies').run;
-  assert.match(dependencies, /builds_source="\$\(python3 -B eng\/builds_tuple\.py\)"\n\s*git submodule update --init\n\s*test "\$\(git -C references\/Hexalith\.Builds rev-parse HEAD\)" = "\$builds_source"/);
+  assert.match(dependencies, /builds_source="\$\(python3 -B eng\/builds_tuple\.py\)"\n\s*git submodule update --init --jobs 8\n\s*test "\$\(git -C references\/Hexalith\.Builds rev-parse HEAD\)" = "\$builds_source"/);
   const controls = workflow.jobs.tuple.steps.find(step => step.name === 'Verify automatic source release controls').run;
   assert.ok(controls.includes('python3 -B eng/test_builds_tool_lock.py'));
 });

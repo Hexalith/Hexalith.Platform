@@ -2,7 +2,9 @@
 """Evaluate the real host, reader and extension projects' SDK version-range gates without restoring or building."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import re
 import signal
@@ -24,7 +26,7 @@ LEGACY = ["3.130.0", "3.130.1", "3.130.2"]
 ALIASES = [alias for version in LEGACY for alias in
            [version + ".0", version + "+metadata", version + ".0+build.1"]]
 VERSIONS = ["3.129.0", *LEGACY, "3.132.1", "3.132.2", "3.133.0", "4.0.0", "4.0.2", "4.0.3", "4.0.4", "4.1.0", "4.2.0", *ALIASES,
-            "3.128.4", "3.131.0", "3.132.0", "4.0.0", "4.0.1", "4.0.5",
+            "3.128.4", "3.131.0", "3.132.0", "4.0.1", "4.0.5",
             "4.0.2-preview.1", "4.0.2+metadata", "4.0.2.0", "4.0.2.1",
             "4.0.3-preview.1", "4.0.3+metadata", "4.0.3.0", "4.0.3.1",
             "4.1.1", "4.1.0-preview.1", "4.1.0+metadata", "4.1.0.0", "4.1.0.1",
@@ -92,29 +94,73 @@ def verify(evidence, builds_root=None):
         raise SystemExit(128 + signum)
 
     previous_handlers = {signum: signal.signal(signum, interrupted) for signum in [signal.SIGINT, signal.SIGTERM]}
+    msbuild_env = {**os.environ, "DOTNET_CLI_USE_MSBUILD_SERVER": "0", "DOTNET_NOLOGO": "1", "DOTNET_CLI_TELEMETRY_OPTOUT": "1"}
+    workers = min(8, max(2, os.cpu_count() or 4))
+
+    def probe_project(item):
+        project, relative = item
+        with tempfile.TemporaryDirectory(prefix="platform-sdk-catalog-") as directory:
+            probe = Path(directory) / (Path(relative).stem + ".proj")
+            document = ET.Element("Project")
+            ET.SubElement(document, "Import", Project=str(catalog_path))
+            ET.ElementTree(document).write(probe, encoding="unicode")
+            probe_command = ["dotnet", "msbuild", str(probe), "-nologo",
+                             "-getProperty:HexalithEventStoreVersion,HexalithCatalogEventStoreVersion"]
+            result = subprocess.run(probe_command, cwd=ROOT, env=msbuild_env, text=True, capture_output=True,
+                                    check=True, timeout=60)
+            properties = json.loads(result.stdout)["Properties"]
+            catalog_default = properties["HexalithEventStoreVersion"]
+            catalog_sdk = properties["HexalithCatalogEventStoreVersion"]
+            if not catalog_default:
+                raise ValueError("The selected Builds catalog has no default EventStore version.")
+            return project, {
+                "version": catalog_default, "catalogSdk": catalog_sdk, "command": probe_command,
+                "probe": ET.tostring(document, encoding="unicode"), "exitCode": result.returncode}
+
+    def run_case(spec):
+        relative, version, source, command, expected_version, expected = spec
+        case = {"project": relative, "version": version, "source": source,
+                "catalogDefault": version is None, "status": "pending", "command": command,
+                "expectedVersion": expected_version,
+                "expected": "MSB4184" if expected is None else sorted(expected)}
+        try:
+            result = subprocess.run(command, cwd=ROOT, env=msbuild_env, text=True, capture_output=True, check=False, timeout=60)
+        except subprocess.TimeoutExpired as error:
+            def decoded(value):
+                return value.decode(errors="replace") if isinstance(value, bytes) else value or ""
+            case.update(status="timed-out", stdout=decoded(error.stdout), stderr=decoded(error.stderr),
+                        timeoutSeconds=error.timeout, exitCode=None)
+            return case, error
+        case.update(status="completed", exitCode=result.returncode, stdout=result.stdout, stderr=result.stderr)
+        if expected is None:
+            # An unparseable version must stop evaluation, never select a capability.
+            if not result.returncode or "MSB4184" not in result.stdout + result.stderr:
+                return case, AssertionError(f"{relative}: {version}: expected MSB4184, exit {result.returncode}")
+            case["status"] = "passed"
+            return case, None
+        if result.returncode:
+            return case, AssertionError(f"{relative}: {version}, source={source}: exit {result.returncode}")
+        properties = json.loads(result.stdout)["Properties"]
+        actual = FLAGS.intersection(properties["DefineConstants"].split(";"))
+        case.update(actual=sorted(actual), actualVersion=properties["HexalithEventStoreVersion"])
+        if actual != expected or case["actualVersion"] != expected_version:
+            return case, AssertionError(f"{relative}: {version}, source={source}: {sorted(actual)} != {sorted(expected)}")
+        case["status"] = "passed"
+        return case, None
+
     try:
         checkpoint()
+        # Evaluate the catalog independently for each exact consumer name. The first
+        # declaration can be a conditional compatibility view rather than its default.
+        with ThreadPoolExecutor(max_workers=min(workers, len(PROJECTS))) as pool:
+            probed = list(pool.map(probe_project, PROJECTS.items()))
+        report["catalogDefaults"] = dict(probed)
+        checkpoint()
+
+        specs = []
         for project, relative in PROJECTS.items():
-            # Evaluate the catalog independently for this exact consumer name. The first
-            # declaration can be a conditional compatibility view rather than its default.
-            with tempfile.TemporaryDirectory(prefix="platform-sdk-catalog-") as directory:
-                probe = Path(directory) / (Path(relative).stem + ".proj")
-                document = ET.Element("Project")
-                ET.SubElement(document, "Import", Project=str(catalog_path))
-                ET.ElementTree(document).write(probe, encoding="unicode")
-                probe_command = ["dotnet", "msbuild", str(probe), "-nologo",
-                                 "-getProperty:HexalithEventStoreVersion,HexalithCatalogEventStoreVersion"]
-                result = subprocess.run(probe_command, cwd=ROOT, text=True, capture_output=True,
-                                        check=True, timeout=60)
-                properties = json.loads(result.stdout)["Properties"]
-                catalog_default = properties["HexalithEventStoreVersion"]
-                catalog_sdk = properties["HexalithCatalogEventStoreVersion"]
-                if not catalog_default:
-                    raise ValueError("The selected Builds catalog has no default EventStore version.")
-                report.setdefault("catalogDefaults", {})[project] = {
-                    "version": catalog_default, "catalogSdk": catalog_sdk, "command": probe_command,
-                    "probe": ET.tostring(document, encoding="unicode"), "exitCode": result.returncode}
-                checkpoint()
+            catalog_default = report["catalogDefaults"][project]["version"]
+            catalog_sdk = report["catalogDefaults"][project]["catalogSdk"]
             # Both valid and invalid package inputs must retain explicit source-mode semantics.
             cases = [(version, False) for version in VERSIONS] + [("3.132.1", True), ("3.132.2", True), (None, False)]
             for version, source in cases:
@@ -128,39 +174,18 @@ def verify(evidence, builds_root=None):
                     command.append(f"-p:HexalithBuildsRoot={builds_root}")
                 expected_version = version or catalog_default
                 expected = expected_flags(project, expected_version, source, catalog_sdk=catalog_sdk if version is None else None)
-                case = {"project": relative, "version": version, "source": source,
-                        "catalogDefault": version is None, "status": "pending", "command": command,
-                        "expectedVersion": expected_version,
-                        "expected": "MSB4184" if expected is None else sorted(expected)}
-                report["cases"].append(case)
-                checkpoint()
-                try:
-                    result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False, timeout=60)
-                except subprocess.TimeoutExpired as error:
-                    def decoded(value):
-                        return value.decode(errors="replace") if isinstance(value, bytes) else value or ""
-                    case.update(status="timed-out", stdout=decoded(error.stdout), stderr=decoded(error.stderr),
-                                timeoutSeconds=error.timeout, exitCode=None)
-                    checkpoint()
-                    raise
-                case.update(status="completed", exitCode=result.returncode, stdout=result.stdout, stderr=result.stderr)
-                checkpoint()
-                if expected is None:
-                    # An unparseable version must stop evaluation, never select a capability.
-                    if not result.returncode or "MSB4184" not in result.stdout + result.stderr:
-                        raise AssertionError(f"{relative}: {version}: expected MSB4184, exit {result.returncode}")
-                    case["status"] = "passed"
-                    checkpoint()
-                    continue
-                if result.returncode:
-                    raise AssertionError(f"{relative}: {version}, source={source}: exit {result.returncode}")
-                properties = json.loads(result.stdout)["Properties"]
-                actual = FLAGS.intersection(properties["DefineConstants"].split(";"))
-                case.update(actual=sorted(actual), actualVersion=properties["HexalithEventStoreVersion"])
-                if actual != expected or case["actualVersion"] != expected_version:
-                    raise AssertionError(f"{relative}: {version}, source={source}: {sorted(actual)} != {sorted(expected)}")
-                case["status"] = "passed"
-                checkpoint()
+                specs.append((relative, version, source, command, expected_version, expected))
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            outcomes = list(pool.map(run_case, specs))
+
+        first_error = None
+        for case, error in outcomes:
+            report["cases"].append(case)
+            if error is not None and first_error is None:
+                first_error = error
+        if first_error is not None:
+            raise first_error
         report.update(status="passed", count=len(report["cases"]))
     except BaseException as error:
         if report["cases"] and report["cases"][-1]["status"] == "pending":

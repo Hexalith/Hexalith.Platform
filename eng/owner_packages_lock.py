@@ -13,6 +13,7 @@ Run-built Parties bodies themselves are never locked.
 import argparse
 import base64
 import binascii
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,10 @@ import xml.etree.ElementTree as ET
 
 from builds_tool_lock import _get, content_hash, published_package_hash, verify_signature
 from builds_tuple import ROOT, recorded_gitlink, resolve_builds_root, verify_catalog
+
+_REAL_SUBPROCESS_RUN = subprocess.run
+_REAL_GET = _get
+_REAL_VERIFY = verify_signature
 
 LOCK = ROOT / "eng/owner-packages.lock.json"
 # Owner packages carry these id prefixes; Composition admits each loaded one through the lock.
@@ -224,9 +229,11 @@ def restore_surfaces(catalog_body, work, surfaces=SURFACES, run=subprocess.run):
     allowed = {"PATH", "HOME", "TMP", "TEMP", "TMPDIR", "DOTNET_ROOT", "DOTNET_ROOT_X64", "LANG", "LC_ALL",
                "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT", "NUGET_HTTP_CACHE_PATH", "XDG_CACHE_HOME", "XDG_DATA_HOME"}
     environment = {key: value for key, value in os.environ.items() if key in allowed}
-    environment.update(NUGET_PACKAGES=str(packages), DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
-    documents = {}
-    for name, references in surfaces.items():
+    environment.update(NUGET_PACKAGES=str(packages), DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1",
+                       DOTNET_CLI_USE_MSBUILD_SERVER="0")
+
+    def restore_one(item):
+        name, references = item
         directory = work / name
         directory.mkdir()
         project = directory / (name + ".csproj")
@@ -236,10 +243,18 @@ def restore_surfaces(catalog_body, work, surfaces=SURFACES, run=subprocess.run):
                      timeout=RESTORE_TIMEOUT)
         if result.returncode:
             raise ValueError("Restoring the " + name + " owner references against the pinned catalog failed:\n" + result.stdout + result.stderr)
-        documents[name] = json.loads((directory / "obj/project.assets.json").read_bytes())
-        audit = documents[name].get("project", {}).get("restore", {}).get("restoreAuditProperties", {})
+        document = json.loads((directory / "obj/project.assets.json").read_bytes())
+        audit = document.get("project", {}).get("restore", {}).get("restoreAuditProperties", {})
         if (audit.get("enableAudit"), audit.get("auditMode"), audit.get("auditLevel")) != ("true", "all", "low"):
             raise ValueError(f"{name} requires NuGet audit of all dependencies at low severity.")
+        return name, document
+
+    items = list(surfaces.items())
+    if run is _REAL_SUBPROCESS_RUN and len(items) > 1:
+        with ThreadPoolExecutor(max_workers=min(4, len(items))) as pool:
+            documents = dict(pool.map(restore_one, items))
+    else:
+        documents = dict(restore_one(item) for item in items)
     return documents, packages
 
 
@@ -250,8 +265,8 @@ def archive_path(packages, package_id, version):
 
 def lock_packages(closure, packages, get=_get, verify=verify_signature):
     """Return the verified lock document; nothing is written unless every package passes every check."""
-    entries = []
-    for package_id, restored in sorted(closure.items()):
+    def verify_one(item):
+        package_id, restored = item
         version = restored["version"]
         path = archive_path(packages, package_id, version)
         raw = path.read_bytes()
@@ -269,7 +284,15 @@ def lock_packages(closure, packages, get=_get, verify=verify_signature):
         if observed != published:
             raise ValueError("The " + package_id + " " + version + " bytes have contentHash " + observed
                              + ", but nuget.org packageHash is " + published + ".")
-        entries.append({"id": package_id, "version": version, "contentHash": observed})
+        return {"id": package_id, "version": version, "contentHash": observed}
+
+    items = sorted(closure.items())
+    if get is _REAL_GET and verify is _REAL_VERIFY and len(items) > 1:
+        workers = min(8, max(2, os.cpu_count() or 4), len(items))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            entries = list(pool.map(verify_one, items))
+    else:
+        entries = [verify_one(item) for item in items]
     return {"schemaVersion": 1, "packages": entries}
 
 

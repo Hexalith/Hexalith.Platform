@@ -1369,18 +1369,20 @@ public sealed class ReplicatedSecurityObservationSpoolTests
     [InlineData(false, false)][InlineData(false, true)][InlineData(true, false)][InlineData(true, true)]
     public async Task SuspendedIndependentJournalCannotRetainCallerOrCertifySuccess(bool verification, bool callerCancellation)
     {
-        var f = new SecuritySpoolFixture(); var intent = SecuritySpoolFixture.Intent();
-        if (verification) { (await f.Spool.ObserveAsync(intent, TestContext.Current.CancellationToken)).ShouldNotBeNull(); f.PendingBytes = f.Journal.Values.Single().ToArray(); f.Persisted = null; }
+        var (clock, advance) = PrivateOwnerDeadlineTestClock.Create();
+        var f = new SecuritySpoolFixture(now: clock.GetUtcNow()); var intent = SecuritySpoolFixture.Intent();
+        var spool = new ReplicatedSecurityObservationSpool(f.Client, clock, f.Authority, f.Recorder);
+        if (verification) { (await spool.ObserveAsync(intent, TestContext.Current.CancellationToken)).ShouldNotBeNull(); f.PendingBytes = f.Journal.Values.Single().ToArray(); f.Persisted = null; }
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         if (verification) { f.Authority.VerifyTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>()).Returns(_ => { entered.TrySetResult(); return release.Task; }); }
         else { f.Authority.RecordTransitionAsync(Arg.Any<AnchoredStateTransition>(), Arg.Any<CancellationToken>()).Returns(_ => { entered.TrySetResult(); return release.Task; }); }
         using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var result = verification ? f.Spool.LookupAsync(intent, caller.Token) : f.Spool.ObserveAsync(intent, caller.Token);
+        var result = verification ? spool.LookupAsync(intent, caller.Token) : spool.ObserveAsync(intent, caller.Token);
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         try
         {
             if (callerCancellation) { caller.Cancel(); await Should.ThrowAsync<OperationCanceledException>(() => result.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)); }
-            else { (await result.WaitAsync(TimeSpan.FromSeconds(35), TestContext.Current.CancellationToken)).ShouldBeNull(); }
+            else { advance(TimeSpan.FromSeconds(30)); (await result.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken)).ShouldBeNull(); }
             f.Persisted.ShouldBeNull(); f.PendingBytes.ShouldNotBeNull(); f.Anchor.ShouldBe(verification ? 1 : 0); f.PhysicalAppends.ShouldBe(0);
         }
         finally { release.TrySetResult(false); }

@@ -1,9 +1,12 @@
 """Exercise the real MSBuild dependency selection without restoring or starting services."""
 
+from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from xml.sax.saxutils import escape
@@ -11,6 +14,7 @@ from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOLING = "src/libraries/Hexalith.Builds.Tooling/Hexalith.Builds.Tooling.csproj"
+_MSBUILD_ENV = {**os.environ, "DOTNET_CLI_USE_MSBUILD_SERVER": "0", "DOTNET_NOLOGO": "1"}
 
 
 class HostBuildsResolutionTests(unittest.TestCase):
@@ -45,7 +49,7 @@ class HostBuildsResolutionTests(unittest.TestCase):
         return subprocess.run(
             ["dotnet", "msbuild", str(project or self.project), "-nologo", "-p:Configuration=Release",
              "-getProperty:HexalithBuildsResolvedRoot,ProbeCatalog,CompatibilityMarker", "-getItem:ProjectReference,Reference,AssemblyAttribute,None", *properties],
-            text=True, capture_output=True, timeout=30)
+            env=_MSBUILD_ENV, text=True, capture_output=True, timeout=30)
 
     def mapped_root_import(self, selected):
         path = self.workspace / "command-mapping.props"
@@ -181,7 +185,7 @@ class HostBuildsResolutionTests(unittest.TestCase):
         project.parent.mkdir(parents=True)
         for name in (project.name, "Directory.Packages.props"):
             shutil.copyfile(ROOT / project.parent.relative_to(self.platform) / name, project.parent / name)
-        result = subprocess.run(["dotnet", "msbuild", str(project), "-nologo", "-p:Configuration=Debug", "-p:UseHexalithProjectReferences=false", "-getProperty:CentralPackageTransitivePinningEnabled", "-getItem:PackageVersion"], text=True, capture_output=True, timeout=30)
+        result = subprocess.run(["dotnet", "msbuild", str(project), "-nologo", "-p:Configuration=Debug", "-p:UseHexalithProjectReferences=false", "-getProperty:CentralPackageTransitivePinningEnabled", "-getItem:PackageVersion"], env=_MSBUILD_ENV, text=True, capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         evaluated = json.loads(result.stdout)
         self.assertEqual(evaluated["Properties"]["CentralPackageTransitivePinningEnabled"], "true")
@@ -199,4 +203,23 @@ class HostBuildsResolutionTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if len(sys.argv) > 1:
+        unittest.main()
+    else:
+        cases = list(unittest.defaultTestLoader.loadTestsFromTestCase(HostBuildsResolutionTests))
+
+        def run_case(case):
+            local = unittest.TestResult()
+            case.run(local)
+            return case, local
+
+        workers = min(6, max(2, os.cpu_count() or 4))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            outcomes = list(pool.map(run_case, cases))
+        failed = False
+        for _, local in outcomes:
+            for _, trace in local.failures + local.errors:
+                print(trace, file=sys.stderr)
+                failed = True
+        print(f"Ran {len(outcomes)} tests ({'FAILED' if failed else 'OK'})", file=sys.stderr)
+        raise SystemExit(1 if failed else 0)

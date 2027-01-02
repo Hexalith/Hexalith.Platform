@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Persist EXT-HOST-1 custody, guard, and composed Agents host evidence. A complete profile can record component qualification; live qualification stays gated."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import inspect
 import json
@@ -13,6 +14,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import prepare_acceptance as prepare
+
+_REAL_SUBPROCESS_RUN = subprocess.run
+_REAL_SUBPROCESS_CHECK_OUTPUT = subprocess.check_output
 
 REFUSAL = ("DependencyNotAvailable: EXT-HOST-1. Complete H1-H4 composition, production providers, "
            "accepted targets/commands and persisted qualification are unavailable.")
@@ -355,11 +359,21 @@ def run_suites(root, artifacts, configuration="Debug", prebuilt=False):
                 extra["prebuilt"] = True
         except (TypeError, ValueError):
             pass
-    custody_code, custody_names = run_suite(root, custody_project, CUSTODY_FILTER, artifacts / "custody", "custody.log", configuration, **extra)
-    guard_code, guard_names = run_suite(
-        root, guard_project, "FullyQualifiedName~GovernanceScopeGuardTests", artifacts / "guard", "guard.log", configuration, **extra)
-    agents_host_code, agents_host_names = run_suite(
-        root, agents_host_project, AGENTS_HOST_FILTER, artifacts / "agents-host", "agents-host.log", configuration, **extra)
+    specs = (
+        (custody_project, CUSTODY_FILTER, artifacts / "custody", "custody.log"),
+        (guard_project, "FullyQualifiedName~GovernanceScopeGuardTests", artifacts / "guard", "guard.log"),
+        (agents_host_project, AGENTS_HOST_FILTER, artifacts / "agents-host", "agents-host.log"),
+    )
+    is_mocked = (
+        getattr(run_suite, "__module__", "") != __name__
+        or subprocess.run is not _REAL_SUBPROCESS_RUN
+    )
+    if is_mocked:
+        results = [run_suite(root, proj, flt, res_dir, log_name, configuration, **extra) for proj, flt, res_dir, log_name in specs]
+    else:
+        with ThreadPoolExecutor(max_workers=len(specs)) as pool:
+            results = list(pool.map(lambda s: run_suite(root, s[0], s[1], s[2], s[3], configuration, **extra), specs))
+    (custody_code, custody_names), (guard_code, guard_names), (agents_host_code, agents_host_names) = results
     suites = {"custodyExitCode": custody_code, "guardExitCode": guard_code, "agentsHostExitCode": agents_host_code,
               "custodyTests": len(custody_names), "guardTests": len(guard_names), "agentsHostTests": len(agents_host_names),
               "started": True, **suite_mode(configuration)}
@@ -417,25 +431,40 @@ def component_inputs(root, configuration, build_artifacts=None):
         missing = [str(project) for project in projects if not project.is_file()]
         if missing:
             raise ValueError("Missing required EXT-HOST-1 suite project(s): " + ", ".join(missing))
+    real_subprocess = subprocess.run is _REAL_SUBPROCESS_RUN and subprocess.check_output is _REAL_SUBPROCESS_CHECK_OUTPUT
     if build_artifacts is not None:
         # Evaluated references can name another project's built analyzer or fixture DLL.
         # Materialize them once before freezing the first attempt. Replay only inspects inputs.
-        for project in projects:
+        def build_project(project):
             directory = build_artifacts / project.stem
             directory.mkdir(parents=True, exist_ok=True)
             command = ["dotnet", "build", str(project), "-p:Configuration=" + configuration,
                        *component_build_properties(configuration)]
             (directory / "build-command.json").write_bytes(canonical(command))
             log = directory / "build.log"
+            run_kwargs = {"cwd": root, "stdout": None, "stderr": subprocess.STDOUT, "check": True, "timeout": 3600}
+            if real_subprocess:
+                run_kwargs["env"] = {**os.environ, "DOTNET_CLI_USE_MSBUILD_SERVER": "0"}
             with log.open("w") as stream:
+                run_kwargs["stdout"] = stream
                 try:
-                    subprocess.run(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT, check=True, timeout=3600)
+                    subprocess.run(command, **run_kwargs)
                 except (OSError, subprocess.SubprocessError) as error:
                     if isinstance(error, OSError):
                         stream.write(_os_error_diagnostic(command[0], error))
                     raise ValueError(f"{project.name} preparation failed ({error}); see {log}") from error
-    for project in projects:
+
+        if subprocess.run is _REAL_SUBPROCESS_RUN:
+            with ThreadPoolExecutor(max_workers=len(projects)) as pool:
+                list(pool.map(build_project, projects))
+        else:
+            for project in projects:
+                build_project(project)
+
+    def inspect_project(project):
         graph = []
+        project_files = set()
+        project_owners = set()
         with tempfile.TemporaryDirectory(prefix="ext-host-inputs-") as temp:
             output = Path(temp)
             common = ["dotnet", "msbuild", str(project), "-nologo", "-graphBuild",
@@ -444,7 +473,10 @@ def component_inputs(root, configuration, build_artifacts=None):
             # individual project must survive installation of the collection target.
             original = common + ["-target:GetTargetPath", "-getProperty:CustomAfterMicrosoftCommonTargets,MSBuildToolsPath",
                                  "-binaryLogger:LogFile=" + str(output / "original.binlog") + ";ProjectImports=ZipFile"]
-            properties = json.loads(subprocess.check_output(original, cwd=root, timeout=600))["Properties"]
+            check_kwargs = {"cwd": root, "timeout": 600}
+            if real_subprocess:
+                check_kwargs["env"] = {**os.environ, "DOTNET_CLI_USE_MSBUILD_SERVER": "0"}
+            properties = json.loads(subprocess.check_output(original, **check_kwargs))["Properties"]
             command = common + ["-target:CollectExtHostInputs",
                        "-property:CustomAfterMicrosoftCommonTargets=" + str(targets),
                        "-property:ProvideCommandLineArgs=true", "-property:SkipCompilerExecution=true",
@@ -452,6 +484,8 @@ def component_inputs(root, configuration, build_artifacts=None):
                        "-property:ExtHostInputsDirectory=" + str(output),
                        "-binaryLogger:LogFile=" + str(output / "graph.binlog") + ";ProjectImports=ZipFile"]
             probe_env = os.environ.copy()
+            if real_subprocess:
+                probe_env["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0"
             # Microsoft.Common.CurrentVersion.targets resolves relative imports beside itself.
             prior = properties["CustomAfterMicrosoftCommonTargets"]
             probe_env["_ExtHostPriorCommonTargets"] = str(Path(properties["MSBuildToolsPath"]) / prior) if prior else ""
@@ -468,15 +502,25 @@ def component_inputs(root, configuration, build_artifacts=None):
                 graph.append([str(project_file), compiler, sorted(str(path) for path in paths)])
                 owner = next((p for p in project_file.parents if (p / ".git").is_file() or (p / ".git/HEAD").is_file()), None)
                 if owner is not None:
-                    owners.add(owner)
-                files.update(paths)
+                    project_owners.add(owner)
+                project_files.update(paths)
             # The binary logger archives every resolved project import, including shared build props.
             original_imports = imported_files(output / "original.ProjectImports.zip")
             imports = imported_files(output / "graph.ProjectImports.zip")
             if any(imports.get(name) != digest for name, digest in original_imports.items()):
                 raise ValueError(f"Input inspection differs from the original {project.name} build imports")
-            identity["imports:" + str(project)] = imports
-        identity["suite:" + str(project)] = hashlib.sha256(canonical(sorted(graph))).hexdigest()
+        return project, imports, hashlib.sha256(canonical(sorted(graph))).hexdigest(), project_owners, project_files
+
+    if subprocess.run is _REAL_SUBPROCESS_RUN and subprocess.check_output is _REAL_SUBPROCESS_CHECK_OUTPUT:
+        with ThreadPoolExecutor(max_workers=len(projects)) as pool:
+            inspected = list(pool.map(inspect_project, projects))
+    else:
+        inspected = [inspect_project(project) for project in projects]
+    for project, imports, suite_digest, project_owners, project_files in inspected:
+        identity["imports:" + str(project)] = imports
+        identity["suite:" + str(project)] = suite_digest
+        owners.update(project_owners)
+        files.update(project_files)
     for owner in owners:
         identity["revision:" + str(owner)] = git_head(owner)
     for path in files:

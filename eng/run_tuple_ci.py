@@ -1,14 +1,18 @@
 """Build and test one recorded Platform tuple in package-only GitHub CI; never grant candidate acceptance."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import copy
 import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import datetime
 import platform
 import signal
+import threading
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -19,6 +23,43 @@ from builds_tool_lock import load_lock, locked_entry, require_locked
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED_TOTALS = {"current": 488, "base": 29, "extensions": 27}
+_REAL_SUBPROCESS_RUN = subprocess.run
+_SOURCE_BUILD_SELECTORS = (
+    "PlatformCompleteEnvironmentTests",
+    "PlatformAppModelTests.ActualDaprCliListenersAndTokensRemainServerScopedAsync",
+    "PlatformAppModelTests.GraphHasSevenDeclaredServersAndNoOptionalOrLegacyHosts",
+    "PlatformCurrentOwnerHandoffTests.CurrentSignedHostAndToolingPairCannotBeCrossed",
+)
+_HEAVY_SELECTOR_WEIGHTS = (
+    ("PlatformCurrentOwnerPackageTests", 100),
+    ("PlatformCompleteEnvironmentTests", 95),
+    ("PlatformPartiesCatalogHandoffTests", 90),
+    ("PlatformCurrentOwnerHandoffTests.PublishedCurrentValidation", 85),
+    ("PlatformCurrentPackageArtifactTests", 80),
+    ("PlatformCurrentOwnerPreparationTests", 75),
+    ("PlatformMemoriesContainerTransportTests", 70),
+    ("PlatformPartiesPackageEntryTests", 65),
+    ("PlatformAppModelTests.ActualDaprCliListeners", 60),
+    ("PlatformCurrentPackageEntryTests", 55),
+    ("PlatformCurrentOwnerHandoffTests.CurrentSignedHost", 50),
+)
+
+
+def _group_uses_shared_source_build(group):
+    return any(token in selector for selector in group["selectors"] for token in _SOURCE_BUILD_SELECTORS)
+
+
+def _group_priority(group):
+    for token, weight in _HEAVY_SELECTOR_WEIGHTS:
+        if any(token in selector for selector in group["selectors"]):
+            return weight
+    return group["requiredCount"]
+
+
+def _worker_count(total):
+    if total <= 1 or subprocess.run is not _REAL_SUBPROCESS_RUN:
+        return 1
+    return min(total, max(1, min(4, os.cpu_count() or 4)))
 
 
 def suite_controls(suite):
@@ -228,6 +269,8 @@ def _subprocess_environment(name, environment=None, *, metadata_token=None):
     child.pop("GH_TOKEN", None)
     if name == "published-artifacts" and metadata_token is not None:
         child["GH_TOKEN"] = metadata_token
+    if name.startswith("graph-"):
+        child.setdefault("DOTNET_CLI_USE_MSBUILD_SERVER", "0")
     return child
 
 
@@ -242,14 +285,19 @@ def main():
 
 def _run_tuple_ci(metadata_token):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--evidence", type=Path, required=True)
+    parser.add_argument("--evidence", type=Path)
+    parser.add_argument("--evidence-prefix", type=Path)
     parser.add_argument("--artifacts", type=Path)
+    parser.add_argument("--tool-dir", type=Path)
     parser.add_argument("--audit-only", action="store_true")
-    parser.add_argument("--suite", choices=["extensions", "base", "current", "registry"], required=True)
+    parser.add_argument("--suite", choices=["extensions", "base", "current", "registry"])
+    parser.add_argument("--suites", nargs="+", choices=["current", "base", "extensions"])
     args = parser.parse_args()
+    if bool(args.suite) == bool(args.suites):
+        raise ValueError("Specify either --suite with --evidence, or --suites with --evidence-prefix.")
     if args.suite == "registry":
         # Separate, explicitly requested engineering check. No published tuple result.
-        if args.audit_only or args.artifacts:
+        if args.audit_only or args.artifacts or args.evidence is None:
             raise ValueError("Registry requires the complete isolated rehearsal.")
         from rehearse_works_registry_packages import selection
         subprocess.run([sys.executable, "-B", ROOT / "eng/rehearse_works_registry_packages.py",
@@ -260,92 +308,145 @@ def _run_tuple_ci(metadata_token):
         if report["result"] != "passed":
             raise ValueError("Missing Registry package rehearsal.")
         return
-    profile_path = {"extensions": "eng/tuple-ci-extension-suites.json", "base": "eng/tuple-ci-base-suites.json",
-                    "current": "eng/tuple-ci-current-suites.json"}[args.suite]
-    evidence = args.evidence.resolve()
-    if evidence.exists():
-        raise ValueError("Choose a new evidence directory.")
-    evidence.mkdir(parents=True)
-    result = {"kind": "tuple-ci-preflight", "candidateAcceptance": False, "status": "running", "tests": [], "commands": [], "suite": args.suite}
 
-    def checkpoint():
-        (evidence / "tuple-ci-result.json").write_text(json.dumps(result, indent=2) + "\n")
+    profile_paths = {"extensions": "eng/tuple-ci-extension-suites.json", "base": "eng/tuple-ci-base-suites.json",
+                     "current": "eng/tuple-ci-current-suites.json"}
+    if args.suite is not None:
+        if args.evidence is None or args.evidence_prefix is not None:
+            raise ValueError("--suite requires --evidence.")
+        selected_suites = [args.suite]
+        evidence_dirs = {args.suite: args.evidence.resolve()}
+    else:
+        if args.evidence_prefix is None or args.evidence is not None:
+            raise ValueError("--suites requires --evidence-prefix.")
+        if len(set(args.suites)) != len(args.suites):
+            raise ValueError("Duplicate suite names in --suites.")
+        selected_suites = list(args.suites)
+        prefix = args.evidence_prefix.resolve()
+        evidence_dirs = {suite: Path(str(prefix) + "-" + suite) for suite in selected_suites}
+
+    for suite_dir in evidence_dirs.values():
+        if suite_dir.exists():
+            raise ValueError("Choose a new evidence directory.")
+    for suite_dir in evidence_dirs.values():
+        suite_dir.mkdir(parents=True)
+
+    primary_suite = selected_suites[0]
+    evidence = evidence_dirs[primary_suite]
+    results = {
+        suite: {"kind": "tuple-ci-preflight", "candidateAcceptance": False, "status": "running", "tests": [], "commands": [], "suite": suite}
+        for suite in selected_suites
+    }
+    result = results[primary_suite]
+    state_lock = threading.Lock()
+
+    def checkpoint(target_suite=None):
+        with state_lock:
+            targets = [target_suite] if target_suite is not None else selected_suites
+            for suite_name in targets:
+                (evidence_dirs[suite_name] / "tuple-ci-result.json").write_text(json.dumps(results[suite_name], indent=2) + "\n")
 
     def interrupted(signum, _frame):
-        result["status"] = "cancelled"
-        result["blocker"] = "CI command interrupted by signal " + str(signum)
+        for suite_name in selected_suites:
+            results[suite_name]["status"] = "cancelled"
+            results[suite_name]["blocker"] = "CI command interrupted by signal " + str(signum)
         checkpoint()
         raise SystemExit(128 + signum)
 
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
 
-    def run(name, argv, *, cwd=ROOT, environment=None):
+    def run(name, argv, *, cwd=ROOT, environment=None, target_suite=None, record_shared=True, save_checkpoint=True):
+        suite_key = primary_suite if target_suite is None else target_suite
+        out_dir = evidence_dirs[suite_key]
         command = {"name": name, "argv": argv, "cwd": str(cwd), "exitCode": None, "startedUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "timeoutSeconds": 1200}
         if environment is not None:
             command["managedRuntimeRollForward"] = environment.get("DOTNET_ROLL_FORWARD")
-        result["commands"].append(command)
-        checkpoint()
+        with state_lock:
+            if target_suite is None and record_shared:
+                for suite_name in selected_suites:
+                    results[suite_name]["commands"].append(command)
+            else:
+                results[suite_key]["commands"].append(command)
+        checkpoint_target = suite_key if target_suite is not None or not record_shared else primary_suite
+        if save_checkpoint:
+            checkpoint(checkpoint_target)
         try:
-            with (evidence / (name + ".stdout")).open("w") as stdout, (evidence / (name + ".stderr")).open("w") as stderr:
+            with (out_dir / (name + ".stdout")).open("w") as stdout, (out_dir / (name + ".stderr")).open("w") as stderr:
                 child_environment = _subprocess_environment(name, environment, metadata_token=metadata_token)
                 completed = subprocess.run(argv, cwd=cwd, env=child_environment, stdout=stdout, stderr=stderr, text=True, timeout=1200)
         except subprocess.TimeoutExpired:
             command["timedOut"] = True
-            checkpoint()
+            checkpoint(None if (target_suite is None and record_shared) else suite_key)
             raise RuntimeError(name + " timed out; streamed output and start metadata are retained.")
         command["exitCode"] = completed.returncode
         command["finishedUtc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
-        checkpoint()
+        if save_checkpoint:
+            checkpoint(checkpoint_target)
         if completed.returncode:
             raise RuntimeError(name + " failed; retained command output is authoritative.")
-        return (evidence / (name + ".stdout")).read_text()
+        return (out_dir / (name + ".stdout")).read_text()
+
+    def set_shared(key, value):
+        for suite_name in selected_suites:
+            results[suite_name][key] = copy.deepcopy(value)
 
     try:
         revision = run("revision", ["git", "rev-parse", "HEAD"]).strip()
-        result["platformRevision"] = revision
-        result["platformSourceState"] = source_state()
-        result["python"] = sys.version
-        result["platform"] = platform.platform()
-        result["runner"] = {name: os.environ.get(name) for name in ["RUNNER_OS", "RUNNER_ARCH", "ImageOS", "ImageVersion", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"]}
+        set_shared("platformRevision", revision)
+        platform_source_state = source_state()
+        set_shared("platformSourceState", platform_source_state)
+        set_shared("python", sys.version)
+        set_shared("platform", platform.platform())
+        set_shared("runner", {name: os.environ.get(name) for name in ["RUNNER_OS", "RUNNER_ARCH", "ImageOS", "ImageVersion", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"]})
         run("dotnet-info", ["dotnet", "--info"])
         binding = load_binding()
-        result["tupleBinding"] = binding
+        set_shared("tupleBinding", binding)
         version = binding["version"]
         validate_owner_pins(binding, ROOT)
         lock = locked_entry(load_lock(), version)
-        result["toolLock"] = lock
+        set_shared("toolLock", lock)
         builds_source = run("builds-pin", ["git", "rev-parse", "HEAD:references/Hexalith.Builds"]).strip()
-        if not args.audit_only and result["platformSourceState"]["dirty"]:
+        if not args.audit_only and platform_source_state["dirty"]:
             raise ValueError("CI requires clean recorded Platform source with the exact approved Builds pin.")
-        runtime_context = None
+        runtime_contexts = {}
         if not args.audit_only:
-            runtime_context = tuple_runtime_context(binding, builds_source, args.suite, hashlib.sha256((ROOT / profile_path).read_bytes()).hexdigest())
-            result["runtimeBuildContext"] = runtime_context
+            for suite_name in selected_suites:
+                ctx = tuple_runtime_context(binding, builds_source, suite_name, hashlib.sha256((ROOT / profile_paths[suite_name]).read_bytes()).hexdigest())
+                runtime_contexts[suite_name] = ctx
+                results[suite_name]["runtimeBuildContext"] = ctx
             run("runtime-context-controls", [sys.executable, "-B", "eng/test_tuple_runtime_context.py"])
             run("collector-context-controls", [sys.executable, "-B", "eng/test_tuple_collectors.py"])
+        runtime_context = runtime_contexts.get(primary_suite)
         builds_root = resolve_builds_root(ROOT)
         # The catalog comes from the gitlink blob; the checkout must hold those exact bytes.
         catalog, catalog_body, catalog_identity = verify_catalog(builds_source, builds_root)
-        result["buildsCatalog"] = catalog_identity
-        result["extensionCatalogView"] = verify_unified_catalog(catalog_body, catalog_identity["sha256"])
-        collecting_cohort = result["extensionCatalogView"]["properties"]
-        result["eventStoreSdk"] = collecting_cohort["HexalithEventStoreVersion"]
-        (evidence / "authenticated-catalog.props").write_bytes(catalog_body)
-        profile = json.loads((ROOT / profile_path).read_bytes())
-        required_total = validate_profile(profile)
-        selected_collectors = {collector_for(group, args.suite) for group in profile["groups"]}
-        if required_total != REQUIRED_TOTALS[args.suite]:
-            raise ValueError("The candidate suite differs from its measured required inventory.")
-        # Profiles carry measured positive per-group counts; all execute on this candidate.
-        if selected_collectors != {"current"}:
-            raise ValueError("Candidate inventories cannot select an alternate collector.")
+        set_shared("buildsCatalog", catalog_identity)
+        unified_view = verify_unified_catalog(catalog_body, catalog_identity["sha256"])
+        set_shared("extensionCatalogView", unified_view)
+        collecting_cohort = unified_view["properties"]
+        set_shared("eventStoreSdk", collecting_cohort["HexalithEventStoreVersion"])
+        for suite_dir in evidence_dirs.values():
+            (suite_dir / "authenticated-catalog.props").write_bytes(catalog_body)
+        profiles = {}
+        required_totals = {}
+        for suite_name in selected_suites:
+            profile = json.loads((ROOT / profile_paths[suite_name]).read_bytes())
+            required_total = validate_profile(profile)
+            selected_collectors = {collector_for(group, suite_name) for group in profile["groups"]}
+            if required_total != REQUIRED_TOTALS[suite_name]:
+                raise ValueError("The candidate suite differs from its measured required inventory.")
+            # Profiles carry measured positive per-group counts; all execute on this candidate.
+            if selected_collectors != {"current"}:
+                raise ValueError("Candidate inventories cannot select an alternate collector.")
+            profiles[suite_name] = profile
+            required_totals[suite_name] = required_total
         if not args.audit_only:
             if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("CI") != "true":
                 raise ValueError("Release execution belongs to GitHub CI; local use supports --audit-only.")
             if os.environ.get("PLATFORM_CANDIDATE_SHA") != revision:
                 raise ValueError("The full selected candidate SHA must equal the actual checkout.")
-            if result["platformSourceState"]["dirty"]:
+            if platform_source_state["dirty"]:
                 raise ValueError("Tracked source is dirty.")
         if args.artifacts:
             receipt_path = args.artifacts.resolve() / "artifact-identity.json"
@@ -364,34 +465,64 @@ def _run_tuple_ci(metadata_token):
             if not args.audit_only:
                 raise ValueError("CI must prepare fresh signed artifacts instead of reusing a caller receipt.")
         else:
-            receipt_path = evidence / "builds/artifact-identity.json"
-            tool = Path(run("published-artifacts", [sys.executable, str(ROOT / "eng/prepare_builds_artifacts.py"), "--output", str(evidence / "builds"), "--require-recorded"]).strip())
-        result["toolRoot"] = str(tool)
+            tool_output = args.tool_dir.resolve() if args.tool_dir is not None else (evidence / "builds")
+            receipt_path = tool_output / "artifact-identity.json"
+            tool = Path(run("published-artifacts", [sys.executable, str(ROOT / "eng/prepare_builds_artifacts.py"), "--output", str(tool_output), "--require-recorded"]).strip())
+            # Retain lightweight provenance receipts inside every suite directory without duplicating the 174 MB extracted binaries.
+            for suite_name, suite_dir in evidence_dirs.items():
+                builds_receipt_dir = suite_dir / "builds"
+                if builds_receipt_dir.resolve() == tool_output.resolve():
+                    continue
+                builds_receipt_dir.mkdir(parents=True, exist_ok=True)
+                for filename in ("artifact-identity.json", "signature.stdout", "signature.stderr"):
+                    source_file = tool_output / filename
+                    if source_file.is_file():
+                        shutil.copyfile(source_file, builds_receipt_dir / filename)
+        set_shared("toolRoot", str(tool))
         properties = ["-p:Configuration=Release", "-p:UseHexalithProjectReferences=false",
                       "-p:HexalithBuildsRoot=" + str(builds_root), "-p:HexalithBuildsPublishedToolRoot=" + str(tool)]
-        result["collectingPackageSelection"] = {"properties": collecting_cohort, "scope": "Authenticated Builds catalog",
-                                                "candidateAcceptance": False, "runtimeAcceptance": False}
+        set_shared("collectingPackageSelection", {"properties": collecting_cohort, "scope": "Authenticated Builds catalog",
+                                                  "candidateAcceptance": False, "runtimeAcceptance": False})
         projects = [ROOT / x.attrib["Path"] for x in ET.parse(ROOT / "Hexalith.Platform.slnx").iter("Project")]
         seen = {project.resolve() for project in projects}
-        for number, project in enumerate(projects):
-            evaluated = json.loads(run("graph-" + str(number), ["dotnet", "msbuild", str(project), "-nologo", *properties, "-getItem:ProjectReference,Reference"]))
-            for reference in evaluated["Items"]["ProjectReference"]:
-                if not Path(reference["FullPath"]).resolve().is_relative_to(ROOT):
-                    raise ValueError("Foreign project reference: " + reference["FullPath"])
-                child = Path(reference["FullPath"]).resolve()
-                if child not in seen:
-                    seen.add(child)
-                    projects.append(child)
-            for reference in evaluated["Items"]["Reference"]:
-                if reference["Identity"].startswith("Hexalith.Builds.") and not Path(reference["HintPath"]).resolve().is_relative_to(tool):
-                    raise ValueError("Builds assembly lies outside verified published closure.")
+        evaluated_cursor = 0
+        while evaluated_cursor < len(projects):
+            batch = list(enumerate(projects[evaluated_cursor:], start=evaluated_cursor))
+            evaluated_cursor = len(projects)
+            workers = _worker_count(len(batch))
+            if workers == 1:
+                batch_results = [(number, json.loads(run("graph-" + str(number), ["dotnet", "msbuild", str(project), "-nologo", *properties, "-getItem:ProjectReference,Reference"], save_checkpoint=False)))
+                                 for number, project in batch]
+            else:
+                def eval_project(item):
+                    number, project = item
+                    return number, json.loads(run("graph-" + str(number), ["dotnet", "msbuild", str(project), "-nologo", *properties, "-getItem:ProjectReference,Reference"], save_checkpoint=False))
+
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    batch_results = sorted(pool.map(eval_project, batch), key=lambda pair: pair[0])
+            for _, evaluated in batch_results:
+                for reference in evaluated["Items"]["ProjectReference"]:
+                    if not Path(reference["FullPath"]).resolve().is_relative_to(ROOT):
+                        raise ValueError("Foreign project reference: " + reference["FullPath"])
+                    child = Path(reference["FullPath"]).resolve()
+                    if child not in seen:
+                        seen.add(child)
+                        projects.append(child)
+                for reference in evaluated["Items"]["Reference"]:
+                    if reference["Identity"].startswith("Hexalith.Builds.") and not Path(reference["HintPath"]).resolve().is_relative_to(tool):
+                        raise ValueError("Builds assembly lies outside verified published closure.")
         if args.audit_only:
-            result["projectGraphPaths"] = [str(x.relative_to(ROOT)) for x in projects]
-            result["status"] = "graph-verified"
+            set_shared("projectGraphPaths", [str(x.relative_to(ROOT)) for x in projects])
+            set_shared("status", "graph-verified")
             return
+        checkpoint(primary_suite)
         run("tuple-binding-controls", [sys.executable, "-B", "eng/test_builds_tuple.py"])
-        for control_name, control_argv in suite_controls(args.suite):
-            run(control_name, control_argv)
+        seen_controls = set()
+        for suite_name in selected_suites:
+            for control_name, control_argv in suite_controls(suite_name):
+                if control_name not in seen_controls:
+                    seen_controls.add(control_name)
+                    run(control_name, control_argv)
         run("composition-output-identity-controls", [sys.executable, "-B", "eng/test_tuple_output_identity.py"])
         run("binding-regressions", [sys.executable, "-B", "eng/test_host_builds_resolution.py"])
         file_catalog = evidence / "authenticated-catalog.props"
@@ -406,7 +537,7 @@ def _run_tuple_ci(metadata_token):
         run("restore", ["dotnet", "restore", "Hexalith.Platform.slnx", *properties])
         if collecting_cohort is not None:
             collecting_assets = ROOT / "tests/Hexalith.Platform.Composition.Tests/obj/project.assets.json"
-            result["collectingPackageCohort"] = verify_collecting_cohort(json.loads(collecting_assets.read_bytes()), collecting_cohort)
+            set_shared("collectingPackageCohort", verify_collecting_cohort(json.loads(collecting_assets.read_bytes()), collecting_cohort))
         run("source-sdk-propagation-controls", [sys.executable, "-B", "eng/test_source_sdk_propagation.py", "--evidence", str(evidence / "source-sdk-metadata"), "--published-tool-root", str(tool)])
         assets = evidence / "assets"
         assets.mkdir()
@@ -422,12 +553,14 @@ def _run_tuple_ci(metadata_token):
                     if source not in seen or not source.is_relative_to(ROOT):
                         raise ValueError("Restored foreign/unevaluated source fallback: " + name)
             (assets / (str(number) + ".project.assets.json")).write_bytes(payload)
-        run("build", ["dotnet", "build", "Hexalith.Platform.slnx", "--no-restore", "-c", "Release", "-m:1", *properties])
-        result["requiredProfile"] = profile
+        run("build", ["dotnet", "build", "Hexalith.Platform.slnx", "--no-restore", "-c", "Release", *properties])
+        for suite_name in selected_suites:
+            results[suite_name]["requiredProfile"] = profiles[suite_name]
         composition_project = ROOT / "tests/Hexalith.Platform.Composition.Tests/Hexalith.Platform.Composition.Tests.csproj"
         attempt_store_project = ROOT / "tests/Hexalith.Platform.AttemptStore.Tests/Hexalith.Platform.AttemptStore.Tests.csproj"
         if composition_project not in projects:
             raise ValueError("Composition test outputs are absent from the owner solution.")
+
         def measure_collector(name, root, project, selected_properties, selected_tool, selected_binding, expected_framework, source):
             measured = json.loads(run(name + "-test-path", ["dotnet", "msbuild", str(project), "-nologo",
                 *selected_properties, "-getProperty:TargetPath,TargetFramework,ProjectAssetsFile"], cwd=root))["Properties"]
@@ -449,57 +582,107 @@ def _run_tuple_ci(metadata_token):
 
         collectors = {"current": measure_collector("current", ROOT, composition_project, properties, tool, binding,
             runtime_context["targetFramework"] if runtime_context else None, revision)}
-        result["collectors"] = collectors
+        set_shared("collectors", collectors)
         snapshots = []
-        for collector in collectors.values():
-            record = result["compositionTestOutputs"] = {"beforeCapturedUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                "before": snapshot_composition_test_outputs(collector["assembly"])}
-            snapshots.append((verify_composition_test_outputs_unchanged, record))
+        comp_record = {"beforeCapturedUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                       "before": snapshot_composition_test_outputs(collectors["current"]["assembly"])}
+        for suite_name in selected_suites:
+            results[suite_name]["compositionTestOutputs"] = comp_record
+        snapshots.append((verify_composition_test_outputs_unchanged, comp_record))
         attempt_store_collector = None
-        if any(ROOT / group["project"] == attempt_store_project for group in profile["groups"]):
+        attempt_store_suites = [suite_name for suite_name in selected_suites
+                                if any(ROOT / group["project"] == attempt_store_project for group in profiles[suite_name]["groups"])]
+        if attempt_store_suites:
             if attempt_store_project not in projects:
                 raise ValueError("AttemptStore test outputs are absent from the owner solution.")
-            attempt_store_collector = result["attemptStoreCollector"] = measure_collector(
+            attempt_store_collector = measure_collector(
                 "attempt-store", ROOT, attempt_store_project, properties, tool, binding, runtime_context["targetFramework"], revision)
-            record = result["attemptStoreTestOutputs"] = {
+            attempt_record = {
                 "beforeCapturedUtc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 "before": snapshot_attempt_store_test_outputs(attempt_store_collector["assembly"]),
             }
-            snapshots.append((verify_attempt_store_test_outputs_unchanged, record))
+            snapshots.append((verify_attempt_store_test_outputs_unchanged, attempt_record))
             identities = builds_artifact_identities(json.loads(receipt_path.read_bytes()), lock, builds_source,
-                {"attemptStore": attempt_store_collector}, result.setdefault("buildsArtifactIdentities", {}),
-                members=ATTEMPT_STORE_ARTIFACT_MEMBERS)
+                {"attemptStore": attempt_store_collector}, {}, members=ATTEMPT_STORE_ARTIFACT_MEMBERS)
             for filename, artifact in identities["attemptStore"].items():
-                if record["before"]["dependencies"][filename]["sha256"] != artifact["expectedSha256"]:
+                if attempt_record["before"]["dependencies"][filename]["sha256"] != artifact["expectedSha256"]:
                     raise ValueError("AttemptStore output snapshot differs from its lock-verified archive member: " + filename)
+            for suite_name in attempt_store_suites:
+                results[suite_name]["attemptStoreCollector"] = copy.deepcopy(attempt_store_collector)
+                results[suite_name]["attemptStoreTestOutputs"] = attempt_record
+                results[suite_name].setdefault("buildsArtifactIdentities", {}).update(copy.deepcopy(identities))
         checkpoint()
-        test_failure = False
-        try:
-            for number, group in enumerate(profile["groups"]):
+
+        # Build the full worklist across all selected suites; schedule heaviest groups first (LPT).
+        work_items = []
+        for suite_name in selected_suites:
+            for number, group in enumerate(profiles[suite_name]["groups"]):
                 project = ROOT / group["project"]
                 if project not in projects:
                     raise ValueError("Required test project is absent from the owner solution.")
-                role = collector_for(group, args.suite)
+                role = collector_for(group, suite_name)
                 collector = collectors[role]
                 if project != composition_project:
                     if project != attempt_store_project or attempt_store_collector is None:
                         raise ValueError("Required test project has no output identity configuration: " + project.stem)
                     collector = attempt_store_collector
-                assembly = collector["assembly"]
-                xml = evidence / ("required-" + str(number) + ".xml")
-                selectors = [argument for name in group["selectors"] for argument in [group["filter"], name]]
-                environment = dict(os.environ, DOTNET_ROLL_FORWARD="LatestPatch")
+                work_items.append((suite_name, number, group, project, role, collector))
+
+        ordered_items = sorted(work_items, key=lambda item: (-_group_priority(item[2]), item[0], item[1]))
+        source_build_lock = threading.Lock()
+        suite_test_entries = {suite_name: {} for suite_name in selected_suites}
+
+        def execute_group(item):
+            suite_name, number, group, project, role, collector = item
+            assembly = collector["assembly"]
+            xml = evidence_dirs[suite_name] / ("required-" + str(number) + ".xml")
+            selectors = [argument for name in group["selectors"] for argument in [group["filter"], name]]
+            environment = dict(os.environ, DOTNET_ROLL_FORWARD="LatestPatch")
+            if _group_uses_shared_source_build(group):
+                with source_build_lock:
+                    run("test-" + str(number), ["dotnet", assembly, *selectors, "-result-xml", str(xml)],
+                        cwd=Path(collector["root"]), environment=environment, target_suite=suite_name, record_shared=False, save_checkpoint=False)
+            else:
                 run("test-" + str(number), ["dotnet", assembly, *selectors, "-result-xml", str(xml)],
-                    cwd=Path(collector["root"]), environment=environment)
-                counts = ET.parse(xml).getroot().find("assembly").attrib
-                require_collector_execution(counts, collector["targetFramework"])
-                if int(counts["total"]) != group["requiredCount"] or int(counts["total"]) <= 0 or int(counts["passed"]) != int(counts["total"]) or any(int(counts.get(key, "0")) for key in ["failed", "errors", "skipped", "not-run"]):
-                    raise ValueError("Incomplete/nonpassing required suite: " + project.stem)
-                result["tests"].append({"project": str(project.relative_to(ROOT)), "purpose": group.get("purpose", "recorded-tuple-boundary"),
-                    "selectors": group["selectors"], "platformSource": collector["source"], "currentSource": revision,
-                    "collector": role, "targetFramework": collector["targetFramework"], "toolVersion": collector["toolVersion"], "counts": counts})
-            if sum(int(group["counts"]["passed"]) for group in result["tests"]) != required_total:
-                raise ValueError("Declared required test total did not execute.")
+                    cwd=Path(collector["root"]), environment=environment, target_suite=suite_name, record_shared=False, save_checkpoint=False)
+            counts = ET.parse(xml).getroot().find("assembly").attrib
+            require_collector_execution(counts, collector["targetFramework"])
+            if int(counts["total"]) != group["requiredCount"] or int(counts["total"]) <= 0 or int(counts["passed"]) != int(counts["total"]) or any(int(counts.get(key, "0")) for key in ["failed", "errors", "skipped", "not-run"]):
+                raise ValueError("Incomplete/nonpassing required suite: " + project.stem)
+            return suite_name, number, {"project": str(project.relative_to(ROOT)), "purpose": group.get("purpose", "recorded-tuple-boundary"),
+                "selectors": group["selectors"], "platformSource": collector["source"], "currentSource": revision,
+                "collector": role, "targetFramework": collector["targetFramework"], "toolVersion": collector["toolVersion"], "counts": counts}
+
+        test_failure = False
+        try:
+            workers = _worker_count(len(ordered_items) + (1 if "extensions" in selected_suites else 0))
+            signed_component_future = None
+            if workers == 1:
+                for item in work_items:
+                    suite_name, number, entry = execute_group(item)
+                    suite_test_entries[suite_name][number] = entry
+                    results[suite_name]["tests"].append(entry)
+            else:
+                with ThreadPoolExecutor(max_workers=workers) as pool:
+                    futures = [pool.submit(execute_group, item) for item in ordered_items]
+                    if "extensions" in selected_suites:
+                        ext_component = evidence_dirs["extensions"] / "signed-fixture-component"
+                        signed_component_future = pool.submit(
+                            run, "signed-fixture-component",
+                            [sys.executable, "-B", "eng/test-extension-release/qualify-signed-component.py",
+                             "--tool-root", str(tool), "--evidence", str(ext_component)],
+                            target_suite="extensions", record_shared=False,
+                        )
+                    for future in as_completed(futures):
+                        suite_name, number, entry = future.result()
+                        suite_test_entries[suite_name][number] = entry
+                    if signed_component_future is not None:
+                        signed_component_future.result()
+                for suite_name in selected_suites:
+                    results[suite_name]["tests"] = [suite_test_entries[suite_name][i] for i in range(len(profiles[suite_name]["groups"]))]
+            for suite_name in selected_suites:
+                if sum(int(group["counts"]["passed"]) for group in results[suite_name]["tests"]) != required_totals[suite_name]:
+                    raise ValueError("Declared required test total did not execute.")
         except BaseException:
             test_failure = True
             raise
@@ -515,21 +698,24 @@ def _run_tuple_ci(metadata_token):
                 raise verification_failure
         for collector in collectors.values():
             require_collector_source(Path(collector["root"]), collector["source"])
-        builds_artifact_identities(json.loads(receipt_path.read_bytes()), lock, builds_source, collectors,
-                                   result.setdefault("buildsArtifactIdentities", {}))
-        if args.suite == "extensions":
-            component = evidence / "signed-fixture-component"
-            run("signed-fixture-component", [sys.executable, "-B", "eng/test-extension-release/qualify-signed-component.py",
-                "--tool-root", str(tool), "--evidence", str(component)])
-            result["signedFixtureComponent"] = json.loads((component / "fixture225-signed-host-component.json").read_bytes())
+        collector_identities = builds_artifact_identities(json.loads(receipt_path.read_bytes()), lock, builds_source, collectors, {})
+        for suite_name in selected_suites:
+            results[suite_name].setdefault("buildsArtifactIdentities", {}).update(copy.deepcopy(collector_identities))
+        if "extensions" in selected_suites:
+            ext_component = evidence_dirs["extensions"] / "signed-fixture-component"
+            if signed_component_future is None:
+                run("signed-fixture-component", [sys.executable, "-B", "eng/test-extension-release/qualify-signed-component.py",
+                    "--tool-root", str(tool), "--evidence", str(ext_component)], target_suite="extensions", record_shared=False)
+            results["extensions"]["signedFixtureComponent"] = json.loads((ext_component / "fixture225-signed-host-component.json").read_bytes())
             require_collector_source(ROOT, revision)
-        result["status"] = "passed"
+        set_shared("status", "passed")
     except Exception as error:
-        result["status"] = "failed"
-        result["blocker"] = str(error)
+        for suite_name in selected_suites:
+            results[suite_name]["status"] = "failed"
+            results[suite_name]["blocker"] = str(error)
         raise
     finally:
-        result["limitation"] = "CI build/test preflight only. Fresh authenticated candidate-decision and live generated/direct-host runtime evidence remain separate mandatory gates."
+        set_shared("limitation", "CI build/test preflight only. Fresh authenticated candidate-decision and live generated/direct-host runtime evidence remain separate mandatory gates.")
         checkpoint()
 
 

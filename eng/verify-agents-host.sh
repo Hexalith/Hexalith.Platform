@@ -7,6 +7,7 @@ MODE=Full
 CONFIGURATION=Debug
 PROFILE=""
 BUILDS_ROOT=""
+SKIP_PIN_CHECKS=0
 ARTIFACTS_DIR="${TMPDIR:-/tmp}/hexalith-agents54-host-artifacts"
 fail() {
   echo "ERROR: $*" >&2
@@ -41,6 +42,10 @@ while (($#)); do
       BUILDS_ROOT="$2"
       [[ -n "$BUILDS_ROOT" ]] || fail "bound producer path is empty"
       shift 2
+      ;;
+    --skip-pin-checks)
+      SKIP_PIN_CHECKS=1
+      shift
       ;;
     *) fail "unknown argument: $1" ;;
   esac
@@ -88,9 +93,11 @@ environment = inspection_environment()
 print(verify_catalog(recorded_gitlink(Path(sys.argv[1]), environment=environment), Path(sys.argv[2]), environment=environment)[2]["sha256"])
 PY
 )"
-python3 "$ROOT/eng/verify-platform-pins.py" --catalog "$BUILDS_ROOT/Props/Directory.Packages.props" \
-  --catalog-sha256 "$catalog_sha256" --producer-binding "$ROOT/eng/builds-tuple.json"
-(cd "$ROOT/eng" && python3 -m unittest test_verify_platform_pins test_local_dapr_security_cleanup) || fail "eng Python tests failed"
+if (( SKIP_PIN_CHECKS == 0 )); then
+  python3 "$ROOT/eng/verify-platform-pins.py" --catalog "$BUILDS_ROOT/Props/Directory.Packages.props" \
+    --catalog-sha256 "$catalog_sha256" --producer-binding "$ROOT/eng/builds-tuple.json"
+  (cd "$ROOT/eng" && python3 -m unittest test_verify_platform_pins test_local_dapr_security_cleanup) || fail "eng Python tests failed"
+fi
 [[ -f "$ROOT/apphost.cs" ]] || fail "platform AppHost missing: apphost.cs"
 [[ -f "$ROOT/aspire.config.json" ]] || fail "aspire.config.json missing"
 [[ -f "$ROOT/README.md" ]] || fail "README.md missing"

@@ -146,7 +146,7 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         {
             DateTimeOffset now = DateTimeOffset.UtcNow;
             packageReaderDeadline = now + ReaderTimeout(TimeSpan.FromMinutes(5), options.RunPlan?.StartupDeadlineUtc, now);
-            catalogArguments = PlatformPackageCatalogReader.Prepare(xml, options, mappingWorkspace, build, packageReaderDeadline.Value);
+            catalogArguments = PlatformPackageCatalogReader.Prepare(xml, options, mappingWorkspace, build, packageReaderDeadline.Value, audited);
             // The private reader compiles copied sources inside the attempt workspace.
             if (options.CandidateProof?.Matches(options) == true)
                 catalogArguments = [.. catalogArguments, "-p:Deterministic=true", "-p:PathMap=" + build + "=/_/reader"];
@@ -176,9 +176,19 @@ internal sealed record PlatformRoutingCatalog(string InstanceId, string Director
         string props = Path.Combine(build, "bindings.props");
         new XDocument(new XElement("Project", references)).Save(props);
         string output = Path.Combine(build, "output");
+        string[] buildIsolation = audited ? ["-m:1", "-nodeReuse:false", "--disable-build-servers"] : ["-nodeReuse:false"];
+        IReadOnlyDictionary<string, string>? baseEnv = options.Mapping.Mode == WorkspaceMode.Source
+            ? SourceMappingMaterializer.Environment(options.Mapping, mappingWorkspace)
+            : CandidateEnvironment(options);
+        Dictionary<string, string>? buildEnv = baseEnv is null ? null : new Dictionary<string, string>(baseEnv, StringComparer.Ordinal);
+        if (PlatformCurrentOwnerProof.AmbientNuGetHttpCache() is { } httpCache)
+        {
+            buildEnv ??= new Dictionary<string, string>(StringComparer.Ordinal);
+            buildEnv.TryAdd("NUGET_HTTP_CACHE_PATH", httpCache);
+        }
         var start = CompositionProcess.CreateStartInfo("dotnet", ["build", project, "-c", options.Mapping.Mode == WorkspaceMode.Source ? "Debug" : "Release",
-            "--output", output, "-m:1", "-nodeReuse:false", "--disable-build-servers", "-p:GeneratePackageOnBuild=false", "-p:CentralPackageVersionsFileImported=true", "-p:PlatformCatalogBindings=" + props, "--nologo", .. (audited ? new[] { "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true" } : []), .. catalogArguments], options.PlatformRoot,
-            options.Mapping.Mode == WorkspaceMode.Source ? SourceMappingMaterializer.Environment(options.Mapping, mappingWorkspace) : CandidateEnvironment(options));
+            "--output", output, .. buildIsolation, "-p:GeneratePackageOnBuild=false", "-p:CentralPackageVersionsFileImported=true", "-p:PlatformCatalogBindings=" + props, "--nologo", .. (audited ? new[] { "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true" } : []), .. catalogArguments], options.PlatformRoot,
+            buildEnv);
         var compiled = CompositionProcess.RunAsync(start, ReaderTimeout(TimeSpan.FromMinutes(5), packageReaderDeadline ?? options.RunPlan?.StartupDeadlineUtc, DateTimeOffset.UtcNow), CancellationToken.None).GetAwaiter().GetResult();
         string buildLog = Path.Combine(build, "build.log");
         File.WriteAllText(buildLog, compiled.Output + compiled.ErrorOutput);

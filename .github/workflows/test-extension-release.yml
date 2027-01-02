@@ -46,7 +46,7 @@ jobs:
       - name: Require exact current source release and normal qualifications
         run: node eng/test-extension-release/gate.mjs
       - name: Initialize direct dependencies
-        run: git -c submodule.recurse=false submodule update --init
+        run: git -c submodule.recurse=false submodule update --init -- references/Hexalith.Builds
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
         with:
           global-json-file: global.json
@@ -60,7 +60,7 @@ jobs:
             exit 1
           fi
       - name: Compile the source-bound native fixture test
-        run: dotnet build tests/Hexalith.Platform.TestExtension.Qualification.Tests/Hexalith.Platform.TestExtension.Qualification.Tests.csproj -c Release -p:UseHexalithProjectReferences=false -warnaserror -nodeReuse:false --disable-build-servers
+        run: dotnet build tests/Hexalith.Platform.TestExtension.Qualification.Tests/Hexalith.Platform.TestExtension.Qualification.Tests.csproj -c Release -p:UseHexalithProjectReferences=false -warnaserror -nodeReuse:false
       - name: Pack only the Platform-owned fixture from package dependencies
         id: pack
         env:
@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$PACKAGE_DIRECTORY"
-          dotnet pack tests/fixtures/Hexalith.Platform.TestExtension/Hexalith.Platform.TestExtension.csproj -c Release -p:UseHexalithProjectReferences=false -p:IsPackable=true -p:GeneratePackageOnBuild=false -p:PackageVersion="$FIXTURE_VERSION" -p:SourceRevisionId="$GITHUB_SHA" -p:RepositoryCommit="$GITHUB_SHA" -p:RepositoryUrl=https://github.com/Hexalith/Hexalith.Platform -p:RepositoryType=git -o "$PACKAGE_DIRECTORY" -warnaserror -nodeReuse:false --disable-build-servers
+          dotnet pack tests/fixtures/Hexalith.Platform.TestExtension/Hexalith.Platform.TestExtension.csproj -c Release -p:UseHexalithProjectReferences=false -p:IsPackable=true -p:GeneratePackageOnBuild=false -p:PackageVersion="$FIXTURE_VERSION" -p:SourceRevisionId="$GITHUB_SHA" -p:RepositoryCommit="$GITHUB_SHA" -p:RepositoryUrl=https://github.com/Hexalith/Hexalith.Platform -p:RepositoryType=git -o "$PACKAGE_DIRECTORY" -warnaserror -nodeReuse:false
           python3 eng/test-extension-release/verify-package.py "$PACKAGE_DIRECTORY/Hexalith.Platform.TestExtension.$FIXTURE_VERSION.nupkg" "$FIXTURE_VERSION" "$GITHUB_SHA" tests/fixtures/Hexalith.Platform.TestExtension/bin/Release/net11.0/Hexalith.Platform.TestExtension.dll --assets tests/fixtures/Hexalith.Platform.TestExtension/obj/project.assets.json
           cp "$FIXTURE_PROOF_OUTPUT" "$PACKAGE_DIRECTORY/fixture-proof.json"
           printf 'archive_sha256=%s\n' "$(sha256sum "$PACKAGE_DIRECTORY/Hexalith.Platform.TestExtension.$FIXTURE_VERSION.nupkg" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"

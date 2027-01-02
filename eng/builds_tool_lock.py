@@ -8,11 +8,16 @@ import base64
 import binascii
 import gzip
 import hashlib
+import http.client
 import json
+import os
 from pathlib import Path
+import ssl
 import subprocess
 import sys
 import tempfile
+import threading
+import urllib.parse
 import urllib.request
 
 from builds_tuple import ROOT, TOOL_PACKAGE, load_binding, validate_owner_pins
@@ -69,11 +74,63 @@ def require_locked(entry, raw):
     return observed
 
 
+_HTTP_POOL = threading.local()
+_SSL_CONTEXT = ssl.create_default_context()
+
+
+def _get_pooled_https(url, bound):
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != "https" or not parsed.hostname:
+        return None
+    if any(os.environ.get(key) for key in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy")):
+        return None
+    host_port = (parsed.hostname, parsed.port or 443)
+    target = parsed.path + ("?" + parsed.query if parsed.query else "")
+    connections = getattr(_HTTP_POOL, "connections", None)
+    if connections is None:
+        connections = {}
+        _HTTP_POOL.connections = connections
+    for attempt in range(2):
+        connection = connections.get(host_port)
+        if connection is None:
+            connection = http.client.HTTPSConnection(host_port[0], host_port[1], timeout=120, context=_SSL_CONTEXT)
+            connections[host_port] = connection
+        try:
+            connection.request("GET", target, headers={"User-Agent": "Hexalith-Platform-tool-lock/1.0", "Connection": "keep-alive"})
+            response = connection.getresponse()
+            if response.status != 200:
+                response.read()
+                if response.status in (301, 302, 303, 307, 308):
+                    return None
+                connections.pop(host_port, None)
+                connection.close()
+                return None
+            raw = response.read(bound + 1)
+            encoding = response.getheader("Content-Encoding", "")
+            if len(raw) > bound:
+                connections.pop(host_port, None)
+                connection.close()
+            return raw, encoding
+        except (http.client.HTTPException, OSError):
+            connections.pop(host_port, None)
+            try:
+                connection.close()
+            except OSError:
+                pass
+            if attempt == 1:
+                return None
+    return None
+
+
 def _get(url, bound):
-    request = urllib.request.Request(url, headers={"User-Agent": "Hexalith-Platform-tool-lock/1.0"})
-    with urllib.request.urlopen(request, timeout=120) as response:
-        raw = response.read(bound + 1)
-        encoding = response.headers.get("Content-Encoding", "")
+    pooled = _get_pooled_https(url, bound)
+    if pooled is not None:
+        raw, encoding = pooled
+    else:
+        request = urllib.request.Request(url, headers={"User-Agent": "Hexalith-Platform-tool-lock/1.0"})
+        with urllib.request.urlopen(request, timeout=120) as response:
+            raw = response.read(bound + 1)
+            encoding = response.headers.get("Content-Encoding", "")
     if encoding == "gzip":
         # The NuGet registration hive is served gzip-encoded regardless of Accept-Encoding.
         raw = gzip.decompress(raw)

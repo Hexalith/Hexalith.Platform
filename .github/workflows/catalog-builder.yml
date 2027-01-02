@@ -41,7 +41,7 @@ jobs:
           NUGET_PACKAGES: ${{ runner.temp }}/catalog-builder-nuget
         run: >-
           dotnet build src/Hexalith.Platform.CatalogBuilder/Hexalith.Platform.CatalogBuilder.csproj
-          --configuration Release -warnaserror -m:1 -nr:false
+          --configuration Release -warnaserror -nr:false
           -p:UseHexalithProjectReferences=false
           -p:HexalithBuildsRoot="$GITHUB_WORKSPACE/references/Hexalith.Builds"
       - name: Qualify the actual executable against public SDK and owner artifacts

@@ -1,14 +1,40 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync,
   rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import test from 'node:test';
+import test, { describe } from 'node:test';
 import * as yaml from 'js-yaml';
+
+function spawnAsync(command, args, options) {
+  return new Promise((resolvePromise) => {
+    const child = spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'] });
+    const stdout = [];
+    const stderr = [];
+    let settled = false;
+    let timer = null;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolvePromise(result);
+    };
+    if (options?.timeout) {
+      timer = setTimeout(() => {
+        child.kill('SIGKILL');
+        finish({ status: null, stdout: Buffer.concat(stdout).toString('utf8'), stderr: Buffer.concat(stderr).toString('utf8'), error: new Error(`ETIMEDOUT after ${options.timeout}ms`) });
+      }, options.timeout);
+    }
+    child.stdout.on('data', chunk => stdout.push(chunk));
+    child.stderr.on('data', chunk => stderr.push(chunk));
+    child.on('error', error => finish({ status: null, stdout: Buffer.concat(stdout).toString('utf8'), stderr: Buffer.concat(stderr).toString('utf8'), error }));
+    child.on('close', status => finish({ status, stdout: Buffer.concat(stdout).toString('utf8'), stderr: Buffer.concat(stderr).toString('utf8'), error: undefined }));
+  });
+}
 
 const workflowPath = '.github/workflows/broker-candidate-qualification.yml';
 const workflow = yaml.load(readFileSync(workflowPath, 'utf8'));
@@ -225,7 +251,7 @@ def profile_diagnostic_version(profile):
       return [line.slice(0, index), line.slice(index + 1)];
     }));
   }
-  function execute(id) {
+  async function execute(id) {
     const step = definition.steps.find(item => item.id === id || item.name === id);
     assert.ok(step?.run, `missing executable step ${id}`);
     const stepEnv = { ...env };
@@ -234,8 +260,8 @@ def profile_diagnostic_version(profile):
         .replace(/\$\{\{ steps\.([\w-]+)\.outputs\.([\w-]+) \}\}/g, (_, name, key) => outputs[name]?.[key] ?? '');
     }
     writeFileSync(env.GITHUB_OUTPUT, '');
-    const result = spawnSync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step.run], {
-      cwd: workspace, env: stepEnv, encoding: 'utf8', timeout: 20000,
+    const result = await spawnAsync('bash', ['--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step.run], {
+      cwd: workspace, env: stepEnv, timeout: 20000,
     });
     assert.equal(result.error, undefined, result.error?.message);
     if (step.id) {
@@ -245,9 +271,9 @@ def profile_diagnostic_version(profile):
     Object.assign(env, bindings(env.GITHUB_ENV));
     return result;
   }
-  function run({ checkout = 'success', cancel = false, omitBootstrap = false, beforeReport } = {}) {
+  async function run({ checkout = 'success', cancel = false, omitBootstrap = false, beforeReport } = {}) {
     if (omitBootstrap) outcomes.bootstrap = 'failure';
-    else assert.equal(execute('bootstrap').status, 0);
+    else assert.equal((await execute('bootstrap')).status, 0);
     outcomes.checkout = checkout;
     let failed = omitBootstrap || checkout !== 'success';
     for (const id of ['sources', 'install', 'capture', 'integrity', 'technical', 'authority']) {
@@ -260,14 +286,14 @@ def profile_diagnostic_version(profile):
       } else if (step.if ? outcomes.sources !== 'success' : failed) {
         outcomes[id] = 'skipped';
       } else {
-        const result = execute(id);
+        const result = await execute(id);
         if (result.status !== 0 && !step['continue-on-error']) failed = true;
       }
     }
     beforeReport?.({ env, root });
-    const report = execute('report');
+    const report = await execute('report');
     outcomes.upload = 'success'; // The remote action is inspected, never called.
-    const gate = execute('Enforce bounded result after independent artifact attempt');
+    const gate = await execute('Enforce bounded result after independent artifact attempt');
     return { gate, reporting: report, report: JSON.parse(readFileSync(join(outputs.report.evidence, 'outcomes.json'), 'utf8')) };
   }
   return {
@@ -278,14 +304,16 @@ def profile_diagnostic_version(profile):
   };
 }
 
-function withFixture(options, action, definition = job) {
+async function withFixture(options, action, definition = job) {
   const current = fixture(options, definition);
-  try { action(current); } finally { current.cleanup(); }
+  try { await action(current); } finally { current.cleanup(); }
 }
 
 function invocations(current, name) {
   return current.calls().filter(row => row[0] === 'python3' && row.includes(`tools/${name}`));
 }
+
+describe('broker candidate workflow', { concurrency: Math.min(8, Math.max(2, availableParallelism())) }, () => {
 
 test('candidate workflow is a single manual read-only hosted Kafka Phase A job with pinned actions and exact inputs', () => {
   assert.deepEqual(workflow.on, {
@@ -323,9 +351,9 @@ test('candidate workflow is a single manual read-only hosted Kafka Phase A job w
   }
 });
 
-test('intended hosted run binds the real allocation and pairs all four invocations with the separate Kafka configuration', () => {
-  withFixture({}, current => {
-    const { gate, report } = current.run();
+test('intended hosted run binds the real allocation and pairs all four invocations with the separate Kafka configuration', async () => {
+  await withFixture({}, async current => {
+    const { gate, report } = await current.run();
     assert.equal(gate.status, 0, gate.stderr);
     assert.equal(report.boundedTechnicalSuccess, true);
     assert.equal(report.expectedAuthorityRejection, true);
@@ -408,9 +436,9 @@ const guards = [
   ['unsupported daemon runtime', { FAKE_DOCKER_ARCH: 'windows/amd64' }],
 ];
 for (const [name, options] of guards) {
-  test(`unready ${name} fails before installer, producer or allocation and retains diagnostics`, () => {
-    withFixture(options, current => {
-      const { gate, report } = current.run();
+  test(`unready ${name} fails before installer, producer or allocation and retains diagnostics`, async () => {
+    await withFixture(options, async current => {
+      const { gate, report } = await current.run();
       assert.notEqual(gate.status, 0);
       assert.equal(report.boundedTechnicalSuccess, false);
       assert.equal(report.outcomes.sources.outcome, 'failure');
@@ -438,8 +466,8 @@ for (const [name, options] of guards) {
 }
 
 for (const change of ['hash', 'configuration symlink', 'reused base', 'dangling destination']) {
-  test(`${change} is rejected before any installation or producer`, () => {
-    withFixture({}, current => {
+  test(`${change} is rejected before any installation or producer`, async () => {
+    await withFixture({}, async current => {
       if (change === 'hash') writeFileSync(join(current.workspace, configurationPath), '{}');
       if (change === 'configuration symlink') {
         const path = join(current.workspace, configurationPath);
@@ -448,7 +476,7 @@ for (const change of ['hash', 'configuration symlink', 'reused base', 'dangling 
       }
       if (change === 'reused base') mkdirSync(join(current.temporary, 'platform-kafka-phase-a'));
       if (change === 'dangling destination') symlinkSync(join(current.root, 'absent'), join(current.temporary, 'platform-kafka-phase-a'));
-      const { gate, report } = current.run();
+      const { gate, report } = await current.run();
       assert.notEqual(gate.status, 0);
       assert.equal(report.outcomes.sources.outcome, 'failure');
       assert.equal(invocations(current, 'install-dapr-qualification-tools.py').length, 0);
@@ -467,9 +495,9 @@ for (const [name, options, field, actual] of [
   ['EventStore revision', { FAKE_EVENTSTORE_REVISION: 'c'.repeat(40) }, 'eventstore-revision', 'c'.repeat(40)],
   ['EventStore gitlink', { FAKE_GITLINK: 'd'.repeat(40) }, 'eventstore-gitlink', `160000 commit ${'d'.repeat(40)}\treferences/Hexalith.EventStore`],
 ]) {
-  test(`rejected ${name} retains its safe actual identity before comparison`, () => {
-    withFixture(options, current => {
-      const { report } = current.run();
+  test(`rejected ${name} retains its safe actual identity before comparison`, async () => {
+    await withFixture(options, async current => {
+      const { report } = await current.run();
       assert.equal(report.observations[field], actual);
       assert.equal(existsSync(join(current.env.EVIDENCE, 'original-platform-config.json')), false);
     });
@@ -480,13 +508,13 @@ for (const [name, original, changed] of [
   ['runtime', 'QUALIFICATION_TOOLS/runtime/daprd', 'QUALIFICATION_TOOLS/runtime/missing-daprd'],
   ['CLI', 'QUALIFICATION_TOOLS/cli:$PATH', 'QUALIFICATION_TOOLS/missing-cli:$PATH'],
 ]) {
-  test(`a wrong selected ${name} executable fails through fixture capture`, () => {
+  test(`a wrong selected ${name} executable fails through fixture capture`, async () => {
     const changedJob = structuredClone(job);
     const capture = changedJob.steps.find(step => step.id === 'capture');
     assert.ok(capture.run.includes(original));
     capture.run = capture.run.replace(original, changed);
-    withFixture({}, current => {
-      const { gate, report } = current.run();
+    await withFixture({}, async current => {
+      const { gate, report } = await current.run();
       assert.notEqual(gate.status, 0);
       assert.equal(report.outcomes.capture.exitCode, 86);
       assert.equal(report.phases.capture, 'producer-execution');
@@ -506,9 +534,9 @@ for (const options of [
   { FAKE_AUTHORITY_EXIT: '0' },
   { FAKE_AUTHORITY_TEXT: 'FAIL: unexpected internal error\n' },
 ]) {
-  test(`independent evaluations preserve real failures ${JSON.stringify(options)}`, () => {
-    withFixture(options, current => {
-      const { gate, report } = current.run();
+  test(`independent evaluations preserve real failures ${JSON.stringify(options)}`, async () => {
+    await withFixture(options, async current => {
+      const { gate, report } = await current.run();
       assert.notEqual(gate.status, 0);
       assert.equal(report.boundedTechnicalSuccess, false);
       assert.equal(invocations(current, 'validate-dapr-broker-qualification.py').length, 3);
@@ -524,9 +552,9 @@ for (const options of [
 }
 
 for (const mode of ['missing', 'broken', 'symlink']) {
-  test(`${mode} packet grants no bounded qualification and retains diagnostics`, () => {
-    withFixture({ FAKE_PACKET: mode }, current => {
-      const { gate, report } = current.run();
+  test(`${mode} packet grants no bounded qualification and retains diagnostics`, async () => {
+    await withFixture({ FAKE_PACKET: mode }, async current => {
+      const { gate, report } = await current.run();
       assert.notEqual(gate.status, 0);
       assert.equal(report.boundedTechnicalSuccess, false);
       assert.equal(invocations(current, 'validate-dapr-broker-qualification.py').length, 3);
@@ -536,9 +564,9 @@ for (const mode of ['missing', 'broken', 'symlink']) {
   });
 }
 
-test('setup failure still runs all independent verifiers and reports skipped capture as incomplete', () => {
-  withFixture({ FAKE_INSTALL_EXIT: '23' }, current => {
-    const { gate, report } = current.run();
+test('setup failure still runs all independent verifiers and reports skipped capture as incomplete', async () => {
+  await withFixture({ FAKE_INSTALL_EXIT: '23' }, async current => {
+    const { gate, report } = await current.run();
     assert.notEqual(gate.status, 0);
     assert.equal(report.outcomes.install.exitCode, 23);
     assert.equal(report.phases.install, 'tool-installation');
@@ -549,9 +577,9 @@ test('setup failure still runs all independent verifiers and reports skipped cap
 });
 
 for (const options of [{ checkout: 'failure' }, { cancel: true }, { omitBootstrap: true }]) {
-  test(`earlier setup/cancellation remains incomplete ${JSON.stringify(options)}`, () => {
-    withFixture({}, current => {
-      const { gate, report } = current.run(options);
+  test(`earlier setup/cancellation remains incomplete ${JSON.stringify(options)}`, async () => {
+    await withFixture({}, async current => {
+      const { gate, report } = await current.run(options);
       assert.notEqual(gate.status, 0);
       assert.equal(report.boundedTechnicalSuccess, false);
       assert.equal(report.cleanupComplete, false);
@@ -561,9 +589,9 @@ for (const options of [{ checkout: 'failure' }, { cancel: true }, { omitBootstra
   });
 }
 
-test('cleanup failure cannot receive bounded success even when command statuses otherwise pass', () => {
-  withFixture({ FAKE_CLEANUP: 'false' }, current => {
-    const { gate, report } = current.run();
+test('cleanup failure cannot receive bounded success even when command statuses otherwise pass', async () => {
+  await withFixture({ FAKE_CLEANUP: 'false' }, async current => {
+    const { gate, report } = await current.run();
     assert.notEqual(gate.status, 0);
     assert.equal(report.cleanupComplete, false);
     assert.equal(report.boundedTechnicalSuccess, false);
@@ -571,13 +599,13 @@ test('cleanup failure cannot receive bounded success even when command statuses 
   });
 });
 
-test('a missing raw exit or cancelled outcome cannot borrow a completed capture success', () => {
-  withFixture({}, current => {
-    current.run();
+test('a missing raw exit or cancelled outcome cannot borrow a completed capture success', async () => {
+  await withFixture({}, async current => {
+    await current.run();
     const exit = join(current.env.EVIDENCE, 'capture.exit');
     rmSync(exit);
     rmSync(join(current.env.EVIDENCE, 'packet'), { recursive: true });
-    assert.equal(current.execute('report').status, 0);
+    assert.equal((await current.execute('report')).status, 0);
     let report = JSON.parse(readFileSync(join(current.env.EVIDENCE, 'outcomes.json')));
     assert.deepEqual(report.outcomes.capture, { outcome: 'success', exitCode: null });
     assert.equal(report.boundedTechnicalSuccess, false);
@@ -585,7 +613,7 @@ test('a missing raw exit or cancelled outcome cannot borrow a completed capture 
     current.outcomes.capture = 'cancelled';
     // Re-report into a clean projection target; the source packet is preserved.
     rmSync(join(current.env.EVIDENCE, 'packet'), { recursive: true });
-    assert.equal(current.execute('report').status, 0);
+    assert.equal((await current.execute('report')).status, 0);
     report = JSON.parse(readFileSync(join(current.env.EVIDENCE, 'outcomes.json')));
     assert.deepEqual(report.outcomes.capture, { outcome: 'cancelled', exitCode: 0 });
     assert.equal(report.boundedTechnicalSuccess, false);
@@ -603,9 +631,9 @@ for (const [name, inject, expectedCode] of [
   ['packet projection failure', ({ env }) => mkdirSync(join(env.EVIDENCE, 'packet')), 'packet-projection'],
   ['summary write failure', ({ env, root }) => { env.GITHUB_STEP_SUMMARY = root; }, 'summary-write'],
 ]) {
-  test(`actual ${name} preserves outcomes, safe evidence and independent artifact fallback`, () => {
-    withFixture({}, current => {
-      const { gate, report, reporting } = current.run({ beforeReport: inject });
+  test(`actual ${name} preserves outcomes, safe evidence and independent artifact fallback`, async () => {
+    await withFixture({}, async current => {
+      const { gate, report, reporting } = await current.run({ beforeReport: inject });
       assert.notEqual(reporting.status, 0);
       assert.notEqual(gate.status, 0);
       assert.ok(report.evidenceProcessingErrors.includes(expectedCode));
@@ -636,7 +664,7 @@ for (const [name, inject, expectedCode] of [
   });
 }
 
-test('summary and sanitized upload are independent always attempts, with raw transcripts excluded', () => {
+test('summary and sanitized upload are independent always attempts, with raw transcripts excluded', async () => {
   const report = job.steps.find(step => step.id === 'report');
   const upload = job.steps.find(step => step.id === 'upload');
   const gate = job.steps.at(-1);
@@ -655,8 +683,8 @@ test('summary and sanitized upload are independent always attempts, with raw tra
     assert.equal(step.if, "${{ always() && steps.sources.outcome == 'success' }}");
     assert.equal(step['continue-on-error'], true);
   }
-  withFixture({}, current => {
-    current.run();
+  await withFixture({}, async current => {
+    await current.run();
     const projected = JSON.parse(readFileSync(join(current.env.EVIDENCE, 'transcripts.json')));
     assert.ok(projected['capture.stdout'].bytes > 0);
     assert.match(projected['capture.stdout'].sha256, /^[a-f0-9]{64}$/);
@@ -670,9 +698,10 @@ test('summary and sanitized upload are independent always attempts, with raw tra
       assert.ok(!readFileSync(join(current.env.EVIDENCE, String(name)), 'utf8').includes('fixture-secret'));
     }
     current.outcomes.upload = 'failure';
-    assert.notEqual(current.execute(gate.name).status, 0);
+    assert.notEqual((await current.execute(gate.name)).status, 0);
     current.outcomes.upload = 'success';
     current.outcomes.report = 'failure';
-    assert.notEqual(current.execute(gate.name).status, 0);
+    assert.notEqual((await current.execute(gate.name)).status, 0);
   });
+});
 });

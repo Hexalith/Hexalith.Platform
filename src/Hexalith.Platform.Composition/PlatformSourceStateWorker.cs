@@ -50,15 +50,19 @@ internal static class PlatformSourceStateWorker
         {
             string[] paths = JsonSerializer.Deserialize<string[]>(Console.In.ReadToEnd()) ?? throw new InvalidDataException();
             if (paths.Length > 32768) return 1;
+            HashSet<string> verifiedDirectories = new(StringComparer.Ordinal);
+            byte[] buffer = new byte[65536];
             foreach (string path in paths)
             {
                 FileInfo file = new(path);
                 if (!Path.IsPathFullyQualified(path) || !file.Exists || file.LinkTarget is not null || file.Length > 268435456) return 1;
                 for (DirectoryInfo? parent = file.Directory; parent is not null; parent = parent.Parent)
+                {
+                    if (!verifiedDirectories.Add(parent.FullName)) break;
                     if (parent.LinkTarget is not null) return 1;
+                }
                 using FileStream input = File.OpenRead(path);
                 using IncrementalHash digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                byte[] buffer = new byte[65536];
                 long total = 0;
                 int count;
                 while ((count = input.Read(buffer)) != 0)

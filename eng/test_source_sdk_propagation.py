@@ -2,11 +2,16 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import itertools
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
+import threading
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -51,6 +56,9 @@ class SourceSdkPropagationTests(unittest.TestCase):
                 ET.SubElement(item, "AdditionalProperties").text = cls.explicit
         cls.fixture.write_bytes(ET.tostring(project, encoding="utf-8"))
         cls.evaluations = []
+        cls.eval_lock = threading.Lock()
+        cls.dir_counter = itertools.count()
+        cls.msbuild_env = {**os.environ, "DOTNET_CLI_USE_MSBUILD_SERVER": "0", "DOTNET_NOLOGO": "1"}
         cls.default_sdk = cls.invoke(cls.fixture, ["-p:UseHexalithProjectReferences=true"])["Properties"]["HexalithEventStoreVersion"]
         # Source consumers follow the owning catalog's current SDK; package cohort qualification
         # stays separate and cannot be inferred from this metadata-only source check.
@@ -72,13 +80,13 @@ class SourceSdkPropagationTests(unittest.TestCase):
             args.append("-p:HexalithBuildsPublishedToolRoot=" + str(OPTIONS.published_tool_root.resolve()))
         if target:
             args.append("-target:" + target)
-        result = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=120)
-        index = len(cls.evaluations)
+        result = subprocess.run(args, cwd=ROOT, env=cls.msbuild_env, capture_output=True, text=True, timeout=120)
+        with cls.eval_lock:
+            index = len(cls.evaluations)
+            cls.evaluations.append({"command": args, "exitCode": result.returncode})
         prefix = OPTIONS.evidence / ("evaluation-" + str(index))
         prefix.with_suffix(".stdout").write_text(result.stdout)
         prefix.with_suffix(".stderr").write_text(result.stderr)
-        cls.evaluations.append({"command": args, "exitCode": result.returncode})
-        (OPTIONS.evidence / "commands.json").write_text(json.dumps(cls.evaluations, indent=2) + "\n")
         if result.returncode:
             raise AssertionError("Actual MSBuild metadata evaluation failed: " + result.stdout + result.stderr)
         return json.loads(result.stdout)
@@ -117,7 +125,7 @@ class SourceSdkPropagationTests(unittest.TestCase):
         edge.set("GlobalPropertiesToRemove", removal)
         if assignment:
             ET.SubElement(edge, "AdditionalProperties").text = assignment
-        path = Path(self.temporary.name) / ("removed-edge-" + str(len(self.evaluations))) / self.fixture.name
+        path = Path(self.temporary.name) / ("removed-edge-" + str(next(self.dir_counter))) / self.fixture.name
         path.parent.mkdir()
         project.write(path, encoding="utf-8")
         result = self.invoke(path, ["-p:UseHexalithProjectReferences=true"])
@@ -228,7 +236,7 @@ class SourceSdkPropagationTests(unittest.TestCase):
 
 
     def child_selection(self, assignments="", global_properties=None):
-        directory = Path(self.temporary.name) / ("child-selection-" + str(len(self.evaluations)))
+        directory = Path(self.temporary.name) / ("child-selection-" + str(next(self.dir_counter)))
         directory.mkdir()
         leaf = directory / "observe-child.targets"
         leaf.write_text("<Project><Target Name='ObserveSourceModeLeaf' Returns='@(_ObservedSourceMode)'><ItemGroup><_ObservedSourceMode Include='$(MSBuildProjectName)'><Mode>$(UseHexalithProjectReferences)</Mode><Sdk>$(HexalithEventStoreVersion)</Sdk><EventStoreFromSource>$(HexalithEventStoreFromSource)</EventStoreFromSource></_ObservedSourceMode></ItemGroup></Target></Project>")
@@ -309,7 +317,7 @@ class SourceSdkPropagationTests(unittest.TestCase):
         self.assertNotEqual("true", child.get("EventStoreFromSource", ""))
 
     def restore_edge(self, assignments="", properties=None, solution=False):
-        directory = Path(self.temporary.name) / ("restore-control-" + str(len(self.evaluations)))
+        directory = Path(self.temporary.name) / ("restore-control-" + str(next(self.dir_counter)))
         owner = directory / "owner"
         owner.mkdir(parents=True)
         (owner / "Directory.Build.props").write_text("<Project><PropertyGroup><TargetFramework>net10.0</TargetFramework><UseHexalithProjectReferences Condition=\"'$(UseHexalithProjectReferences)' == ''\">false</UseHexalithProjectReferences><HexalithEventStoreVersion Condition=\"'$(HexalithEventStoreVersion)' == ''\">4.0.4</HexalithEventStoreVersion><ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally></PropertyGroup></Project>")
@@ -336,13 +344,13 @@ class SourceSdkPropagationTests(unittest.TestCase):
         artifacts = directory / "artifacts"
         args = ["dotnet", "restore", str(entry), "--artifacts-path", str(artifacts),
                 "-p:Configuration=Debug", "-nodeReuse:false", *(properties or [])]
-        completed = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=180)
-        index = len(self.evaluations)
+        completed = subprocess.run(args, cwd=ROOT, env=self.msbuild_env, capture_output=True, text=True, timeout=180)
+        with self.eval_lock:
+            index = len(self.evaluations)
+            self.evaluations.append({"command": args, "exitCode": completed.returncode})
         prefix = OPTIONS.evidence / ("restore-" + str(index))
         prefix.with_suffix(".stdout").write_text(completed.stdout)
         prefix.with_suffix(".stderr").write_text(completed.stderr)
-        self.evaluations.append({"command": args, "exitCode": completed.returncode})
-        (OPTIONS.evidence / "commands.json").write_text(json.dumps(self.evaluations, indent=2) + "\n")
         self.assertEqual(0, completed.returncode, completed.stdout + completed.stderr)
         assets = artifacts / "obj/RestoreOwner/project.assets.json"
         document = json.loads(assets.read_bytes())
@@ -414,7 +422,34 @@ def main():
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(SourceSdkPropagationTests)
     if suite.countTestCases() != 30:
         raise ValueError("The source SDK metadata contract requires exactly thirty controls.")
-    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    tests = list(suite)
+    result = unittest.TestResult()
+    result_lock = threading.Lock()
+    SourceSdkPropagationTests.setUpClass()
+    try:
+        def run_one(case):
+            local = unittest.TestResult()
+            case.run(local)
+            with result_lock:
+                result.testsRun += local.testsRun
+                result.failures.extend(local.failures)
+                result.errors.extend(local.errors)
+                result.skipped.extend(local.skipped)
+                result.expectedFailures.extend(local.expectedFailures)
+                result.unexpectedSuccesses.extend(local.unexpectedSuccesses)
+            return case, local
+
+        workers = min(6, max(2, os.cpu_count() or 4))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            outcomes = list(pool.map(run_one, tests))
+        for case, local in outcomes:
+            status = "ok" if local.wasSuccessful() and not local.skipped else "FAIL"
+            print(f"{case.id()} ... {status}", file=sys.stderr)
+            for _, trace in local.failures + local.errors:
+                print(trace, file=sys.stderr)
+    finally:
+        (OPTIONS.evidence / "commands.json").write_text(json.dumps(SourceSdkPropagationTests.evaluations, indent=2) + "\n")
+        SourceSdkPropagationTests.doClassCleanups()
     passed = result.testsRun == 30 and not result.skipped and result.wasSuccessful()
     (OPTIONS.evidence / "result.json").write_text(json.dumps({"expected": 30, "executed": result.testsRun,
         "failures": len(result.failures), "errors": len(result.errors), "skipped": len(result.skipped),

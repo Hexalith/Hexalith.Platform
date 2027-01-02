@@ -93,6 +93,7 @@ internal sealed class PlatformCurrentOwnerProof
     internal string OutputDirectory { get; }
     internal string MappingWorkspace => Path.Combine(Directory, "owner-mapping");
     internal string Cache => Path.Combine(Directory, "reader-packages");
+    internal string? ReaderFallbackCache => System.IO.Directory.Exists(Path.Combine(Directory, "reader-fallback")) ? Path.Combine(Directory, "reader-fallback") : null;
     internal string ReaderConfig => Path.Combine(Directory, "reader.nuget.config");
     /// <summary>Gets the immutable pre-build source identity retained by the proof and readiness observation.</summary>
     internal string SourceRevision => _source.Revision;
@@ -119,7 +120,9 @@ internal sealed class PlatformCurrentOwnerProof
         string directory = Path.Combine(options.RunPlan!.Workspace, "current-owner", Guid.NewGuid().ToString("N"));
         CompositionWorkspace.CreatePrivateDirectory(directory);
         string artifacts = Path.Combine(directory, "build");
-        string cache = Path.Combine(directory, "build-packages");
+        string? ambientPackages = audited ? null : AmbientNuGetPackages();
+        string cache = ambientPackages ?? Path.Combine(directory, "build-packages");
+        if (ambientPackages is not null) CreateReaderFallbackCache(Path.Combine(directory, "reader-fallback"), ambientPackages);
         string feed = Path.Combine(directory, "feed");
         CompositionWorkspace.CreatePrivateDirectory(feed);
         string publicConfig = Path.Combine(directory, "public.nuget.config");
@@ -141,19 +144,23 @@ internal sealed class PlatformCurrentOwnerProof
             != Hash(Path.Combine(options.RunPlan.Workspace, "source-mapping", "pinned-tree", "Props", "Directory.Packages.props"))) throw Refusal();
         Dictionary<string, string> environment = new(SourceMappingMaterializer.Environment(options.Mapping, ownerMapping), StringComparer.Ordinal)
         { ["NUGET_PACKAGES"] = cache };
+        if (AmbientNuGetHttpCache() is { } httpCache) environment["NUGET_HTTP_CACHE_PATH"] = httpCache;
         string version = PlatformServerBindings.Version(options, "parties", "current owner");
+        string[] buildIsolation = audited ? ["-m:1", "-nodeReuse:false", "--disable-build-servers"] : ["-nodeReuse:false"];
         string[] arguments = ["-c", "Release", "--artifacts-path", artifacts, "-p:GeneratePackageOnBuild=false",
             "-p:HexalithPinnedModelCatalogBuild=true",
             "-p:HexalithPartiesPackageVersion=" + version, "-p:ContinuousIntegrationBuild=true", "-p:RepositoryCommit=" + revision, "-p:RepositoryUrl=https://github.com/Hexalith/Hexalith.Parties", "-p:RestoreConfigFile=" + publicConfig,
-            "-m:1", "-nodeReuse:false", "--disable-build-servers", "--nologo",
+            .. buildIsolation, "--nologo",
             .. (audited ? new[] { "-p:NuGetAudit=true", "-p:NuGetAuditMode=all", "-p:NuGetAuditLevel=low", "-p:RestoreForceEvaluate=true" } : [])];
         Run(["build", project, .. arguments], "runtime-build.log");
         foreach (string name in new[] { "Hexalith.Parties.Contracts", "Hexalith.Parties.EventStoreExtensions" })
         {
             string ownProject = Path.Combine(active, "src", name, name + ".csproj");
             RequireOwned(options, ownProject);
-            Run(["build", ownProject, .. arguments], name + "-build.log");
-            Run(["pack", ownProject, "--no-build", "--output", feed, .. arguments], name + "-pack.log");
+            // Hexalith.Parties already builds both owned projects into the same --artifacts-path.
+            if (!File.Exists(Path.Combine(artifacts, "bin", name, "release", name + ".dll")))
+                Run(["build", ownProject, .. arguments], name + "-build.log");
+            Run(["pack", ownProject, "--no-build", "--no-restore", "--output", feed, .. arguments], name + "-pack.log");
         }
         string output = Path.Combine(artifacts, "bin", "Hexalith.Parties", "release");
         // Every owner package body in the Release output must equal its lock-verified archive member; Parties bodies are run-built.
@@ -364,10 +371,42 @@ internal sealed class PlatformCurrentOwnerProof
         {
             if (!Parent.Matches(options) || !SelectsIntegration(options) || options.Projects != PlatformServerBindings.ReferenceProjects) return false;
             _source.RequireUnchanged(ActiveRoot(options), SourceRevision);
-            return _files.All(pair => Hash(pair.Key) == pair.Value)
+            return _files.All(pair => (_source.Inputs.TryGetValue(pair.Key, out string? inputHash) && inputHash == pair.Value) || Hash(pair.Key) == pair.Value)
                 && Convert.ToHexStringLower(HMACSHA256.HashData(_key, System.Text.Encoding.UTF8.GetBytes(_receipt))) == _seal;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException) { return false; }
+    }
+
+    internal static string? AmbientNuGetPackages()
+    {
+        string? configured = Environment.GetEnvironmentVariable("NUGET_PACKAGES");
+        if (!string.IsNullOrWhiteSpace(configured) && System.IO.Directory.Exists(configured)) return Path.GetFullPath(configured);
+        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (profile.Length == 0) return null;
+        string standard = Path.Combine(profile, ".nuget", "packages");
+        return System.IO.Directory.Exists(standard) ? standard : null;
+    }
+
+    internal static string? AmbientNuGetHttpCache()
+    {
+        string? configured = Environment.GetEnvironmentVariable("NUGET_HTTP_CACHE_PATH");
+        if (!string.IsNullOrWhiteSpace(configured)) return Path.GetFullPath(configured);
+        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return profile.Length == 0 ? null : Path.Combine(profile, ".local", "share", "NuGet", "http-cache");
+    }
+
+    private static void CreateReaderFallbackCache(string fallback, string sourcePackages)
+    {
+        CompositionWorkspace.CreatePrivateDirectory(fallback);
+        foreach (string packageDirectory in System.IO.Directory.EnumerateDirectories(sourcePackages))
+        {
+            string name = Path.GetFileName(packageDirectory);
+            // Never expose ambient Hexalith.Parties.* packages so the reader always restores run-built packages from feed/.
+            if (name.StartsWith("hexalith.parties.", StringComparison.OrdinalIgnoreCase)) continue;
+            string link = Path.Combine(fallback, name);
+            try { System.IO.Directory.CreateSymbolicLink(link, packageDirectory); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     internal static string OwnerProject(PlatformCompositionOptions options)

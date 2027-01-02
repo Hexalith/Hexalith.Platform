@@ -2,6 +2,7 @@
 """Run the actual catalog executable and published SDK activation-binding controls."""
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import datetime
 import hashlib
 import json
@@ -89,23 +90,36 @@ def sample_fixture(work, args):
     retained.mkdir()
     hashes = {}
     artifacts = {}
+    local = os.environ.get("HexalithCatalogOfflineEventStore")
+    fetch_specs = []
     for kind, paths in groups.items():
-        project_dir = directory / kind
-        project_dir.mkdir()
+        (directory / kind).mkdir()
         sample_name = "Hexalith.EventStore.Sample.Contracts" if kind == "contracts" else "Hexalith.EventStore.Sample"
         for index, relative in enumerate(paths):
+            fetch_specs.append((kind, sample_name, index, relative))
+
+    def fetch_source(spec):
+        kind, sample_name, index, relative = spec
+        path = directory / kind / f"Source{index}.cs"
+        if local:
+            raw = subprocess.check_output(
+                ["git", "-C", local, "--no-replace-objects", "show", f"{commit}:samples/{sample_name}/{relative}"],
+                env=dict(os.environ, GIT_NO_LAZY_FETCH="1"))
+            url = f"git:{commit}:samples/{sample_name}/{relative}"
+        else:
             url = f"https://raw.githubusercontent.com/Hexalith/Hexalith.EventStore/{commit}/samples/{sample_name}/{relative}"
-            path = project_dir / f"Source{index}.cs"
-            if local := os.environ.get("HexalithCatalogOfflineEventStore"):
-                path.write_bytes(subprocess.check_output(
-                    ["git", "-C", local, "--no-replace-objects", "show", f"{commit}:samples/{sample_name}/{relative}"],
-                    env=dict(os.environ, GIT_NO_LAZY_FETCH="1")))
-                url = f"git:{commit}:samples/{sample_name}/{relative}"
-            else:
-                with urllib.request.urlopen(url, timeout=45) as response:
-                    path.write_bytes(response.read())
-            shutil.copyfile(path, retained / f"{kind}-{path.name}")
-            hashes[f"{sample_name}/{relative}"] = {"source": url, "sha256": digest(path)}
+            with urllib.request.urlopen(url, timeout=45) as response:
+                raw = response.read()
+        path.write_bytes(raw)
+        shutil.copyfile(path, retained / f"{kind}-{path.name}")
+        return f"{sample_name}/{relative}", {"source": url, "sha256": digest(path)}
+
+    with ThreadPoolExecutor(max_workers=min(8, len(fetch_specs))) as pool:
+        for key, metadata in pool.map(fetch_source, fetch_specs):
+            hashes[key] = metadata
+
+    for kind in groups:
+        project_dir = directory / kind
         project = ET.Element("Project", {"Sdk": "Microsoft.NET.Sdk"})
         props = ET.SubElement(project, "PropertyGroup")
         for key, value in {"TargetFramework": "net11.0", "ImplicitUsings": "enable", "Nullable": "enable",
@@ -123,7 +137,7 @@ def sample_fixture(work, args):
         path = project_dir / f"{assembly}.csproj"
         ET.ElementTree(project).write(path, encoding="unicode")
         output = project_dir / "output"
-        execute(["dotnet", "build", str(path), "-c", "Release", "--output", str(output), "-m:1", "-nr:false", "-warnaserror",
+        execute(["dotnet", "build", str(path), "-c", "Release", "--output", str(output), "-nr:false", "-warnaserror",
                  *properties(args.builds_root, args.sdk_version, args.tenants_version)], args.evidence / f"genuine-sample-{kind}-build.log")
         artifacts[kind] = output
         artifacts[kind + "Identity"] = retain_execution(path, output, f"sample-{kind}", args.evidence, args.sdk_version)
@@ -145,7 +159,8 @@ def sample_fixture(work, args):
 
 
 def execute(command, evidence, expected=0):
-    result = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False)
+    env = {**os.environ, "DOTNET_CLI_USE_MSBUILD_SERVER": "0"}
+    result = subprocess.run(command, cwd=ROOT, env=env, text=True, capture_output=True, check=False)
     evidence.write_text(result.stdout + result.stderr)
     if (result.returncode == 0) != (expected == 0):
         raise AssertionError(f"Unexpected exit {result.returncode}; see {evidence}")
@@ -228,36 +243,83 @@ def qualify(args):
         original = source.read_text()
         baseline = subprocess.run(["git", "show", f"{BASELINE}:src/Hexalith.Platform.CatalogBuilder/Program.cs"],
                                   cwd=ROOT, capture_output=True, text=True, check=True).stdout
-        outputs = {}
-        for kind, text in [("baseline", baseline), ("actual", original), ("default-consumer", original.replace(
-                "Bind(command, generation, gatewayAppId)", "Bind(command, generation)")),
-                ("foreign-consumer", original.replace("Bind(command, generation, gatewayAppId)",
-                                                       'Bind(command, generation, "eventstore-foreign")'))]:
+        workers = min(6, max(2, os.cpu_count() or 4))
+        variant_specs = [
+            ("baseline", baseline),
+            ("actual", original),
+            ("default-consumer", original.replace("Bind(command, generation, gatewayAppId)", "Bind(command, generation)")),
+            ("foreign-consumer", original.replace("Bind(command, generation, gatewayAppId)",
+                                                  'Bind(command, generation, "eventstore-foreign")')),
+        ]
+        legacy_dir = work / "legacy"
+        legacy_output = legacy_dir / "output"
+
+        def build_variant(spec):
+            kind, text = spec
             directory = work / kind
             directory.mkdir()
             project = directory / "Hexalith.Platform.CatalogBuilder.csproj"
             make_project(project, program=text)
             output = directory / "output"
-            execute(["dotnet", "build", str(project), "-c", "Release", "--output", str(output), "-m:1", "-nr:false",
-                     "--disable-build-servers", "-warnaserror", f"-p:PlatformCatalogBindings={binding_path}",
+            execute(["dotnet", "build", str(project), "-c", "Release", "--output", str(output), "-nr:false",
+                     "-warnaserror", f"-p:PlatformCatalogBindings={binding_path}",
                      *properties(args.builds_root, args.sdk_version, args.tenants_version)], args.evidence / f"{kind}-build.log")
-            outputs[kind] = output / "Hexalith.Platform.CatalogBuilder.dll"
-            executed[kind] = retain_execution(project, output, kind, args.evidence, args.sdk_version,
-                                              args.tenants_version if not args.owners else None)
+            record = retain_execution(project, output, kind, args.evidence, args.sdk_version,
+                                      args.tenants_version if not args.owners else None)
             if not args.owners:
-                assert executed[kind]["files"]["Hexalith.EventStore.Contracts.dll"] == sample_identity["publicContractsDllSha256"]
-        probe_dir = work / "probe"
-        probe_dir.mkdir()
-        probe_project = probe_dir / "CatalogActivationProbe.csproj"
-        make_project(probe_project, probe=True)
-        execute(["dotnet", "build", str(probe_project), "-c", "Release", "-m:1", "-nr:false", "-warnaserror",
-                 *properties(args.builds_root, args.sdk_version, args.tenants_version)], args.evidence / "probe-build.log")
-        probe = probe_dir / "bin/Release/net11.0/CatalogActivationProbe.dll"
-        executed["probe"] = retain_execution(probe_project, probe.parent, "probe", args.evidence, args.sdk_version)
-        cases = []
-        for kind, gateway in [("baseline", "eventstore-binding-check"), ("actual", "eventstore-binding-check"), ("actual", "eventstore-second-check"),
-                              ("default-consumer", "eventstore-binding-check"), ("foreign-consumer", "eventstore-binding-check")]:
-            name = f"{kind}-{len(cases)}"
+                assert record["files"]["Hexalith.EventStore.Contracts.dll"] == sample_identity["publicContractsDllSha256"]
+            return kind, output / "Hexalith.Platform.CatalogBuilder.dll", record
+
+        def build_probe():
+            probe_dir = work / "probe"
+            probe_dir.mkdir()
+            probe_project = probe_dir / "CatalogActivationProbe.csproj"
+            make_project(probe_project, probe=True)
+            execute(["dotnet", "build", str(probe_project), "-c", "Release", "-nr:false", "-warnaserror",
+                     *properties(args.builds_root, args.sdk_version, args.tenants_version)], args.evidence / "probe-build.log")
+            probe_dll = probe_dir / "bin/Release/net11.0/CatalogActivationProbe.dll"
+            return probe_dll, retain_execution(probe_project, probe_dll.parent, "probe", args.evidence, args.sdk_version)
+
+        def build_legacy():
+            legacy_dir.mkdir()
+            legacy_project = legacy_dir / "Hexalith.Platform.CatalogBuilder.csproj"
+            make_project(legacy_project, program="#undef HEXALITH_SCOPED_CONSUMER_BINDING\n" + original)
+            legacy_bindings = legacy_dir / "bindings.props"
+            legacy_xml = ET.Element("Project")
+            legacy_items = ET.SubElement(legacy_xml, "ItemGroup")
+            for package in ["Hexalith.Tenants.Contracts", "Hexalith.Tenants.Server"]:
+                ET.SubElement(legacy_items, "PackageReference", {"Include": package})
+            ET.ElementTree(legacy_xml).write(legacy_bindings, encoding="unicode")
+            execute(["dotnet", "build", str(legacy_project), "-c", "Release", "--output", str(legacy_output),
+                     "-nr:false", "-warnaserror", f"-p:PlatformCatalogBindings={legacy_bindings}",
+                     *properties(args.builds_root, args.sdk_version, args.tenants_version)], args.evidence / "without-scoped-bindings-build.log")
+            return retain_execution(legacy_project, legacy_output, "without-scoped-bindings", args.evidence, args.sdk_version)
+
+        outputs = {}
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            variant_futures = [pool.submit(build_variant, spec) for spec in variant_specs]
+            probe_future = pool.submit(build_probe)
+            legacy_future = pool.submit(build_legacy) if not args.owners else None
+            for future in variant_futures:
+                kind, dll_path, record = future.result()
+                outputs[kind] = dll_path
+                executed[kind] = record
+            probe, executed["probe"] = probe_future.result()
+            legacy_record = legacy_future.result() if legacy_future is not None else None
+
+        primary_specs = [
+            (index, kind, gateway) for index, (kind, gateway) in enumerate([
+                ("baseline", "eventstore-binding-check"),
+                ("actual", "eventstore-binding-check"),
+                ("actual", "eventstore-second-check"),
+                ("default-consumer", "eventstore-binding-check"),
+                ("foreign-consumer", "eventstore-binding-check"),
+            ])
+        ]
+
+        def run_primary_case(spec):
+            index, kind, gateway = spec
+            name = f"{kind}-{index}"
             target = work / name
             target.mkdir()
             request = {"generation": 1, "instanceId": "catalog-binding-check", "gatewayAppId": gateway,
@@ -271,8 +333,10 @@ def qualify(args):
                              args.evidence / f"{name}-activation.log")
             for filename in ["catalog.json", "receipt.json"]:
                 shutil.copyfile(target / filename, args.evidence / f"{name}-{filename}")
-            cases.append({"case": name, **json.loads(result.stdout)})
-        for index, replacement in enumerate(invalid_adapter_replacements(owners)):
+            return {"case": name, **json.loads(result.stdout)}
+
+        def run_invalid_adapter(spec):
+            index, replacement = spec
             target = work / f"invalid-adapter-{index}"
             target.mkdir()
             wrong = [dict(owner) for owner in owners]
@@ -283,17 +347,10 @@ def qualify(args):
             path.write_text(json.dumps(request))
             execute(["dotnet", str(outputs["actual"]), str(path)], args.evidence / f"invalid-adapter-{index}.log", expected=1)
             assert not list(target.iterdir()), "Invalid adapter emitted output"
-            cases.append({"case": f"invalid-adapter-{index}", "refusedBeforeOutput": True})
-        before = json.loads((args.evidence / "baseline-0-catalog.json").read_text())
-        after = json.loads((args.evidence / "actual-1-catalog.json").read_text())
-        for key in ["schemaVersion", "generation", "profile", "allowRuntimeOverrides", "declarations", "routes",
-                    "operations", "retainedIdempotency", "routeFacetDigest"]:
-            assert before[key] == after[key], f"Consumer-only fix changed {key}"
-        def policy_without_consumer(policy):
-            return {key: value for key, value in policy.items() if key not in {"consumerAppId", "contentDigest"}}
-        assert [policy_without_consumer(policy) for policy in before["idempotency"]] == [
-            policy_without_consumer(policy) for policy in after["idempotency"]]
-        for index, gateway in enumerate(["missing", "", " \t", None, 123, True]):
+            return {"case": f"invalid-adapter-{index}", "refusedBeforeOutput": True}
+
+        def run_invalid_gateway(spec):
+            index, gateway = spec
             target = work / f"invalid-{index}"
             target.mkdir()
             request = {"generation": 1, "instanceId": "catalog-binding-check", "gatewayAppId": gateway,
@@ -304,38 +361,43 @@ def qualify(args):
             path.write_text(json.dumps(request))
             result = execute(["dotnet", str(outputs["actual"]), str(path)], args.evidence / f"invalid-{index}.log", expected=1)
             assert "gatewayAppId" in result.stderr and not list(target.iterdir()), result.stderr
-            cases.append({"case": f"invalid-{index}", "refusedBeforeOutput": True})
-        if not args.owners:
-            legacy_dir = work / "legacy"
-            legacy_dir.mkdir()
-            legacy_project = legacy_dir / "Hexalith.Platform.CatalogBuilder.csproj"
-            make_project(legacy_project, program="#undef HEXALITH_SCOPED_CONSUMER_BINDING\n" + original)
-            legacy_output = legacy_dir / "output"
-            legacy_bindings = legacy_dir / "bindings.props"
-            legacy_xml = ET.Element("Project")
-            legacy_items = ET.SubElement(legacy_xml, "ItemGroup")
-            for package in ["Hexalith.Tenants.Contracts", "Hexalith.Tenants.Server"]:
-                ET.SubElement(legacy_items, "PackageReference", {"Include": package})
-            ET.ElementTree(legacy_xml).write(legacy_bindings, encoding="unicode")
-            execute(["dotnet", "build", str(legacy_project), "-c", "Release", "--output", str(legacy_output),
-                     "-m:1", "-nr:false", "-warnaserror", f"-p:PlatformCatalogBindings={legacy_bindings}",
-                     *properties(args.builds_root, args.sdk_version, args.tenants_version)], args.evidence / "without-scoped-bindings-build.log")
-            executed["without-scoped-bindings"] = retain_execution(legacy_project, legacy_output, "without-scoped-bindings", args.evidence, args.sdk_version)
-            for gateway in ["eventstore", "eventstore-scoped"]:
-                target = legacy_dir / gateway
-                target.mkdir()
-                path = legacy_dir / f"{gateway}.json"
-                path.write_text(json.dumps({"generation": 1, "instanceId": "legacy-binding-check", "gatewayAppId": gateway,
-                                            "outputDirectory": str(target), "owners": owners[:1]}))
-                result = execute(["dotnet", str(legacy_output / "Hexalith.Platform.CatalogBuilder.dll"), str(path)],
-                                 args.evidence / f"without-scoped-bindings-{gateway}.log", expected=0 if gateway == "eventstore" else 1)
-                if gateway == "eventstore":
-                    result = execute(["dotnet", str(probe), str(path), "owner", "owner", "accept", "0", str(legacy_output)],
-                                     args.evidence / "without-scoped-bindings-activation.log")
-                    cases.append({"case": "without-scoped-bindings-explicit-eventstore", **json.loads(result.stdout)})
-                else:
-                    assert "qualified SDK" in result.stderr and not list(target.iterdir())
-                    cases.append({"case": "without-scoped-bindings-scoped", "refusedBeforeOutput": True})
+            return {"case": f"invalid-{index}", "refusedBeforeOutput": True}
+
+        def run_legacy_case(gateway):
+            target = legacy_dir / gateway
+            target.mkdir()
+            path = legacy_dir / f"{gateway}.json"
+            path.write_text(json.dumps({"generation": 1, "instanceId": "legacy-binding-check", "gatewayAppId": gateway,
+                                        "outputDirectory": str(target), "owners": owners[:1]}))
+            result = execute(["dotnet", str(legacy_output / "Hexalith.Platform.CatalogBuilder.dll"), str(path)],
+                             args.evidence / f"without-scoped-bindings-{gateway}.log", expected=0 if gateway == "eventstore" else 1)
+            if gateway == "eventstore":
+                result = execute(["dotnet", str(probe), str(path), "owner", "owner", "accept", "0", str(legacy_output)],
+                                 args.evidence / "without-scoped-bindings-activation.log")
+                return {"case": "without-scoped-bindings-explicit-eventstore", **json.loads(result.stdout)}
+            assert "qualified SDK" in result.stderr and not list(target.iterdir())
+            return {"case": "without-scoped-bindings-scoped", "refusedBeforeOutput": True}
+
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            primary_futures = [pool.submit(run_primary_case, spec) for spec in primary_specs]
+            adapter_futures = [pool.submit(run_invalid_adapter, spec) for spec in enumerate(invalid_adapter_replacements(owners))]
+            invalid_futures = [pool.submit(run_invalid_gateway, spec) for spec in enumerate(["missing", "", " \t", None, 123, True])]
+            legacy_case_futures = [pool.submit(run_legacy_case, gateway) for gateway in ["eventstore", "eventstore-scoped"]] if not args.owners else []
+            cases = [f.result() for f in primary_futures]
+            cases.extend(f.result() for f in adapter_futures)
+            before = json.loads((args.evidence / "baseline-0-catalog.json").read_text())
+            after = json.loads((args.evidence / "actual-1-catalog.json").read_text())
+            for key in ["schemaVersion", "generation", "profile", "allowRuntimeOverrides", "declarations", "routes",
+                        "operations", "retainedIdempotency", "routeFacetDigest"]:
+                assert before[key] == after[key], f"Consumer-only fix changed {key}"
+            def policy_without_consumer(policy):
+                return {key: value for key, value in policy.items() if key not in {"consumerAppId", "contentDigest"}}
+            assert [policy_without_consumer(policy) for policy in before["idempotency"]] == [
+                policy_without_consumer(policy) for policy in after["idempotency"]]
+            cases.extend(f.result() for f in invalid_futures)
+            if not args.owners:
+                executed["without-scoped-bindings"] = legacy_record
+                cases.extend(f.result() for f in legacy_case_futures)
         report = {"sdk": args.sdk_version, "toolSourceSha256": hashlib.sha256(source.read_bytes()).hexdigest(),
                   "toolSourceClosureSha256": {name: digest(source.parent / name) for name in
                       ["Hexalith.Platform.CatalogBuilder.csproj", "Program.cs", "OwnerPackageLock.cs"]},
