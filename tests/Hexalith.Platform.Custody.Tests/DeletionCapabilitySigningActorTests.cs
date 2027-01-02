@@ -660,7 +660,13 @@ public sealed class DeletionCapabilitySigningActorTests
             { if (++trusts == (stage == "post-trust" ? 2 : 1)) { entered.TrySetResult(); return pendingTrust.Task; } return Task.FromResult(current); }); }
         var journalFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         if (stage == "journal") { AnchoredFixtureJournal.SuspendRecord(authority, async () => { entered.TrySetResult(); await pending.Task; }, () => journalFinished.TrySetResult()); }
-        var io = ActorPendingFixture.Suspended<DeletionCapabilitySigningOutcome>(backend, stage == "stage-save" ? 1 : 4);
+        var persisted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completeSave = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var io = ActorPendingFixture.Suspended<DeletionCapabilitySigningOutcome>(backend, stage == "stage-save" ? 1 : 4, () =>
+        {
+            persisted.SetResult();
+            return completeSave.Task;
+        });
         bool stateIo = stage is "stage-save" or "terminal-save";
         var actor = Actor(payload, stateIo ? io.Manager : backend, authority, provider, trust, clock: clock);
         var reading = actor.SignAsync(payload); await (stateIo ? io.Entered : entered.Task).WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
@@ -669,18 +675,43 @@ public sealed class DeletionCapabilitySigningActorTests
             advance(TimeSpan.FromSeconds(30)); (await reading.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).State.ShouldBe(stage == "terminal-save" ? DeletionCapabilitySigningState.Unknown : DeletionCapabilitySigningState.Unavailable);
             if (stateIo)
             {
-                int calls = io.Manager.ReceivedCalls().Count(); (await actor.LookupAsync(payload).WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).State.ShouldBe(DeletionCapabilitySigningState.Unavailable);
+                int calls = io.Manager.ReceivedCalls().Count();
+                int admitted = admissions;
+                (await actor.LookupAsync(payload).WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).State.ShouldBe(DeletionCapabilitySigningState.Unavailable);
                 io.Manager.ReceivedCalls().Count().ShouldBe(calls);
+                admissions.ShouldBe(admitted);
+                persisted.Task.IsCompleted.ShouldBeFalse();
+                io.Finished.IsCompleted.ShouldBeFalse();
+                if (stage == "stage-save") { backend.CommittedState.ShouldBeEmpty(); }
+                else { backend.CommittedState.Values.OfType<AnchoredStateTransition>().ShouldHaveSingleItem(); }
             }
             int effects = signatures; io.Release.TrySetResult(); pending.TrySetResult(true); pendingTrust.TrySetResult(null);
-            if (stateIo) { await io.Finished.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken); }
+            if (stateIo)
+            {
+                // Persistence alone does not end the abandoned actor turn's state I/O.
+                await persisted.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+                if (stage == "stage-save") { backend.CommittedState.Single().Value.ShouldBeOfType<AnchoredStateTransition>(); }
+                else { backend.CommittedState.Single().Value.ShouldBe(signed.Outcome); }
+                int calls = io.Manager.ReceivedCalls().Count();
+                int admitted = admissions;
+                (await actor.LookupAsync(payload).WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).State.ShouldBe(DeletionCapabilitySigningState.Unavailable);
+                (await actor.SignAsync(payload).WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken)).State.ShouldBe(DeletionCapabilitySigningState.Unavailable);
+                io.Manager.ReceivedCalls().Count().ShouldBe(calls);
+                admissions.ShouldBe(admitted);
+                io.Finished.IsCompleted.ShouldBeFalse();
+
+                completeSave.SetResult();
+                await io.Finished.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+            }
             signatures.ShouldBe(effects);
             if (stage is "stage-save" or "journal")
             {
                 if (stage == "journal") { await journalFinished.Task.WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken); }
                 byte[] pendingBytes = JsonSerializer.SerializeToUtf8Bytes(backend.CommittedState.Single(v => v.Value is AnchoredStateTransition).Value);
                 int records = authority.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IAnchoredStateTransitionAuthority.RecordTransitionAsync));
+                int calls = io.Manager.ReceivedCalls().Count();
                 var read = await actor.LookupAsync(payload);
+                if (stage == "stage-save") { io.Manager.ReceivedCalls().Count().ShouldBeGreaterThan(calls); }
                 read.State.ShouldBe(stage == "stage-save" ? DeletionCapabilitySigningState.Unavailable : DeletionCapabilitySigningState.Unknown);
                 authority.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IAnchoredStateTransitionAuthority.RecordTransitionAsync)).ShouldBe(records);
                 if (stage == "stage-save") { JsonSerializer.SerializeToUtf8Bytes(backend.CommittedState.Single(v => v.Value is AnchoredStateTransition).Value).ShouldBe(pendingBytes); }
@@ -699,7 +730,7 @@ public sealed class DeletionCapabilitySigningActorTests
                 (await Actor(payload, restored, authority, provider, trust, clock: clock).SignAsync(payload)).ShouldBe(signed.Outcome); signatures.ShouldBe(1);
             }
         }
-        finally { io.Release.TrySetResult(); pending.TrySetResult(true); pendingTrust.TrySetResult(null); }
+        finally { io.Release.TrySetResult(); completeSave.TrySetResult(); pending.TrySetResult(true); pendingTrust.TrySetResult(null); }
     }
 
 }
