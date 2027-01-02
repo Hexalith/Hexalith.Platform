@@ -10,21 +10,33 @@ using Shouldly;
 /// <summary>Opt-in qualification of two real runner-owned reference environments.</summary>
 public sealed class PlatformConcurrentRunTests
 {
+    private static readonly string[] _expectedTenantsServers =
+    [
+        "eventstore",
+        "tenants",
+        "tenants-api",
+        "memories",
+        "memories-domain-service",
+        "memories-access-telemetry-clock",
+        "memories-access-telemetry",
+    ];
+
     [Fact]
     public async Task TwoBuildsReferenceRunsPersistIndependentlyAndSurvivePeerCleanupAsync()
     {
         if (Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_CONCURRENT_LIVE") != "1")
-            Assert.Skip("Set HEXALITH_PLATFORM_CONCURRENT_LIVE=1 and HEXALITH_DAPR_HOME to qualify two real six-server Builds sessions.");
-        DirectoryInfo? current = new(AppContext.BaseDirectory);
-        while (current is not null && !File.Exists(Path.Combine(current.FullName, "apphost.cs"))) current = current.Parent;
-        string root = current!.FullName;
+            Assert.Skip("Set HEXALITH_PLATFORM_CONCURRENT_LIVE=1 and HEXALITH_DAPR_HOME to qualify two real seven-server Builds sessions.");
+        string root = PlatformTestRepository.Root;
         string evidence = Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_CONCURRENT_EVIDENCE")
             ?? Path.Combine(root, "_bmad-output/implementation-artifacts/evidence/2-3", "live-" + DateTimeOffset.UtcNow.ToString("yyyyMMddTHHmmssZ", System.Globalization.CultureInfo.InvariantCulture));
         Directory.CreateDirectory(evidence);
         string workspace = Path.Combine(Path.GetTempPath(), "platform-two-runs-" + Guid.NewGuid().ToString("N"));
         string manifest = Path.Combine(root, "references/Hexalith.Tenants/module/hexalith.module-manifest.v2.json");
+        using PlatformPublishedValidationRuntime.LiveRunnerTooling runner = PlatformPublishedValidationRuntime.ResolveLiveRunner(root);
         List<(CompositionEngine Engine, CompositionRunSession Session)> runs = [];
         List<(CompositionEngine Engine, string RunId, CompositionRunSession? Session)> owners = [];
+        SourceMapping? resolvedMapping = null;
+        Exception? primaryFailure = null;
         try
         {
             foreach (string owner in new[] { root, Path.Combine(root, "references/Hexalith.Builds"), Path.Combine(root, "references/Hexalith.EventStore"), Path.Combine(root, "references/Hexalith.Tenants"), Path.Combine(root, "references/Hexalith.Memories") })
@@ -33,10 +45,11 @@ public sealed class PlatformConcurrentRunTests
                 File.AppendAllText(Path.Combine(evidence, "revisions.txt"), owner + " " + revision.Output.Trim() + Environment.NewLine);
             }
             SourceMapping mapping = await WorkspaceRootResolver.ResolveAsync(manifest, WorkspaceMode.Source, TestContext.Current.CancellationToken);
+            resolvedMapping = mapping;
             for (int index = 0; index < 2; index++)
             {
                 var engine = new CompositionEngine(new CompositionEngineOptions(
-                    PlatformPublishedValidationRuntime.SourceAppHostPath(root), typeof(CompositionEngine).Assembly.Location)
+                    runner.AppHostPath, typeof(CompositionEngine).Assembly.Location)
                 {
                     AspireCommand = Environment.GetEnvironmentVariable("HEXALITH_ASPIRE_CLI") ?? "aspire",
                     SourceMapping = mapping,
@@ -44,6 +57,7 @@ public sealed class PlatformConcurrentRunTests
                     StateDirectory = Path.Combine(workspace, "state"),
                     WorkspaceRoot = Path.Combine(workspace, "runs"),
                     AppHostLogPath = Path.Combine(evidence, "apphost-" + index + ".log"),
+                    ReadinessTimeout = TimeSpan.FromMinutes(15),
                 });
                 CompositionStartResult started = await engine.StartAsync(manifest, TestContext.Current.CancellationToken);
                 File.WriteAllText(Path.Combine(evidence, "startup-" + index + ".json"), JsonSerializer.Serialize(started.Result));
@@ -51,8 +65,8 @@ public sealed class PlatformConcurrentRunTests
                 if (started.Session is { } session) runs.Add((engine, session));
                 started.IsReady.ShouldBeTrue(string.Join(Environment.NewLine, started.Result.Diagnostics.Select(diagnostic => diagnostic.RuleId + ": " + diagnostic.Message)));
                 started.Session.ShouldNotBeNull();
-                started.Session.Readiness.Resources.Where(resource => resource.Kind == "project").Select(resource => resource.Name).Order()
-                    .ShouldBe(new[] { "eventstore", "tenants", "tenants-api", "memories", "memories-access-telemetry-clock", "memories-access-telemetry" }.Order());
+                started.Session.Readiness.Resources.Where(resource => resource.Kind == "project").Select(resource => resource.Name).Order(StringComparer.Ordinal)
+                    .ShouldBe(_expectedTenantsServers.Order(StringComparer.Ordinal));
                 started.Session.Readiness.Resources.Where(resource => resource.Kind == "project").ShouldAllBe(resource => resource.State == "Healthy");
                 File.WriteAllText(Path.Combine(evidence, "readiness-" + index + ".json"), JsonSerializer.Serialize(started.Session.Readiness));
             }
@@ -154,14 +168,71 @@ public sealed class PlatformConcurrentRunTests
         }
         catch (Exception failure)
         {
+            primaryFailure = failure;
             File.WriteAllText(Path.Combine(evidence, "failure.txt"), failure.ToString());
+            ArchiveFailureDiagnostics(workspace, evidence, owners.Select(owner => owner.RunId));
             throw;
         }
         finally
         {
-            await CleanupAllAsync(owners.Select(run => (run.RunId, (Func<Task<CompositionDownResult>>)(() => run.Session is { } session
-                ? run.Engine.DownAsync(session, CancellationToken.None)
-                : run.Engine.DownAsync(run.RunId, CancellationToken.None)))), evidence);
+            CompositionEngine fallbackEngine = owners.Count > 0
+                ? owners[0].Engine
+                : new CompositionEngine(new CompositionEngineOptions(
+                    runner.AppHostPath, typeof(CompositionEngine).Assembly.Location)
+                {
+                    AspireCommand = Environment.GetEnvironmentVariable("HEXALITH_ASPIRE_CLI") ?? "aspire",
+                    SourceMapping = resolvedMapping,
+                    DaprHome = Environment.GetEnvironmentVariable("HEXALITH_DAPR_HOME"),
+                    StateDirectory = Path.Combine(workspace, "state"),
+                    WorkspaceRoot = Path.Combine(workspace, "runs"),
+                });
+            try
+            {
+                await CleanupAllAsync(CleanupTargets(workspace, owners, fallbackEngine), evidence);
+                if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true);
+            }
+            catch (Exception cleanupFailure) when (primaryFailure is not null)
+            {
+                throw new AggregateException("Concurrent live proof failed and owned cleanup also reported errors.", primaryFailure, cleanupFailure);
+            }
+        }
+    }
+
+    [Fact]
+    public void ArchiveFailureDiagnosticsCopiesProgressControlAndStateDiagnosticsBeforeCleanup()
+    {
+        string tempRoot = Path.Combine(Path.GetTempPath(), "platform-concurrent-archive-" + Guid.NewGuid().ToString("N"));
+        string workspace = Path.Combine(tempRoot, "workspace");
+        string evidence = Path.Combine(tempRoot, "evidence");
+        string runId = "55555555555555555555555555555555";
+        string persistedOnlyRunId = "66666666666666666666666666666666";
+        try
+        {
+            string runDir = Path.Combine(workspace, "runs", runId);
+            Directory.CreateDirectory(runDir);
+            File.WriteAllText(CompositionReadinessProgress.PathFor(runDir), "{\"unready\":[\"eventstore\"]}");
+            File.WriteAllText(CompositionControlRequest.PathFor(runDir), "{\"command\":\"refresh-readiness\"}");
+            File.WriteAllText(CompositionControlResponse.PathFor(runDir), "{\"success\":false}");
+            string persistedRunDir = Path.Combine(workspace, "runs", persistedOnlyRunId);
+            Directory.CreateDirectory(persistedRunDir);
+            File.WriteAllText(CompositionReadinessProgress.PathFor(persistedRunDir), "{\"unready\":[\"tenants\"]}");
+            Directory.CreateDirectory(Path.Combine(workspace, "state"));
+            File.WriteAllText(Path.Combine(workspace, "state", persistedOnlyRunId + ".json"), "{}");
+            string diagFile = Path.Combine(workspace, "state", "diagnostics", runId, "test-environment.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(diagFile)!);
+            File.WriteAllText(diagFile, "{\"ok\":true}");
+
+            ArchiveFailureDiagnostics(workspace, evidence, [runId]);
+
+            File.ReadAllText(Path.Combine(evidence, "failure-diagnostics", "runs", runId, Path.GetFileName(CompositionReadinessProgress.PathFor(runDir)))).ShouldBe("{\"unready\":[\"eventstore\"]}");
+            File.ReadAllText(Path.Combine(evidence, "failure-diagnostics", "runs", runId, Path.GetFileName(CompositionControlRequest.PathFor(runDir)))).ShouldBe("{\"command\":\"refresh-readiness\"}");
+            File.ReadAllText(Path.Combine(evidence, "failure-diagnostics", "runs", runId, Path.GetFileName(CompositionControlResponse.PathFor(runDir)))).ShouldBe("{\"success\":false}");
+            File.ReadAllText(Path.Combine(evidence, "failure-diagnostics", "runs", persistedOnlyRunId, Path.GetFileName(CompositionReadinessProgress.PathFor(persistedRunDir)))).ShouldBe("{\"unready\":[\"tenants\"]}");
+            File.ReadAllText(Path.Combine(evidence, "failure-diagnostics", "state-diagnostics", runId, "test-environment.json")).ShouldBe("{\"ok\":true}");
+        }
+        finally
+        {
+            if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, recursive: true);
         }
     }
 
@@ -227,11 +298,24 @@ public sealed class PlatformConcurrentRunTests
         await CompositionDocumentStore.WriteAsync(CompositionControlRequest.PathFor(session.Plan.Workspace),
             new CompositionControlRequest(CompositionControlRequest.SupportedSchema, session.RunId, nonce, "refresh-readiness"), bound.Token).ConfigureAwait(true);
         CompositionControlResponse? response;
-        do
+        try
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(200), bound.Token).ConfigureAwait(true);
-            response = await CompositionDocumentStore.TryReadAsync<CompositionControlResponse>(CompositionControlResponse.PathFor(session.Plan.Workspace), bound.Token).ConfigureAwait(true);
-        } while (response?.Nonce != nonce);
+            do
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(200), bound.Token).ConfigureAwait(true);
+                response = await CompositionDocumentStore.TryReadAsync<CompositionControlResponse>(CompositionControlResponse.PathFor(session.Plan.Workspace), bound.Token).ConfigureAwait(true);
+            } while (response?.Nonce != nonce);
+        }
+        catch (OperationCanceledException) when (bound.IsCancellationRequested && !TestContext.Current.CancellationToken.IsCancellationRequested)
+        {
+            string progressPath = CompositionReadinessProgress.PathFor(session.Plan.Workspace);
+            string responsePath = CompositionControlResponse.PathFor(session.Plan.Workspace);
+            string progress = File.Exists(progressPath) ? File.ReadAllText(progressPath) : "<missing>";
+            string lastResponse = File.Exists(responsePath) ? File.ReadAllText(responsePath) : "<missing>";
+            throw new TimeoutException(
+                $"Timed out after 90s waiting for refresh-readiness response (runId='{session.RunId}', nonce='{nonce}'). " +
+                $"readiness-progress={progress}; last-control-response={lastResponse}");
+        }
         response.RunId.ShouldBe(session.RunId);
         response.Success.ShouldBeTrue(response.FailureStep);
         CompositionReadiness refreshed = (await CompositionDocumentStore.TryReadAsync<CompositionReadiness>(session.Plan.ReadinessPath, bound.Token).ConfigureAwait(true)).ShouldNotBeNull();
@@ -241,6 +325,100 @@ public sealed class PlatformConcurrentRunTests
             .ShouldBe(session.Readiness.Resources.Where(resource => resource.Kind == "project").Select(resource => resource.Name).Order());
         refreshed.Resources.Where(resource => resource.Kind == "project").ShouldAllBe(resource => resource.State == "Healthy");
         return refreshed;
+    }
+
+    private static IEnumerable<(string RunId, Func<Task<CompositionDownResult>> Cleanup)> CleanupTargets(
+        string workspace,
+        IEnumerable<(CompositionEngine Engine, string RunId, CompositionRunSession? Session)> owners,
+        CompositionEngine fallbackEngine)
+    {
+        List<(string RunId, Func<Task<CompositionDownResult>> Cleanup)> targets = [];
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        foreach (var run in owners)
+        {
+            if (seen.Add(run.RunId))
+            {
+                targets.Add((run.RunId, () => run.Session is { } session
+                    ? run.Engine.DownAsync(session, CancellationToken.None)
+                    : run.Engine.DownAsync(run.RunId, CancellationToken.None)));
+            }
+        }
+
+        string stateDirectory = Path.Combine(workspace, "state");
+        if (Directory.Exists(stateDirectory))
+        {
+            foreach (string persistedRunId in Directory.GetFiles(stateDirectory, "*.json")
+                .Select(Path.GetFileNameWithoutExtension)
+                .OfType<string>()
+                .Where(CompositionRunPlanFactory.IsRunId)
+                .Order(StringComparer.Ordinal))
+            {
+                if (seen.Add(persistedRunId))
+                {
+                    targets.Add((persistedRunId, () => fallbackEngine.DownAsync(persistedRunId, CancellationToken.None)));
+                }
+            }
+        }
+
+        return targets;
+    }
+
+    private static void ArchiveFailureDiagnostics(string workspace, string evidence, IEnumerable<string> runIds)
+    {
+        HashSet<string> allRunIds = new(runIds, StringComparer.Ordinal);
+        string stateDirectory = Path.Combine(workspace, "state");
+        if (Directory.Exists(stateDirectory))
+        {
+            foreach (string persistedRunId in Directory.GetFiles(stateDirectory, "*.json")
+                .Select(Path.GetFileNameWithoutExtension)
+                .OfType<string>()
+                .Where(CompositionRunPlanFactory.IsRunId))
+            {
+                allRunIds.Add(persistedRunId);
+            }
+        }
+
+        foreach (string runId in allRunIds.Order(StringComparer.Ordinal))
+        {
+            string runDir = Path.Combine(workspace, "runs", runId);
+            if (!Directory.Exists(runDir)) continue;
+            string destinationDir = Path.Combine(evidence, "failure-diagnostics", "runs", runId);
+            foreach (string sourcePath in new[]
+            {
+                CompositionReadinessProgress.PathFor(runDir),
+                CompositionControlRequest.PathFor(runDir),
+                CompositionControlResponse.PathFor(runDir),
+            })
+            {
+                if (!File.Exists(sourcePath)) continue;
+                try
+                {
+                    Directory.CreateDirectory(destinationDir);
+                    File.Copy(sourcePath, Path.Combine(destinationDir, Path.GetFileName(sourcePath)), overwrite: true);
+                }
+                catch (IOException)
+                {
+                    // Best-effort diagnostic retention must not hide the primary failure.
+                }
+            }
+        }
+
+        string diagnosticsRoot = Path.Combine(stateDirectory, "diagnostics");
+        if (!Directory.Exists(diagnosticsRoot)) return;
+        foreach (string sourcePath in Directory.GetFiles(diagnosticsRoot, "*", SearchOption.AllDirectories))
+        {
+            try
+            {
+                string relative = Path.GetRelativePath(diagnosticsRoot, sourcePath);
+                string target = Path.Combine(evidence, "failure-diagnostics", "state-diagnostics", relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                File.Copy(sourcePath, target, overwrite: true);
+            }
+            catch (IOException)
+            {
+                // Best-effort diagnostic retention must not hide the primary failure.
+            }
+        }
     }
 
     private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, int>> NativeListenerInventory(string workspace, IEnumerable<string> resources)
