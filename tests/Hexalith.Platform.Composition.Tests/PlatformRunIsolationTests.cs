@@ -348,9 +348,17 @@ public sealed partial class PlatformAppModelTests
             };
             await CompositionDaprComponentRenderer.WriteAsync(plan, TestContext.Current.CancellationToken);
 
+            string nonRootPlatformManifest = Path.Combine(completeWorkspace, "non-root-platform-manifest.json");
+            JsonNode nonRootDeclaration = JsonNode.Parse(File.ReadAllText(Path.Combine(Root, "eng", "test-environment-provisioning", "manifest.v2.json")))!;
+            JsonObject nonRootModule = nonRootDeclaration["modules"]![0]!.AsObject();
+            nonRootModule["identity"]!["moduleId"] = PlatformDeclarationSet.CompleteModule;
+            nonRootModule["lifecycle"]!["tasks"] = new JsonArray();
+            _ = nonRootModule.Remove("tests");
+            File.WriteAllText(nonRootPlatformManifest, nonRootDeclaration.ToJsonString());
+
             CompositionRunPlan nonRootPlatform = plan with
             {
-                PlatformDeclarationPaths = [Path.Combine(Root, "eng", "test-environment-provisioning", "manifest.v2.json")],
+                PlatformDeclarationPaths = [nonRootPlatformManifest],
             };
             var nonRootBuilder = Builder();
             nonRootBuilder.Environment.EnvironmentName = "Development";

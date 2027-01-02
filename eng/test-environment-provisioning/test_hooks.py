@@ -145,6 +145,7 @@ def _build_descriptor(
     tenant_id: str,
     redis_endpoint: str,
     readiness_status: str = "ready",
+    candidate: dict | None = None,
 ) -> dict:
     return {
         "schema": "hexalith.test-environment.v1",
@@ -168,13 +169,13 @@ def _build_descriptor(
                 },
                 "startupTasks": {
                     "tasks": [
-                        {"name": "verify-run-owner", "status": "passed"},
+                        {"taskId": "platform-provisioning/verify-run-owner", "status": "passed"},
                     ],
                 },
                 "resources": [
                     {
                         "resourceId": "redis",
-                        "moduleId": "platform",
+                        "moduleId": "platform-provisioning",
                         "endpoints": [
                             {
                                 "name": "tcp",
@@ -185,8 +186,12 @@ def _build_descriptor(
                     },
                 ],
             },
-            "candidate": {
-                "state": "not-yet-populated",
+            "candidate": candidate
+            if candidate is not None
+            else {
+                "state": "populated",
+                "classification": "baseline-only",
+                "reason": "No authenticated candidate request was selected.",
             },
         },
     }
@@ -642,6 +647,52 @@ class SuiteHookTests(unittest.TestCase):
                         tenant_id=tenant_id,
                         redis_endpoint=redis_server.endpoint,
                         readiness_status="starting",
+                    ),
+                    run_id,
+                ),
+                (
+                    "unpopulated-candidate",
+                    _build_descriptor(
+                        run_id=run_id,
+                        environment_id="env-neg-4",
+                        catalog_instance_id="env-neg-4-catalog",
+                        tenant_id=tenant_id,
+                        redis_endpoint=redis_server.endpoint,
+                        candidate={"state": "not-yet-populated"},
+                    ),
+                    run_id,
+                ),
+                (
+                    "non-baseline-candidate",
+                    _build_descriptor(
+                        run_id=run_id,
+                        environment_id="env-neg-5",
+                        catalog_instance_id="env-neg-5-catalog",
+                        tenant_id=tenant_id,
+                        redis_endpoint=redis_server.endpoint,
+                        candidate={
+                            "state": "populated",
+                            "classification": "candidate",
+                            "repository": "Hexalith/Hexalith.Platform",
+                            "moduleId": "platform-provisioning",
+                            "committedRevision": "0" * 40,
+                        },
+                    ),
+                    run_id,
+                ),
+                (
+                    "blank-baseline-reason",
+                    _build_descriptor(
+                        run_id=run_id,
+                        environment_id="env-neg-6",
+                        catalog_instance_id="env-neg-6-catalog",
+                        tenant_id=tenant_id,
+                        redis_endpoint=redis_server.endpoint,
+                        candidate={
+                            "state": "populated",
+                            "classification": "baseline-only",
+                            "reason": "   ",
+                        },
                     ),
                     run_id,
                 ),

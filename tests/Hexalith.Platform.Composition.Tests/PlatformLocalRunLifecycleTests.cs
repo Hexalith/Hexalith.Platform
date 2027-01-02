@@ -1,33 +1,110 @@
 namespace Hexalith.Platform.Composition.Tests;
 
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Hexalith.Builds.Tooling.Diagnostics;
+using Hexalith.Builds.Tooling.Manifest;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.TestEnvironment;
 using Hexalith.Builds.Tooling.Workspace;
+using Hexalith.Platform.Composition;
 using Shouldly;
 
 /// <summary>Gated actual-service lifecycle proof with resource audits and an independently started peer.</summary>
 public sealed class PlatformLocalRunLifecycleTests
 {
     [Fact]
+    public async Task GeneratedScenarioManifestsValidateInsideRepositoryRootWithExternalEvidenceAsync()
+    {
+        string root = PlatformTestRepository.Root;
+        string original = Path.Combine(root, "eng/test-environment-provisioning/manifest.v2.json");
+        string scenarioManifestRoot = Path.Combine(root, "artifacts", "platform-lifecycle-manifests-" + Guid.NewGuid().ToString("N"));
+        string externalEvidence = Path.Combine(Path.GetTempPath(), "platform-lifecycle-evidence-" + Guid.NewGuid().ToString("N"));
+        string peerWorkspace = Path.Combine(Path.GetTempPath(), "platform-lifecycle-peer-check-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            foreach (string scenario in new[] { "success", "failure", "timeout", "partial-startup" })
+            {
+                string manifest = WriteScenarioManifest(original, scenarioManifestRoot, externalEvidence, scenario);
+                PlatformManifestValidationResult validation = PlatformManifestValidator.Validate([manifest], TestContext.Current.CancellationToken);
+                validation.IsValid.ShouldBeTrue(string.Join(Environment.NewLine, validation.Diagnostics.Select(diagnostic => diagnostic.RuleId + ": " + diagnostic.Message)));
+                PlatformModuleDeclaration declaration = validation.Declarations!.Single();
+                CompositionDeclarationClosure.Id(declaration.Declaration).ShouldBe("platform-provisioning");
+                JsonElement test = declaration.Declaration.GetProperty("tests")[0];
+                test.GetProperty("name").GetString().ShouldBe("lifecycle-" + scenario);
+                test.GetProperty("executionTimeoutSeconds").GetInt32().ShouldBe(scenario == "timeout" ? 2 : 120);
+                IReadOnlyList<CompositionStartupTask> tasks = CompositionStartupTasks.Select(manifest, validation.Declarations);
+                CompositionStartupTask verifier = tasks.Single(task => task.ModuleId == "platform-provisioning" && task.Name == "verify-run-owner");
+                verifier.ExecutableError.ShouldBeNull();
+                verifier.Arguments.ShouldBe(scenario == "partial-startup" ? ["--fail-after-readiness"] : []);
+                File.Exists(Path.Combine(externalEvidence, "manifest-" + scenario + ".json")).ShouldBeTrue();
+            }
+
+            ModuleTestSelection peerSelection = CreatePeerSelection(root, original, DateTimeOffset.UtcNow);
+            peerSelection.ModuleId.ShouldBe("platform-provisioning");
+            peerSelection.Name.ShouldBe("descriptor-isolation");
+            peerSelection.Mode.ShouldBe("source");
+            SourceMapping mapping = await WorkspaceRootResolver.ResolveAsync(original, WorkspaceMode.Source, TestContext.Current.CancellationToken);
+            CompositionRunPlan peerPlan = CompositionRunPlanFactory.Create(
+                CompositionRunPlanFactory.NewRunId(),
+                peerWorkspace,
+                Path.Combine(peerWorkspace, "dapr-home"),
+                CompositionPortAllocator.Allocate(1),
+                [],
+                [],
+                mapping,
+                [original],
+                peerSelection.ModuleId) with
+            {
+                SelectedTest = peerSelection,
+                SelectedTests = [peerSelection],
+            };
+            await CompositionDaprComponentRenderer.WriteAsync(peerPlan, TestContext.Current.CancellationToken);
+            IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions { DisableDashboard = true, AllowUnsecuredTransport = true });
+            builder.Environment.EnvironmentName = "Development";
+            PlatformAppModel.ComposeRun(builder, peerPlan, CompositionSigningKey.Create(), null);
+            ProjectResource[] projects = builder.Resources.OfType<ProjectResource>().ToArray();
+            projects.ShouldNotBeEmpty();
+            foreach (ProjectResource project in projects)
+            {
+                List<object> arguments = [];
+                foreach (CommandLineArgsCallbackAnnotation callback in project.Annotations.OfType<CommandLineArgsCallbackAnnotation>())
+                    await callback.Callback(new CommandLineArgsCallbackContext(arguments, TestContext.Current.CancellationToken));
+                string[] rendered = arguments.Select(argument => argument.ToString()!).ToArray();
+                int marker = Array.IndexOf(rendered, "--artifacts-path");
+                marker.ShouldBeGreaterThanOrEqualTo(0, project.Name);
+                rendered[marker + 1].ShouldBe(Path.Combine(peerWorkspace, "project-builds", project.Name));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(scenarioManifestRoot)) Directory.Delete(scenarioManifestRoot, recursive: true);
+            if (Directory.Exists(externalEvidence)) Directory.Delete(externalEvidence, recursive: true);
+            if (Directory.Exists(peerWorkspace)) Directory.Delete(peerWorkspace, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task LocalOutcomesRetainFailuresCleanSuccessAndPreserveIndependentPeerAsync()
     {
         if (Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_LIFECYCLE_LIVE") != "1")
             Assert.Skip("Set HEXALITH_PLATFORM_LIFECYCLE_LIVE=1 and HEXALITH_DAPR_HOME for the real local lifecycle proof.");
-        DirectoryInfo? current = new(AppContext.BaseDirectory);
-        while (current is not null && !File.Exists(Path.Combine(current.FullName, "apphost.cs"))) current = current.Parent;
-        string root = current!.FullName;
+        string root = PlatformTestRepository.Root;
         string evidence = Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_LIFECYCLE_EVIDENCE")
             ?? Path.Combine(root, "_bmad-output/implementation-artifacts/evidence/2-5", "live-" + DateTimeOffset.UtcNow.ToString("yyyyMMddTHHmmssZ", System.Globalization.CultureInfo.InvariantCulture));
         Directory.CreateDirectory(evidence);
         string workspace = Path.Combine(Path.GetTempPath(), "platform-local-lifecycle-" + Guid.NewGuid().ToString("N"));
+        string scenarioManifestRoot = Path.Combine(root, "artifacts", "platform-lifecycle-manifests-" + Guid.NewGuid().ToString("N"));
         string original = Path.Combine(root, "eng/test-environment-provisioning/manifest.v2.json");
-        string appHost = PlatformPublishedValidationRuntime.SourceAppHostPath(root);
+        using PlatformPublishedValidationRuntime.LiveRunnerTooling runner = PlatformPublishedValidationRuntime.ResolveLiveRunner(root);
+        string appHost = runner.AppHostPath;
         SourceMapping mapping = await WorkspaceRootResolver.ResolveAsync(original, WorkspaceMode.Source, TestContext.Current.CancellationToken);
         CompositionEngineOptions options = new(appHost, typeof(CompositionEngine).Assembly.Location)
         {
+            AspireCommand = Environment.GetEnvironmentVariable("HEXALITH_ASPIRE_CLI") ?? "aspire",
             SourceMapping = mapping,
             DaprHome = Environment.GetEnvironmentVariable("HEXALITH_DAPR_HOME"),
             StateDirectory = Path.Combine(workspace, "state"),
@@ -38,13 +115,19 @@ public sealed class PlatformLocalRunLifecycleTests
         CompositionRunSession? peer = null;
         try
         {
-            foreach (string repository in new[] { root, Path.Combine(root, "references/Hexalith.Builds"), Path.Combine(root, "references/Hexalith.EventStore") })
+            foreach (string repository in new[] { root, Path.Combine(root, "references/Hexalith.Builds"), Path.Combine(root, "references/Hexalith.EventStore"), Path.Combine(root, "references/Hexalith.Tenants"), Path.Combine(root, "references/Hexalith.Memories") })
             {
                 CompositionProcessResult revision = await CompositionProcess.RunAsync(CompositionProcess.CreateStartInfo("git", ["rev-parse", "HEAD"], repository, null), TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
                 revision.ExitCode.ShouldBe(0);
                 File.AppendAllText(Path.Combine(evidence, "revisions.txt"), repository + " " + revision.Output.Trim() + Environment.NewLine);
             }
-            CompositionStartResult startedPeer = await new CompositionEngine(options).StartAsync(original, TestContext.Current.CancellationToken);
+            ModuleTestSelection peerSelection = CreatePeerSelection(root, original, DateTimeOffset.UtcNow);
+            CompositionStartResult startedPeer = await new CompositionEngine(options with
+            {
+                SelectedTest = peerSelection,
+                SelectedTests = [peerSelection],
+                AppHostLogPath = Path.Combine(evidence, "apphost-peer.log"),
+            }).StartAsync(original, TestContext.Current.CancellationToken);
             peer = RequireStartedPeer(startedPeer, owned);
             CompositionRunResources peerBefore = await new CompositionEngine(options).Scanner.FindAsync(peer.RunId, TestContext.Current.CancellationToken);
             peerBefore.ContainerIds.ShouldNotBeEmpty();
@@ -60,14 +143,7 @@ public sealed class PlatformLocalRunLifecycleTests
             File.WriteAllText(Path.Combine(evidence, "peer-before.json"), JsonSerializer.Serialize(new { peer.RunId, peerBefore.ContainerIds, peerBefore.ProcessIds, stablePeerPids, observedValue = initialPeerValue.Output.Trim() }));
             foreach (string scenario in new[] { "success", "failure", "timeout", "partial-startup" })
             {
-                JsonNode declaration = JsonNode.Parse(File.ReadAllText(original))!;
-                JsonNode test = declaration["modules"]![0]!["tests"]![0]!;
-                test["name"] = "lifecycle-" + scenario;
-                test["executionTimeoutSeconds"] = scenario == "timeout" ? 2 : 120;
-                if (scenario == "partial-startup")
-                    declaration["modules"]![0]!["lifecycle"]!["tasks"]![0]!["arguments"] = new JsonArray("--fail-after-readiness");
-                string manifest = Path.Combine(evidence, "manifest-" + scenario + ".json");
-                File.WriteAllText(manifest, declaration.ToJsonString());
+                string manifest = WriteScenarioManifest(original, scenarioManifestRoot, evidence, scenario);
                 StringWriter output = new();
                 await using var outputDisposal = output.ConfigureAwait(true);
                 int exit = await ModuleCommandExecutionService.ExecuteAsync(ModuleInvocationCommand.Test, manifest, "lifecycle-" + scenario, null, null, ToolOutputFormat.Json, output, TestContext.Current.CancellationToken, typeof(CompositionEngine).Assembly.Location, compositionOptions: options with { AppHostLogPath = Path.Combine(evidence, "apphost-" + scenario + ".log") });
@@ -149,9 +225,11 @@ public sealed class PlatformLocalRunLifecycleTests
             string[] claims = Directory.Exists(Path.Combine(options.StateDirectory, "claims")) ? Directory.GetFiles(Path.Combine(options.StateDirectory, "claims"), "*.json") : [];
             string[] runs = Directory.Exists(options.WorkspaceRoot) ? Directory.GetDirectories(options.WorkspaceRoot) : [];
             File.WriteAllText(Path.Combine(evidence, "cleanup-audit.json"), JsonSerializer.Serialize(new { claims, runs, cleanupFailures, completed = claims.Length == 0 && runs.Length == 0 && cleanupFailures.Count == 0 }));
+            if (Directory.Exists(scenarioManifestRoot)) Directory.Delete(scenarioManifestRoot, recursive: true);
             cleanupFailures.ShouldBeEmpty();
             claims.ShouldBeEmpty();
             runs.ShouldBeEmpty();
+            if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true);
         }
 
         async Task<CompositionProcessResult> DockerAsync(IReadOnlyList<string> arguments)
@@ -221,6 +299,51 @@ public sealed class PlatformLocalRunLifecycleTests
         Should.Throw<ShouldAssertException>(() => RequireStartedPeer(missingSession, missingSessionOwned));
 
         missingSessionOwned.ShouldBe([runId]);
+    }
+
+    private static ModuleTestSelection CreatePeerSelection(string root, string manifestPath, DateTimeOffset requestedAt)
+    {
+        byte[] manifestBytes = File.ReadAllBytes(manifestPath);
+        using JsonDocument document = JsonDocument.Parse(manifestBytes);
+        JsonElement module = document.RootElement.GetProperty("modules")[0];
+        string moduleId = module.GetProperty("identity").GetProperty("moduleId").GetString()!;
+        JsonElement test = module.GetProperty("tests")[0];
+        string entry = test.GetProperty("entry").GetString()!;
+        int executionTimeoutSeconds = test.GetProperty("executionTimeoutSeconds").GetInt32();
+        DateTimeOffset expiry = requestedAt + TimeSpan.FromSeconds(executionTimeoutSeconds);
+        DateTimeOffset credentialExpiry = DateTimeOffset.FromUnixTimeSeconds(expiry.ToUnixTimeSeconds() + (expiry.Ticks % TimeSpan.TicksPerSecond == 0 ? 0 : 1));
+        return new ModuleTestSelection(
+            moduleId,
+            test.GetProperty("name").GetString()!,
+            test.GetProperty("executor").GetString()!,
+            entry,
+            Convert.ToHexString(SHA256.HashData(manifestBytes)),
+            Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Path.Combine(root, entry)))),
+            executionTimeoutSeconds,
+            test.GetProperty("stopTimeoutSeconds").GetInt32(),
+            requestedAt,
+            expiry,
+            credentialExpiry,
+            test.GetProperty("mode").GetString()!);
+    }
+
+    private static string WriteScenarioManifest(string originalManifestPath, string scenarioRoot, string evidenceDirectory, string scenario)
+    {
+        Directory.CreateDirectory(scenarioRoot);
+        Directory.CreateDirectory(evidenceDirectory);
+        JsonNode declaration = JsonNode.Parse(File.ReadAllText(originalManifestPath))!;
+        JsonNode test = declaration["modules"]![0]!["tests"]![0]!;
+        test["name"] = "lifecycle-" + scenario;
+        test["executionTimeoutSeconds"] = scenario == "timeout" ? 2 : 120;
+        if (scenario == "partial-startup")
+            declaration["modules"]![0]!["lifecycle"]!["tasks"]![0]!["arguments"] = new JsonArray("--fail-after-readiness");
+        string json = declaration.ToJsonString();
+        string manifest = Path.Combine(scenarioRoot, "manifest-" + scenario + ".json");
+        File.WriteAllText(manifest, json);
+        string evidenceCopy = Path.Combine(evidenceDirectory, "manifest-" + scenario + ".json");
+        if (!string.Equals(Path.GetFullPath(manifest), Path.GetFullPath(evidenceCopy), StringComparison.Ordinal))
+            File.WriteAllText(evidenceCopy, json);
+        return manifest;
     }
 
     private static CompositionRunSession RequireStartedPeer(CompositionStartResult startedPeer, ICollection<string> owned)

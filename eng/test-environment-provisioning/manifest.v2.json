@@ -3,7 +3,7 @@
   "modules": [
     {
       "identity": {
-        "moduleId": "platform",
+        "moduleId": "platform-provisioning",
         "servers": [],
         "dependencies": [
           "eventstore"
@@ -40,7 +40,7 @@
         "startup": {},
         "classification": {
           "changeClass": "additive",
-          "reason": "Technical Platform suite: real EventStore, run-owned Redis, descriptor handoff and synthetic isolation."
+          "reason": "Technical Platform provisioning suite: real EventStore and reference owners, run-owned Redis, descriptor handoff and synthetic isolation."
         },
         "recoveryHooks": [],
         "fenceHooks": [],

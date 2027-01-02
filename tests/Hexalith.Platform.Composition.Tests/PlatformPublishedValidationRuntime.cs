@@ -3,6 +3,7 @@ namespace Hexalith.Platform.Composition.Tests;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -11,19 +12,107 @@ using Hexalith.Builds.Tooling.Runtime;
 /// <summary>Prepares an effect-free test transport with one authenticated security dependency patch; grants no deployed runtime authority.</summary>
 internal static class PlatformPublishedValidationRuntime
 {
+    /// <summary>Resolved Builds AppHost and CLI assembly pair with scoped CLI resolution for in-process live runner proofs.</summary>
+    internal sealed class LiveRunnerTooling : IDisposable
+    {
+        private readonly Func<AssemblyLoadContext, AssemblyName, Assembly?> _resolver;
+        private int _disposed;
+
+        internal LiveRunnerTooling(string appHostPath, string cliPath)
+        {
+            AppHostPath = appHostPath;
+            CliPath = cliPath;
+            _resolver = (context, name) => string.Equals(name.Name, "Hexalith.Builds.Module.Cli", StringComparison.Ordinal)
+                ? context.LoadFromAssemblyPath(cliPath)
+                : null;
+            AssemblyLoadContext.Default.Resolving += _resolver;
+        }
+
+        internal string AppHostPath { get; }
+
+        internal string CliPath { get; }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                AssemblyLoadContext.Default.Resolving -= _resolver;
+            }
+        }
+    }
+
+    /// <summary>Resolves the matching Builds AppHost and CLI binary for live runner proofs across Release/published and Debug/source builds.</summary>
+    internal static LiveRunnerTooling ResolveLiveRunner(string platformRoot)
+    {
+        string framework = TargetFramework();
+        Assembly testAssembly = typeof(PlatformPublishedValidationRuntime).Assembly;
+        string? publishedToolRoot = Metadata(testAssembly, "PlatformTestPublishedToolRoot");
+        string? packageRoot = Metadata(testAssembly, "PlatformHistoricalPackageRoot");
+        bool sourceMode = string.Equals(Metadata(testAssembly, "PlatformTestSdkSourceMode"), "true", StringComparison.OrdinalIgnoreCase);
+        string? configuredAppHost = Environment.GetEnvironmentVariable("HEXALITH_G4_APPHOST");
+
+        List<(string AppHost, string Cli)> candidates = [];
+        if (!string.IsNullOrWhiteSpace(publishedToolRoot))
+        {
+            candidates.Add((Path.Combine(publishedToolRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), Path.Combine(publishedToolRoot, "Hexalith.Builds.Module.Cli.dll")));
+        }
+
+        if (sourceMode)
+        {
+            candidates.Add((SourceAppHostPath(platformRoot), SourceCliPath(platformRoot, framework)));
+        }
+
+        if (Path.GetDirectoryName(typeof(CompositionEngine).Assembly.Location) is { Length: > 0 } toolingDir)
+        {
+            candidates.Add((Path.Combine(toolingDir, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), Path.Combine(toolingDir, "Hexalith.Builds.Module.Cli.dll")));
+        }
+
+        if (!string.IsNullOrWhiteSpace(packageRoot))
+        {
+            string nugetToolRoot = Path.Combine(packageRoot, "hexalith.builds.module.cli", PlatformTestPins.ToolVersion, "tools", framework, "any");
+            candidates.Add((Path.Combine(nugetToolRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), Path.Combine(nugetToolRoot, "Hexalith.Builds.Module.Cli.dll")));
+        }
+
+        if (!sourceMode)
+        {
+            candidates.Add((SourceAppHostPath(platformRoot), SourceCliPath(platformRoot, framework)));
+        }
+
+        foreach ((string candidateAppHost, string candidateCli) in candidates)
+        {
+            string appHost = string.IsNullOrWhiteSpace(configuredAppHost) ? candidateAppHost : configuredAppHost;
+            if (File.Exists(appHost) && File.Exists(candidateCli))
+            {
+                return new LiveRunnerTooling(Path.GetFullPath(appHost), Path.GetFullPath(candidateCli));
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"Live Builds runner binaries are unavailable for framework '{framework}'. Supply a prepared published tool root (-p:HexalithBuildsPublishedToolRoot), restore Hexalith.Builds.Module.Cli/{PlatformTestPins.ToolVersion}, or build Hexalith.Builds.Module.AppHost and Hexalith.Builds.Module.Cli in Debug.");
+    }
+
     /// <summary>Follow the actual loaded Builds generation for current and retained source-host checks.</summary>
     internal static string SourceAppHostPath(string platformRoot)
     {
-        string framework = typeof(CompositionEngine).Assembly
-            .GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()?.FrameworkName switch
-        {
-            ".NETCoreApp,Version=v10.0" => "net10.0",
-            ".NETCoreApp,Version=v11.0" => "net11.0",
-            _ => throw Refusal(),
-        };
         return Path.Combine(platformRoot, "references", "Hexalith.Builds", "src", "hosts",
-            "Hexalith.Builds.Module.AppHost", "bin", "Debug", framework, "Hexalith.Builds.Module.AppHost.dll");
+            "Hexalith.Builds.Module.AppHost", "bin", "Debug", TargetFramework(), "Hexalith.Builds.Module.AppHost.dll");
     }
+
+    private static string SourceCliPath(string platformRoot, string framework) =>
+        Path.Combine(platformRoot, "references", "Hexalith.Builds", "src", "libraries",
+            "Hexalith.Builds.Module.Cli", "bin", "Debug", framework, "Hexalith.Builds.Module.Cli.dll");
+
+    private static string TargetFramework() => typeof(CompositionEngine).Assembly
+        .GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()?.FrameworkName switch
+    {
+        ".NETCoreApp,Version=v10.0" => "net10.0",
+        ".NETCoreApp,Version=v11.0" => "net11.0",
+        _ => throw Refusal(),
+    };
+
+    private static string? Metadata(Assembly assembly, string key) => assembly
+        .GetCustomAttributes<AssemblyMetadataAttribute>()
+        .SingleOrDefault(attribute => string.Equals(attribute.Key, key, StringComparison.Ordinal))?.Value;
 
     private const string _oldHosting = "7ede5667cdfe3ae9fa91cc71ccd8ba1cbd4a96236c73706ba1562eab6549b06d";
     private const string _patchedHosting = "4833f3e80792a88d5b1ebd55366a3362776e8ca1513b8e7e8bb24834f38d5c98";

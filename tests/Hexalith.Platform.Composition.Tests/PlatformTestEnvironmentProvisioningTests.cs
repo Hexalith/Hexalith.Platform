@@ -1,29 +1,89 @@
 namespace Hexalith.Platform.Composition.Tests;
 
 using System.Text.Json;
+using Aspire.Hosting;
+using Aspire.Hosting.ApplicationModel;
 using Hexalith.Builds.Tooling.Diagnostics;
+using Hexalith.Builds.Tooling.Manifest;
 using Hexalith.Builds.Tooling.Runtime;
 using Hexalith.Builds.Tooling.TestEnvironment;
 using Hexalith.Builds.Tooling.Workspace;
+using Hexalith.Platform.Composition;
 using Shouldly;
 
 /// <summary>Opt-in real-service proof using declared test commands and descriptor-only infrastructure access.</summary>
 public sealed class PlatformTestEnvironmentProvisioningTests
 {
     [Fact]
+    public async Task ProvisioningManifestResolvesNonCompleteClosureStartupTaskAndLiveRunnerToolingAsync()
+    {
+        string root = PlatformTestRepository.Root;
+        string manifest = Path.Combine(root, "eng/test-environment-provisioning/manifest.v2.json");
+        PlatformManifestValidationResult validation = PlatformManifestValidator.Validate([manifest], TestContext.Current.CancellationToken);
+        validation.IsValid.ShouldBeTrue(string.Join(Environment.NewLine, validation.Diagnostics.Select(diagnostic => diagnostic.RuleId + ": " + diagnostic.Message)));
+        PlatformModuleDeclaration declaration = validation.Declarations!.Single();
+        string moduleId = CompositionDeclarationClosure.Id(declaration.Declaration);
+        moduleId.ShouldBe("platform-provisioning");
+        moduleId.ShouldNotBe(PlatformManifestCommand.CompleteEnvironmentModule);
+
+        SourceMapping mapping = await WorkspaceRootResolver.ResolveAsync(manifest, WorkspaceMode.Source, TestContext.Current.CancellationToken);
+        IReadOnlyList<PlatformModuleDeclaration> closure = await CompositionDeclarationClosure.LoadForConsumerAsync(
+            new CompositionDeclarationOptions(mapping, [manifest]) { ActiveModule = moduleId },
+            TestContext.Current.CancellationToken);
+        closure.Select(item => CompositionDeclarationClosure.Id(item.Declaration)).ShouldContain(moduleId);
+        closure.Select(item => CompositionDeclarationClosure.Id(item.Declaration)).ShouldContain("eventstore");
+
+        IReadOnlyList<CompositionStartupTask> tasks = CompositionStartupTasks.Select(manifest, closure);
+        CompositionStartupTask verifier = tasks.Single(task => task.ModuleId == moduleId && task.Name == "verify-run-owner");
+        verifier.ExecutableError.ShouldBeNull();
+        verifier.ExecutablePath.ShouldBe(Path.GetFullPath(Path.Combine(root, "eng", "test-environment-provisioning", "startup-verify.sh")));
+        File.Exists(verifier.ExecutablePath).ShouldBeTrue();
+
+        string workspace = Path.Combine(Path.GetTempPath(), "platform-provisioning-offline-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(
+                CompositionRunPlanFactory.NewRunId(),
+                workspace,
+                Path.Combine(workspace, "dapr-home"),
+                CompositionPortAllocator.Allocate(1),
+                [],
+                [],
+                mapping,
+                [manifest],
+                moduleId);
+            await CompositionDaprComponentRenderer.WriteAsync(plan, TestContext.Current.CancellationToken);
+            IDistributedApplicationBuilder builder = DistributedApplication.CreateBuilder(new DistributedApplicationOptions { DisableDashboard = true, AllowUnsecuredTransport = true });
+            builder.Environment.EnvironmentName = "Development";
+            PlatformAppModel.ComposeRun(builder, plan, CompositionSigningKey.Create(), null);
+            builder.Resources.Single(resource => resource.Name == "redis")
+                .Annotations.OfType<PlatformResourceOwnerAnnotation>().Single().ModuleId.ShouldBe(moduleId);
+        }
+        finally
+        {
+            if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true);
+        }
+
+        using PlatformPublishedValidationRuntime.LiveRunnerTooling runner = PlatformPublishedValidationRuntime.ResolveLiveRunner(root);
+        File.Exists(runner.AppHostPath).ShouldBeTrue();
+        File.Exists(runner.CliPath).ShouldBeTrue();
+        Path.GetFileName(runner.AppHostPath).ShouldBe("Hexalith.Builds.Module.AppHost.dll");
+        Path.GetFileName(runner.CliPath).ShouldBe("Hexalith.Builds.Module.Cli.dll");
+    }
+
+    [Fact]
     public async Task DeclaredSuitesPersistIdenticalKeysWithoutObservingPeerDataAsync()
     {
         if (Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_PROVISIONING_LIVE") != "1")
             Assert.Skip("Set HEXALITH_PLATFORM_PROVISIONING_LIVE=1 and HEXALITH_DAPR_HOME for two owned real-service suite commands.");
-        DirectoryInfo? current = new(AppContext.BaseDirectory);
-        while (current is not null && !File.Exists(Path.Combine(current.FullName, "apphost.cs"))) current = current.Parent;
-        string root = current!.FullName;
+        string root = PlatformTestRepository.Root;
         string evidence = Environment.GetEnvironmentVariable("HEXALITH_PLATFORM_PROVISIONING_EVIDENCE")
             ?? Path.Combine(root, "_bmad-output/implementation-artifacts/evidence/2-4", "live-" + DateTimeOffset.UtcNow.ToString("yyyyMMddTHHmmssZ", System.Globalization.CultureInfo.InvariantCulture));
         Directory.CreateDirectory(evidence);
         string workspace = Path.Combine(Path.GetTempPath(), "platform-suite-provisioning-" + Guid.NewGuid().ToString("N"));
         string manifest = Path.Combine(root, "eng/test-environment-provisioning/manifest.v2.json");
-        string appHost = PlatformPublishedValidationRuntime.SourceAppHostPath(root);
+        using PlatformPublishedValidationRuntime.LiveRunnerTooling runner = PlatformPublishedValidationRuntime.ResolveLiveRunner(root);
+        string appHost = runner.AppHostPath;
         List<CompositionEngineOptions> owners = [];
         HashSet<string> allocatedRunIds = [];
         try
@@ -39,13 +99,14 @@ public sealed class PlatformTestEnvironmentProvisioningTests
             {
                 CompositionEngineOptions options = new(appHost, typeof(CompositionEngine).Assembly.Location)
                 {
+                    AspireCommand = Environment.GetEnvironmentVariable("HEXALITH_ASPIRE_CLI") ?? "aspire",
                     SourceMapping = mapping,
                     DaprHome = Environment.GetEnvironmentVariable("HEXALITH_DAPR_HOME"),
                     StateDirectory = Path.Combine(workspace, "state"),
                     WorkspaceRoot = Path.Combine(workspace, "runs"),
                     AppHostLogPath = Path.Combine(evidence, "apphost-" + index + ".log"),
                 };
-                owners.Add(options);
+                lock (owners) owners.Add(options);
                 StringWriter output = new();
                 await using var outputDisposal = output.ConfigureAwait(true);
                 int exit = await ModuleCommandExecutionService.ExecuteAsync(ModuleInvocationCommand.Test, manifest, "descriptor-isolation", null, null, ToolOutputFormat.Json, output, TestContext.Current.CancellationToken, typeof(CompositionEngine).Assembly.Location, compositionOptions: options).ConfigureAwait(true);

@@ -45,7 +45,10 @@ assert bindings["environment"]["readiness"]["status"] == "ready"
 assert bindings["environment"]["startupTasks"]["tasks"]
 assert all(task["status"] == "passed" for task in bindings["environment"]["startupTasks"]["tasks"])
 assert bindings["environment"]["isolation"]["syntheticTenantId"] == os.environ["HEXALITH_G4_TENANT"]
-assert bindings["candidate"] == {"state": "not-yet-populated"}
+candidate = bindings["candidate"]
+assert candidate["state"] == "populated"
+assert candidate["classification"] == "baseline-only"
+assert isinstance(candidate.get("reason"), str) and candidate["reason"].strip()
 resources = bindings["environment"]["resources"]
 store = next(resource for resource in resources if resource["resourceId"] == "redis")
 endpoint = next(endpoint["uri"] for endpoint in store["endpoints"] if endpoint["name"] == "tcp")
