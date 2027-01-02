@@ -1011,6 +1011,15 @@
           "stopTimeoutSeconds": 900,
           "mode": "source",
           "daprRuntimeVersion": "1.18.1"
+        },
+        {
+          "name": "platform-candidate",
+          "executor": "mtp",
+          "entry": "tests/Hexalith.Memories.Platform.CandidateTests/Hexalith.Memories.Platform.CandidateTests.csproj",
+          "reportFormat": "trx",
+          "executionTimeoutSeconds": 300,
+          "stopTimeoutSeconds": 90,
+          "mode": "package"
         }
       ]
     }

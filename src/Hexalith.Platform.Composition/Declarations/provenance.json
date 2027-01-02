@@ -1,24 +1,24 @@
 {
   "eventstore": {
     "repository": "Hexalith.EventStore",
-    "version": "8.2.0",
-    "commit": "73f7c664e8323be142acf45e5019de3c5e33e31b",
+    "version": "8.2.2",
+    "commit": "8661a6bb00d325b47e5790bdee3bf254c1a3d1ea",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "cc81780f0d8343e67387ee916c824df08f9a7eb0c805cedb8accd9de6c26bb53"
   },
   "tenants": {
     "repository": "Hexalith.Tenants",
-    "version": "8.3.0",
-    "commit": "af1710e947f07d5ce9246f918215cc526302d271",
+    "version": "8.3.1",
+    "commit": "d1bb61803ca8d22bf77085546307c7121498c6f1",
     "source": "module/hexalith.module-manifest.v2.json",
     "sha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3"
   },
   "memories": {
     "repository": "Hexalith.Memories",
-    "version": "4.6.0",
-    "commit": "a276183a4dcd3d92202ba6265d991620ff904448",
+    "version": "4.7.0",
+    "commit": "f816920c839893ced2eefa924e9ab67d160dd6f1",
     "source": "module/hexalith.module-manifest.v2.json",
-    "sha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65"
+    "sha256": "309472350b25bb265584de0e12d15560da379590e24aaf60d50fec916d99a648"
   },
   "parties": {
     "repository": "Hexalith.Parties",
