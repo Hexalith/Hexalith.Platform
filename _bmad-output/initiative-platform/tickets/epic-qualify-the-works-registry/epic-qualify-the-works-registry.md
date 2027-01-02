@@ -15,7 +15,7 @@ status: in-progress
 
 ## Description
 
-**31 December 2026 · [13.18 package eligibility](#reassess-1318) remains blocked.** EventStore 8.1.0 passed producer qualification. No reviewed Works release qualifies the synchronized product. The standard pipeline permits operations outside the proposed 1B/2B/3B scope. [Three policy decisions](#owner-decisions-for-readiness) are still missing. Keep [13.13 readiness](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) held and Step 5b **NO-GO**. See the [board](#board-reconciliation) and [historical offline results](epic-qualify-the-works-registry-result.md).
+**31 December 2026 · [Campaign policy approved](#owner-decisions-for-readiness) for replanning and offline engineering preparation only.** EventStore 8.1.0 passed producer qualification. [13.18 package eligibility](#reassess-1318) remains blocked on exact inputs, enforcement and protected review. Keep [13.13 readiness](tickets/story-check-registry-readiness-and-redact-evidence-automatically.md) held and Step 5b **NO-GO**. See the [offline work order](#offline-engineering-preparation) and [board](#board-reconciliation).
 
 ## Outcome
 
@@ -113,6 +113,9 @@ Verify the bundle digest, prerequisite, commit, tree and [eight guard hashes](..
 - Source conflict: 2026-12-31. The standard Builds and CiCd hold lifts allow draft completion and automatic delivery. The Works publication requirement still requires exact-candidate parity. Neither change establishes permission to qualify packages ahead of the held race.
 - Decision: 2026-12-31. Resume 13.18 for reassessment only under the [December 27 handoff](../../../../../works/_bmad-output/initiative-works/tickets/epic-authoritative-work-trees-and-child-recovery/epic-authoritative-work-trees-and-child-recovery.md#story-61-cross-repository-qualification). Apply E13-REQ-06 and withhold until the owners resolve the scope and enforcement together. Preserve the 21 completed stories, existing plans, requirements, invariants, companions and order. No new story, packet, implementation, rollback or operational approval. Align the held deployment and joint review with 21 intents, seven grants and both 55-row starts. Carry the seventh Works observation forward after the original six.
 
+- Decision: 2026-12-31. The owner of Works, Builds and CiCd approved [1B, 2B and 3B](#release-dependency) for the Works 6.1 campaign. Retain EventStore 8.1.0 at `9a7bdde3d0a35aca1f08101754628cdf54eaeacf`. Limit the exception to the five packages and one reviewed immutable Works product. This resolves the policy direction raised on December 26. Authorize replanning and offline engineering preparation only. Preserve full runtime qualification, all existing holds, plans, requirements and story order. Reuse 13.18 for this preparation. No new story or release selection.
+- Decision: 2026-12-31. Retain the 13.18 block first recorded December 24 and the independent 13.13 hold recorded December 26. Update their reasons to reflect the settled scope. The three protected records and independent review remain outstanding.
+
 ## Caller work order
 
 All rows bind INV-1–INV-4. The 21 completed offline stories remain done. They supply evidence to [13.1 · Development caller](tickets/story-authorize-a-development-ui-caller-across-works-restarts.md), whose plan and acceptance criteria remain unchanged. Review satisfies ordinary board dependencies only. The original caller, deployment and joint acceptance sequence still governs live work.
@@ -154,7 +157,7 @@ All rows bind INV-1–INV-4. The 21 completed offline stories remain done. They 
 
 ## Release dependency
 
-**25 December 2026 · Planning and preparation only.** The contributor's earlier “I approve” covered the [Platform design](../../../../docs/implementation/story-13-18-release-decision.md) (SHA-256 `c652987cafe51895a8ad12d6c1f6841dc526d92de98d07bd30db784181df35cd`). The following decisions settle the implementation direction. The [owner request](../../../../docs/implementation/story-13-18-release-approval-request.md) remains unsigned and unsent. **Works, Builds and CiCd each remain WITHHELD with `allowedActions = []`.**
+**31 December 2026 · Approved campaign scope.** The owner adopted the following rules for offline preparation. The [December 25 design](../../../../docs/implementation/story-13-18-release-decision.md) and [unsigned request](../../../../docs/implementation/story-13-18-release-approval-request.md) remain historical inputs. No protected action is authorized.
 
 | Decision | Required behavior |
 | --- | --- |
@@ -162,7 +165,7 @@ All rows bind INV-1–INV-4. The 21 completed offline stories remain done. They 
 | **2B · Builds** | `works-package-create-only/v1` permits consideration of creation only. Build once at the computed stable successor, verify and retain the exact packages and symbols, then use those same bytes for any separately authorized publication. Require the exact current main commit/tree, accepted delivery, ordinary successful push or manual `ci.yml` and a distinct successful `custom-package-inputs` check on the latest issued manual main attempt. Bind the report, provenance, immutable artifact and predecessor. Reject repacks, every draft resumption, direct completion and retries, including nightly requests and older targets. |
 | **3B · CiCd** | Ordinary blocking push and PR CI stays automatic. Only manual `qualification.yml` on exact `refs/heads/main` can select `package-inputs` by default or explicitly. No nightly qualification. Full `platform-parity` remains disabled even on explicit dispatch while held. Preserve the future explicit job and all its prerequisites. Block unsafe delivery, central release dispatch and rollback independently. |
 
-**Policy boundary.** 3B supersedes the [earlier nightly proposal](../../../../docs/works-host-parity.md#qualification-cadence-and-command-evidence) for this design. The [17 November Works publication rule](../../../../../works/_bmad-output/implementation-artifacts/spec-reduce-works-ci-duration.md) still requires complete qualification before publication unless the owners establish an applicable, narrower package scope. If full parity applies to these packages, withhold release. Never run the race to clear the hold. Reject Works `v2.2.1`, the three-file proposal and placeholder tags.
+**Policy boundary.** Apply the narrow package exception only to this campaign and only under all three controls together. Preserve the [Works publication rule](../../../../../works/_bmad-output/implementation-artifacts/spec-reduce-works-ci-duration.md) for all other cases. 3B supersedes the [earlier nightly proposal](../../../../docs/works-host-parity.md#qualification-cadence-and-command-evidence) for this design. No release may rely on this planning record. Never run the race to clear the hold. Reject Works `v2.2.1`, the three-file proposal and placeholder tags.
 
 **Runtime and production.** Require successful push CI and complete qualification on the exact current main commit before protected production. Preserve [canonical parity](../../../../docs/works-host-parity.md#canonical-local-and-ci-profiles), all R1–R11 and 44 proofs, both SDK callbacks, restart, Agents Full refusal and green LocalScaffold, the [later Works race](tickets/story-record-joint-acceptance-of-the-works-registry-candidate.md#downstream-contract-for-works-only) exactly once, four drained histories, the six ordered state records followed by `child-conflict-replayed`, same-run ledger/XML integrity and complete fleet rollback. Package evidence earns no parity, writer, candidate or production credit.
 
@@ -172,7 +175,7 @@ As of 2026-12-31, all 21 offline stories (`13.4`–`13.12`, `13.19`–`13.30`) a
 
 | Story | Main board and evidence to reuse | Remaining work |
 | --- | --- | --- |
-| [13.18 · Eligibility](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md) | Blocked. Preserve the 919-case diagnostic and the obsolete 13.27 packet as negative controls. | Works must settle scope first. Require [current owner records and independent review](#owner-decisions-for-readiness) before any separate readiness clearance. |
+| [13.18 · Eligibility](tickets/story-qualify-works-package-inputs-independently-of-the-race-result.md) | Blocked. Preserve the 919-case diagnostic and the obsolete 13.27 packet as negative controls. | Scope settled. Require [current owner records and independent review](#owner-decisions-for-readiness) before any separate readiness clearance. |
 | [13.19–13.27 · Package eligibility prep](epic-qualify-the-works-registry-result.md) | `done` (2026-12-26). Historical offline evidence preserved untouched (`13.27` hashes pinned by `13.30`; `13.23` helper in `../platform-registry-13-23`; `13.25`/`13.26` hardening items in `deferred-work.md`). | No offline work open. |
 | [13.28–13.30 · CiCd 3B follow-ups](review/13-30-advisory-comparison.json) | `done` (2026-12-26). Proved controller fallback stop, held delivery on `5e4a1974 / v6.24.0`, and staleness refusal of `13.27` (plus separate assessment of `2e9c56c8 / v6.24.1`). | Complete. No additional build authorized. |
 
@@ -184,7 +187,7 @@ The two missing receipts were copied byte-for-byte from [Platform 13.21](../../.
 
 **What changed.** The [Builds standard release change](https://github.com/Hexalith/Hexalith.Builds/commit/f2b7186a7c9e95a74236320d12aa7ef2db4b38e5) in v6.24.3 and [CiCd hold removal](https://github.com/Hexalith/Hexalith.CiCd/commit/63365fc1bdcffc406981d520370208be1cd1eb7e) superseded the old operational stops for ordinary releases. They did not approve the [pre-parity design](#release-dependency). The [17 November decision](https://github.com/Hexalith/Hexalith.Works/blob/b3d9c02febfbdd2c90ac703cb79a919dcc6a46eb/_bmad-output/implementation-artifacts/spec-reduce-works-ci-duration.md#L22), [20 November FR-24](https://github.com/Hexalith/Hexalith.Works/blob/b3d9c02febfbdd2c90ac703cb79a919dcc6a46eb/_bmad-output/initiative-works/prd-works-2026-06-14/prd-works-2026-06-14.md#L437) and [Works release instructions](https://github.com/Hexalith/Hexalith.Works/blob/b3d9c02febfbdd2c90ac703cb79a919dcc6a46eb/README.md#L58) still require ordinary integration and full hosted parity on the exact candidate before publication.
 
-**Disposition.** No applicable exception or authenticated replacement was found. Retain 1B as a conditional five-package scope, 2B as its create-only safeguard and 3B as its delivery and trigger safeguards. None is approved or enforced end to end. A verified compliant stable set could avoid a new release. No such set has been shown for 8.1.0. If full parity applies and no safe reuse exists, stop. Never run parity to obtain its own prerequisite.
+**Disposition.** The owner subsequently selected all three controls for Works 6.1. The ordinary release path cannot enforce this exception. No qualifying stable Works set has been demonstrated for 8.1.0. Stop on any missing binding or proof. Keep full runtime qualification independent.
 
 #### Verified producer evidence
 
@@ -217,19 +220,19 @@ The two Builds releases selecting 8.1.0 each had two signed tools and 374 payloa
 
 #### Owner decisions for readiness
 
-**All three decisions remain WITHHELD.** No authenticated owner decision is on file for the proposed selection. The unsigned worksheets default to `WITHHELD` and authorize no actions. They do not establish that an owner refused.
+**All three campaign choices are approved. Protected authorization remains WITHHELD.** The owner confirmed all three roles in one planning decision on 31 December. The exact product, enforcing revision, proposed delivery and common protected selection are still unbound.
 
-| Owner | Disposition | Missing evidence |
+| Owner | Approved for this campaign | Still required for protected review |
 | --- | --- | --- |
-| Works release owner (1B) | **WITHHELD** | Applicable publication policy and an eligible immutable product |
-| Builds release owner (2B) | **WITHHELD** | Enforcing revision and proof of single-use custody of the verified archives |
-| CiCd delivery owner (3B) | **WITHHELD** | Complete protected delivery, trigger restrictions and a verified safe rollback |
+| Works · 1B | Qualify the [five packages](#release-dependency) together before parity on one reviewed immutable product using EventStore 8.1.0 | Bind the scope under FR-24 to that exact product and verified graph |
+| Builds · 2B | Create only, verify once and reuse the original packages and symbols | Prove release enforcement and single-use custody for all ten archives |
+| CiCd · 3B | Automatic ordinary CI, manual main package qualification only, parity disabled while held | Verify complete delivery, independent trigger restrictions and a safe rollback |
 
-Resolve Works scope first. Each owner must choose verified stable reuse, the scoped pre-parity route, an explicit replacement with the governing policy and equivalent evidence for every displaced control, or refusal. A replacement that changes the agreed criteria needs explicit reconciliation before review. Ordinary release success alone cannot establish eligibility.
+No package version, Git revision of the Works product, operator or release window is approved by implication. Record three separate authenticated role decisions on one fresh request. The [approval procedure](../../../../docs/implementation/story-13-1-approval-templates.md#minimum-human-actions) permits one person to act in each role they hold. Verify each role independently. Keep `qualifying=false`, `publication=withheld` and `allowedActions=[]` throughout preparation.
 
 ##### Works release owner · 1B
 
-**Does an applicable policy allow the [five named packages](#release-dependency) from one frozen Works product using EventStore 8.1.0 before full parity?** Cite the authority and exact scope under FR-24 or withhold.
+**Scope settled.** Carry the campaign exception into the protected Works record with its policy reference and the exact immutable inputs.
 
 - For reuse, identify the compliant stable bytes, tag, producer and qualifying delivery.
 - For new creation, bind commit/tree, all direct dependencies, retained Platform test reference, versions and predecessors, immutable action and verifier, test inventory, five consumers, operator, fleet rollback owner and old-reader exclusion.
@@ -237,7 +240,7 @@ Resolve Works scope first. Each owner must choose verified stable reuse, the sco
 
 ##### Builds release owner · 2B
 
-**Can the proposed release enforce [create only](#release-dependency) before any delivery change?**
+**Enforce [create only](#release-dependency) before any delivery change.**
 
 - The [hosted resolver](https://github.com/Hexalith/Hexalith.Builds/blob/a075c39633016a6fd249d6afef4a844c9b009f50/Github/lib/release_state.py#L444-L519) supplies no Works review. Create checks delivery and ordinary CI. Complete can select a marked ancestor without those checks. [Package preparation](https://github.com/Hexalith/Hexalith.Builds/blob/a075c39633016a6fd249d6afef4a844c9b009f50/Github/prepare/prepare_linux.py#L34-L35) remains offline.
 - Supply enforcing revision/tree, release and pins, trusted issuers, immutable product export, switch owner, operator, rollback owner and stop/revocation procedure.
@@ -245,12 +248,27 @@ Resolve Works scope first. Each owner must choose verified stable reuse, the sco
 
 ##### CiCd delivery owner · 3B
 
-**Can the proposed render protect held work across every trigger and rollback?**
+**Demonstrate the hold across every trigger, transition and rollback.**
 
 - [Delivered CI](https://github.com/Hexalith/Hexalith.Works/blob/b3d9c02febfbdd2c90ac703cb79a919dcc6a46eb/.github/workflows/ci.yml) automatically selects parity after ordinary CI on PR, main push and dispatch, including delivery and coordinator changes. No manual package workflow or seventh preparation pin exists.
 - Bind renderer/setup and delivery commits, trees and hashes, seven enforcing pins, isolated SDK guards (currently 11.0.101), controller and [bootstrap](https://github.com/Hexalith/Hexalith.CiCd/blob/33d284fc629d55a2d4e1b0f397afad559a03a40d/.github/workflows/deliver.yml#L220) `03d130f8`, environment, evidence route, operator and rollback owner.
 - Prove ordinary blocking CI, manual main package selection only, explicit parity disabled and independent stops for fallback, in-flight work, partial delivery, direct and [nightly release](https://github.com/Hexalith/Hexalith.CiCd/blob/33d284fc629d55a2d4e1b0f397afad559a03a40d/docs/nightly.md), publication and unsafe rollback. Supply a separately tested safe rollback or withhold.
 - Revalidate the [four scan fingerprints](https://github.com/Hexalith/Hexalith.CiCd/blob/33d284fc629d55a2d4e1b0f397afad559a03a40d/tools/scan_discovery.py#L349-L355) against the changed workflow, action, preparation and coordinator. [Callback uploads](https://github.com/Hexalith/Hexalith.Works/blob/b3d9c02febfbdd2c90ac703cb79a919dcc6a46eb/.github/actions/platform-parity/action.yml#L53) now include the missing glob. Still require physical same-run proof on both starts.
+
+#### Offline engineering preparation
+
+Use the [December 31 inputs](#release-and-delivery-checks) as comparison points. Reuse the 21 completed stories within their original limits. Work only on isolated exports under `run-with-temp` with local objects, inert readers and recording sinks. No dependency or effective policy change, active workflow edit, commit, push, delivery, release, dispatch, service, Registry write, parity, race or recovery XML.
+
+| Order | Existing work to reuse | Required offline result |
+| --- | --- | --- |
+| 1 · Builds | 13.19, 13.20, 13.24 | Compare the ordinary resolver with the reviewed path. Demonstrate refusal without trusted evidence on Create, every draft target and publisher handoff. Preserve standard behavior outside the campaign. Exercise missing and superseded attempts, revocation after waits and archive substitution. |
+| 2 · CiCd | 13.21, 13.26, 13.28–13.30 | Against the enforcing Builds proposal, repeat the complete seven-pin comparison, 25 trigger cases, 128 pin combinations and eight partial transitions. Verify fallback, nightly, direct dispatch and rollback cannot start held work. Retain ordinary blocking CI. |
+| 3 · Works | 13.22, 13.25 | Reconcile the five-package manifest, dependency graph, consumer and G5 inventories against the selected producer. Preserve the Platform test reference and identify harness gaps before freeze. Compare catalog options without adopting one. |
+| 4 · Platform | 13.23, 13.27, 13.30 | Recheck caller evidence. Assemble a fresh common selection only after immutable owner inputs exist. Refuse missing values and all historical requests. Keep protected review separate from offline evidence. |
+
+**Offline baseline · 31 December.** In network-isolated exports, 24 tests passed with no skips. Platform `afa3e99b` passed nine worksheet checks, Builds `a075c396` ten staging tests, Works `b3d9c02f` two mocked caller tests and CiCd `33d284fc` three dispatch and identity tests. These check existing components only.
+
+A six-case inert probe of Builds `release_state.resolve` supplied simulated Git history, delivery and CI responses. With no Works review, the enabled standard path selected Create with one delivery and one CI check. It selected Complete for both a current and an ancestor draft with zero such checks. An incomplete review object withheld all three. This reproduces the first enforcement gap. Require the protected route to refuse absent review independently of whether a caller supplies a review object. No artifact was issued or consumed.
 
 #### Independent review and hold sequence
 
@@ -321,4 +339,4 @@ Apply the [verification conventions](#verification-conventions) to these inputs.
 
 ## Next development prompt
 
-**None.** The next input is the Works release owner’s [scope ruling](#owner-decisions-for-readiness). No 13.31 refresh, workflow change or development start. Keep 13.1 open in review, 13.18 blocked, 13.13–13.17, 13.2 and 13.3 held, and Step 5b **NO-GO**.
+**Offline preparation only.** Use the [Builds refusal cases](#offline-engineering-preparation) to assess proposed enforcement. Keep the 13.27 packet sealed. No active implementation or release work is authorized. Keep 13.1 open in review, 13.18 blocked, 13.13–13.17, 13.2 and 13.3 held, and Step 5b **NO-GO**.

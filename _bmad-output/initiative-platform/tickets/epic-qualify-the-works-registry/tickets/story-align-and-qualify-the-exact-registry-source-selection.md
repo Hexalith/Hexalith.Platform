@@ -43,7 +43,7 @@ The board hold and the protected decision are separate. Verify both before actin
 | --- | --- |
 | Approved stable inputs | Verify committed direct links, delivered CiCd bytes, release tags, archives, tool, declarations, locks, SDK defaults, apphost pins, catalog counts and eight re-reviewed guards. |
 | Product versus coordinator | Platform pins the clean deployed Works product. Its distinct coordinator selects that Platform commit. Reject any unexplained product delta. |
-| Release and source builds plus exact-source CI | Require joined HTTP and startup inventories, prebuild and launcher byte checks, no missing suites or skips, owner G1, AD-26 and G5 evidence and matching 20-intent catalogs. |
+| Release and source builds plus exact-source CI | Require joined HTTP and startup inventories, prebuild and launcher byte checks, no missing suites or skips, owner G1, AD-26 and G5 evidence and matching 21-intent catalogs with all seven Registry grants, including `works.registry-conflict`. Verify [live replay](story-qualify-the-live-registry-before-the-works-race.md#verification) separately in 13.2. |
 | Changed candidate, provider, merge result or newer failed attempt | Invalidate dependent evidence, repeat affected checks and require fresh agreement. Local audit confers no candidate acceptance. |
 
 Verify by running the following checks from Platform under the [verification conventions](../epic-qualify-the-works-registry.md#verification-conventions). These commands are gated. New commands and suites are deliverables of this ticket or its prerequisites.

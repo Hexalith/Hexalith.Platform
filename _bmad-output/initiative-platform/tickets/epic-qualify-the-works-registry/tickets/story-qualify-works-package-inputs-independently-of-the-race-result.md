@@ -6,8 +6,8 @@ interactive: false
 review: high
 review_model: "session model"
 baseline_revision: "f52027da10aa4ae0c4f3f605bd77339b50854c4d"
-blocked_at: "2026-12-24"
-blocked_reason: "Works CI requires the held race. No applicable Works, Builds and CiCd release decision, gated resolver or hosted product staging exists."
+blocked_at: "2026-12-31"
+blocked_reason: "1B/2B/3B approved for Works 6.1 offline preparation only. Missing immutable EventStore 8.1.0-aligned Works product, enforcing Builds and safe CiCd delivery, three authenticated records for one selection and independent positive review."
 ---
 
 ## Decision for readiness
