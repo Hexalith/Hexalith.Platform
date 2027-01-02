@@ -1,5 +1,7 @@
 namespace Hexalith.Platform.Composition.Tests;
 
+using System.Reflection;
+using System.Runtime.Loader;
 using System.Text.Json;
 using Aspire.Hosting;
 using Aspire.Hosting.ApplicationModel;
@@ -15,7 +17,7 @@ using Shouldly;
 public sealed class PlatformTestEnvironmentProvisioningTests
 {
     [Fact]
-    public async Task ProvisioningManifestResolvesNonCompleteClosureStartupTaskAndLiveRunnerToolingAsync()
+    public async Task ProvisioningManifestResolvesNonCompleteClosureAndStartupTaskAsync()
     {
         string root = PlatformTestRepository.Root;
         string manifest = Path.Combine(root, "eng/test-environment-provisioning/manifest.v2.json");
@@ -63,12 +65,248 @@ public sealed class PlatformTestEnvironmentProvisioningTests
         {
             if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true);
         }
+    }
 
-        using PlatformPublishedValidationRuntime.LiveRunnerTooling runner = PlatformPublishedValidationRuntime.ResolveLiveRunner(root);
-        File.Exists(runner.AppHostPath).ShouldBeTrue();
-        File.Exists(runner.CliPath).ShouldBeTrue();
-        Path.GetFileName(runner.AppHostPath).ShouldBe("Hexalith.Builds.Module.AppHost.dll");
-        Path.GetFileName(runner.CliPath).ShouldBe("Hexalith.Builds.Module.Cli.dll");
+    [Fact]
+    public void LiveRunnerResolutionEnforcesPairingPrecedenceVersionAgreementAndDisposal()
+    {
+        const string Framework = "net11.0";
+        const string ToolVersion = "6.28.0";
+        const string Range = "[6.28.0, 7.0.0-0)";
+        const string CurrentCommit = "50bc1e26ce3771775bb7be1ad49bb38692de382a";
+        const string StaleAppHostCommit = "7f73f9b1b5930f1dd14db682aabde5a09117af94";
+        const string StaleCliCommit = "29b3dcba9735912b0e321dc5b2287313eb6d490e";
+        const string SiblingCommit = "abcdef0123456789abcdef0123456789abcdef01";
+        string publishedCurrent = ToolVersion + "+" + CurrentCommit;
+        string debugCurrent = "1.0.0-20270102123647+" + CurrentCommit;
+
+        string fixtureRoot = Path.Combine(Path.GetTempPath(), "platform-live-runner-resolution-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Dictionary<string, string?> versions = new(StringComparer.Ordinal);
+            string Touch(string path, string? version)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, "stub");
+                string full = Path.GetFullPath(path);
+                versions[full] = version;
+                return full;
+            }
+
+            string? ReadVersion(string path) => versions.GetValueOrDefault(Path.GetFullPath(path));
+
+            // 1. Published Release precedence: explicit PublishedToolRoot beats NuGet package cache.
+            string publishedRoot = Path.Combine(fixtureRoot, "published");
+            string publishedAppHost = Touch(Path.Combine(publishedRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), publishedCurrent);
+            string publishedCli = Touch(Path.Combine(publishedRoot, "Hexalith.Builds.Module.Cli.dll"), publishedCurrent);
+            string packageRoot = Path.Combine(fixtureRoot, "nuget");
+            string nugetToolRoot = Path.Combine(packageRoot, "hexalith.builds.module.cli", ToolVersion, "tools", Framework, "any");
+            string nugetAppHost = Touch(Path.Combine(nugetToolRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), publishedCurrent);
+            string nugetCli = Touch(Path.Combine(nugetToolRoot, "Hexalith.Builds.Module.Cli.dll"), publishedCurrent);
+
+            (string resolvedAppHost, string resolvedCli) = PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: Path.Combine(fixtureRoot, "missing-builds"),
+                    Framework: Framework,
+                    SourceMode: false,
+                    PublishedToolRoot: publishedRoot,
+                    ToolingDirectory: null,
+                    PackageRoot: packageRoot,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: publishedCurrent,
+                    ConfiguredAppHost: null,
+                    ReadProductVersion: ReadVersion));
+            resolvedAppHost.ShouldBe(publishedAppHost);
+            resolvedCli.ShouldBe(publishedCli);
+
+            // 2. Release never falls back to Debug source binaries even when commit matches.
+            string releaseBuildsRoot = Path.Combine(fixtureRoot, "release-builds");
+            _ = Touch(Path.Combine(releaseBuildsRoot, "src", "hosts", "Hexalith.Builds.Module.AppHost", "bin", "Debug", Framework, "Hexalith.Builds.Module.AppHost.dll"), "1.0.0+" + CurrentCommit);
+            _ = Touch(Path.Combine(releaseBuildsRoot, "src", "libraries", "Hexalith.Builds.Module.Cli", "bin", "Debug", Framework, "Hexalith.Builds.Module.Cli.dll"), "1.0.0+" + CurrentCommit);
+            Should.Throw<InvalidOperationException>(() => PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: releaseBuildsRoot,
+                    Framework: Framework,
+                    SourceMode: false,
+                    PublishedToolRoot: null,
+                    ToolingDirectory: null,
+                    PackageRoot: Path.Combine(fixtureRoot, "empty-nuget"),
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: "1.0.0+" + CurrentCommit,
+                    ConfiguredAppHost: null,
+                    ReadProductVersion: ReadVersion)));
+
+            // 3. Debug skips stale source binaries and falls back to commit-matched NuGet published pair.
+            string staleBuildsRoot = Path.Combine(fixtureRoot, "stale-builds");
+            _ = Touch(Path.Combine(staleBuildsRoot, "src", "hosts", "Hexalith.Builds.Module.AppHost", "bin", "Debug", Framework, "Hexalith.Builds.Module.AppHost.dll"), "1.0.0+" + StaleAppHostCommit);
+            _ = Touch(Path.Combine(staleBuildsRoot, "src", "libraries", "Hexalith.Builds.Module.Cli", "bin", "Debug", Framework, "Hexalith.Builds.Module.Cli.dll"), "1.0.0-20261227221618+" + StaleCliCommit);
+            (resolvedAppHost, resolvedCli) = PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: staleBuildsRoot,
+                    Framework: Framework,
+                    SourceMode: true,
+                    PublishedToolRoot: null,
+                    ToolingDirectory: null,
+                    PackageRoot: packageRoot,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: debugCurrent,
+                    ConfiguredAppHost: null,
+                    ReadProductVersion: ReadVersion));
+            resolvedAppHost.ShouldBe(nugetAppHost);
+            resolvedCli.ShouldBe(nugetCli);
+
+            // 4. Debug prefers matching fresh source pair from resolved sibling BuildsRoot over NuGet.
+            string siblingBuildsRoot = Path.Combine(fixtureRoot, "sibling-builds");
+            string siblingAppHost = Touch(Path.Combine(siblingBuildsRoot, "src", "hosts", "Hexalith.Builds.Module.AppHost", "bin", "Debug", Framework, "Hexalith.Builds.Module.AppHost.dll"), "1.0.0-20270102123640+" + SiblingCommit);
+            string siblingCli = Touch(Path.Combine(siblingBuildsRoot, "src", "libraries", "Hexalith.Builds.Module.Cli", "bin", "Debug", Framework, "Hexalith.Builds.Module.Cli.dll"), "1.0.0-20270102123645+" + SiblingCommit);
+            (resolvedAppHost, resolvedCli) = PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: siblingBuildsRoot,
+                    Framework: Framework,
+                    SourceMode: true,
+                    PublishedToolRoot: null,
+                    ToolingDirectory: null,
+                    PackageRoot: packageRoot,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: "1.0.0-20270102123647+" + SiblingCommit,
+                    ConfiguredAppHost: null,
+                    ReadProductVersion: ReadVersion));
+            resolvedAppHost.ShouldBe(siblingAppHost);
+            resolvedCli.ShouldBe(siblingCli);
+
+            // 5. HEXALITH_G4_APPHOST resolves its own paired CLI in a clean environment with no other roots.
+            string customRoot = Path.Combine(fixtureRoot, "custom-tool");
+            string customAppHost = Touch(Path.Combine(customRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), publishedCurrent);
+            string customCli = Touch(Path.Combine(customRoot, "Hexalith.Builds.Module.Cli.dll"), publishedCurrent);
+            (resolvedAppHost, resolvedCli) = PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: Path.Combine(fixtureRoot, "absent"),
+                    Framework: Framework,
+                    SourceMode: false,
+                    PublishedToolRoot: null,
+                    ToolingDirectory: null,
+                    PackageRoot: null,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: publishedCurrent,
+                    ConfiguredAppHost: customAppHost,
+                    ReadProductVersion: ReadVersion));
+            resolvedAppHost.ShouldBe(customAppHost);
+            resolvedCli.ShouldBe(customCli);
+
+            // 6. HEXALITH_G4_APPHOST resolves paired source sibling CLI in Debug mode.
+            (resolvedAppHost, resolvedCli) = PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: Path.Combine(fixtureRoot, "absent"),
+                    Framework: Framework,
+                    SourceMode: true,
+                    PublishedToolRoot: null,
+                    ToolingDirectory: null,
+                    PackageRoot: null,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: "1.0.0-20270102123647+" + SiblingCommit,
+                    ConfiguredAppHost: siblingAppHost,
+                    ReadProductVersion: ReadVersion));
+            resolvedAppHost.ShouldBe(siblingAppHost);
+            resolvedCli.ShouldBe(siblingCli);
+
+            // 7. HEXALITH_G4_APPHOST fails fast naming the variable when target is missing.
+            InvalidOperationException missingOverride = Should.Throw<InvalidOperationException>(() => PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: siblingBuildsRoot,
+                    Framework: Framework,
+                    SourceMode: false,
+                    PublishedToolRoot: publishedRoot,
+                    ToolingDirectory: null,
+                    PackageRoot: packageRoot,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: publishedCurrent,
+                    ConfiguredAppHost: Path.Combine(fixtureRoot, "does-not-exist", "Hexalith.Builds.Module.AppHost.dll"),
+                    ReadProductVersion: ReadVersion)));
+            missingOverride.Message.ShouldContain("HEXALITH_G4_APPHOST");
+
+            // 8. HEXALITH_G4_APPHOST never crosses with an unrelated CLI from publishedRoot/packageRoot.
+            string orphanAppHost = Touch(Path.Combine(fixtureRoot, "orphan-override", "g4-host", "Hexalith.Builds.Module.AppHost.dll"), publishedCurrent);
+            InvalidOperationException orphanOverride = Should.Throw<InvalidOperationException>(() => PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: siblingBuildsRoot,
+                    Framework: Framework,
+                    SourceMode: false,
+                    PublishedToolRoot: publishedRoot,
+                    ToolingDirectory: null,
+                    PackageRoot: packageRoot,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: publishedCurrent,
+                    ConfiguredAppHost: orphanAppHost,
+                    ReadProductVersion: ReadVersion)));
+            orphanOverride.Message.ShouldContain("HEXALITH_G4_APPHOST");
+
+            // 9. HEXALITH_G4_APPHOST refuses a version-mismatched paired CLI.
+            string mismatchedRoot = Path.Combine(fixtureRoot, "mismatched-override");
+            string mismatchedAppHost = Touch(Path.Combine(mismatchedRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), publishedCurrent);
+            _ = Touch(Path.Combine(mismatchedRoot, "Hexalith.Builds.Module.Cli.dll"), "6.27.1+" + StaleCliCommit);
+            InvalidOperationException mismatchedOverride = Should.Throw<InvalidOperationException>(() => PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: siblingBuildsRoot,
+                    Framework: Framework,
+                    SourceMode: false,
+                    PublishedToolRoot: publishedRoot,
+                    ToolingDirectory: null,
+                    PackageRoot: packageRoot,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: publishedCurrent,
+                    ConfiguredAppHost: mismatchedAppHost,
+                    ReadProductVersion: ReadVersion)));
+            mismatchedOverride.Message.ShouldContain("HEXALITH_G4_APPHOST");
+
+            // 10. Split published pair in default candidates is refused.
+            string splitRoot = Path.Combine(fixtureRoot, "split-published");
+            _ = Touch(Path.Combine(splitRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), publishedCurrent);
+            _ = Touch(Path.Combine(splitRoot, "Hexalith.Builds.Module.Cli.dll"), "6.27.1+" + CurrentCommit);
+            Should.Throw<InvalidOperationException>(() => PlatformPublishedValidationRuntime.ResolveLiveRunnerPaths(
+                new PlatformPublishedValidationRuntime.LiveRunnerResolutionOptions(
+                    BuildsRoot: Path.Combine(fixtureRoot, "absent"),
+                    Framework: Framework,
+                    SourceMode: false,
+                    PublishedToolRoot: splitRoot,
+                    ToolingDirectory: null,
+                    PackageRoot: null,
+                    ToolVersion: ToolVersion,
+                    ToolVersionRange: Range,
+                    LoadedToolingVersion: publishedCurrent,
+                    ConfiguredAppHost: null,
+                    ReadProductVersion: ReadVersion)));
+
+            // 11. LiveRunnerTooling scopes resolution to Hexalith.Builds.Module.Cli and cleanly unhooks on idempotent Dispose().
+            AssemblyLoadContext isolatedContext = new("live-runner-tooling-test", isCollectible: true);
+            try
+            {
+                using (PlatformPublishedValidationRuntime.LiveRunnerTooling tooling = new(customAppHost, customCli, isolatedContext))
+                {
+                    Should.Throw<BadImageFormatException>(() => isolatedContext.LoadFromAssemblyName(new AssemblyName("Hexalith.Builds.Module.Cli")));
+                    Should.Throw<FileNotFoundException>(() => isolatedContext.LoadFromAssemblyName(new AssemblyName("Hexalith.Platform.NonExistent.Probe")));
+                    tooling.Dispose();
+                    tooling.Dispose();
+                    Should.Throw<FileNotFoundException>(() => isolatedContext.LoadFromAssemblyName(new AssemblyName("Hexalith.Builds.Module.Cli")));
+                }
+            }
+            finally
+            {
+                isolatedContext.Unload();
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(fixtureRoot)) Directory.Delete(fixtureRoot, recursive: true);
+        }
     }
 
     [Fact]

@@ -15,17 +15,19 @@ internal static class PlatformPublishedValidationRuntime
     /// <summary>Resolved Builds AppHost and CLI assembly pair with scoped CLI resolution for in-process live runner proofs.</summary>
     internal sealed class LiveRunnerTooling : IDisposable
     {
+        private readonly AssemblyLoadContext _loadContext;
         private readonly Func<AssemblyLoadContext, AssemblyName, Assembly?> _resolver;
         private int _disposed;
 
-        internal LiveRunnerTooling(string appHostPath, string cliPath)
+        internal LiveRunnerTooling(string appHostPath, string cliPath, AssemblyLoadContext? loadContext = null)
         {
             AppHostPath = appHostPath;
             CliPath = cliPath;
+            _loadContext = loadContext ?? AssemblyLoadContext.Default;
             _resolver = (context, name) => string.Equals(name.Name, "Hexalith.Builds.Module.Cli", StringComparison.Ordinal)
                 ? context.LoadFromAssemblyPath(cliPath)
                 : null;
-            AssemblyLoadContext.Default.Resolving += _resolver;
+            _loadContext.Resolving += _resolver;
         }
 
         internal string AppHostPath { get; }
@@ -36,71 +38,316 @@ internal static class PlatformPublishedValidationRuntime
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                AssemblyLoadContext.Default.Resolving -= _resolver;
+                _loadContext.Resolving -= _resolver;
             }
         }
     }
+
+    /// <summary>Inputs for resolving a compatible Builds AppHost and CLI binary pair.</summary>
+    internal sealed record LiveRunnerResolutionOptions(
+        string BuildsRoot,
+        string Framework,
+        bool SourceMode,
+        string? PublishedToolRoot,
+        string? ToolingDirectory,
+        string? PackageRoot,
+        string ToolVersion,
+        string ToolVersionRange,
+        string? LoadedToolingVersion,
+        string? ConfiguredAppHost,
+        Func<string, string?>? ReadProductVersion = null);
 
     /// <summary>Resolves the matching Builds AppHost and CLI binary for live runner proofs across Release/published and Debug/source builds.</summary>
     internal static LiveRunnerTooling ResolveLiveRunner(string platformRoot)
     {
-        string framework = TargetFramework();
         Assembly testAssembly = typeof(PlatformPublishedValidationRuntime).Assembly;
-        string? publishedToolRoot = Metadata(testAssembly, "PlatformTestPublishedToolRoot");
-        string? packageRoot = Metadata(testAssembly, "PlatformHistoricalPackageRoot");
-        bool sourceMode = string.Equals(Metadata(testAssembly, "PlatformTestSdkSourceMode"), "true", StringComparison.OrdinalIgnoreCase);
-        string? configuredAppHost = Environment.GetEnvironmentVariable("HEXALITH_G4_APPHOST");
+        LiveRunnerResolutionOptions options = new(
+            BuildsRoot: PlatformTestRepository.ReferenceRoot(platformRoot, "Hexalith.Builds"),
+            Framework: TargetFramework(),
+            SourceMode: string.Equals(Metadata(testAssembly, "PlatformTestSdkSourceMode"), "true", StringComparison.OrdinalIgnoreCase),
+            PublishedToolRoot: Metadata(testAssembly, "PlatformTestPublishedToolRoot"),
+            ToolingDirectory: Path.GetDirectoryName(typeof(CompositionEngine).Assembly.Location),
+            PackageRoot: Metadata(testAssembly, "PlatformHistoricalPackageRoot"),
+            ToolVersion: PlatformTestPins.ToolVersion,
+            ToolVersionRange: PlatformTestPins.ToolVersionRange,
+            LoadedToolingVersion: PlatformPartiesValidationContext.InformationalVersion(typeof(CompositionEngine).Assembly),
+            ConfiguredAppHost: Environment.GetEnvironmentVariable("HEXALITH_G4_APPHOST"));
+        (string appHostPath, string cliPath) = ResolveLiveRunnerPaths(options);
+        return new LiveRunnerTooling(appHostPath, cliPath);
+    }
 
-        List<(string AppHost, string Cli)> candidates = [];
-        if (!string.IsNullOrWhiteSpace(publishedToolRoot))
-        {
-            candidates.Add((Path.Combine(publishedToolRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), Path.Combine(publishedToolRoot, "Hexalith.Builds.Module.Cli.dll")));
-        }
+    /// <summary>Resolves verified AppHost and CLI paths according to mode, explicit override, and version/commit compatibility.</summary>
+    internal static (string AppHostPath, string CliPath) ResolveLiveRunnerPaths(LiveRunnerResolutionOptions options)
+    {
+        Func<string, string?> readVersion = options.ReadProductVersion
+            ?? (path => FileVersionInfo.GetVersionInfo(path).ProductVersion);
 
-        if (sourceMode)
+        if (!string.IsNullOrWhiteSpace(options.ConfiguredAppHost))
         {
-            candidates.Add((SourceAppHostPath(platformRoot), SourceCliPath(platformRoot, framework)));
-        }
-
-        if (Path.GetDirectoryName(typeof(CompositionEngine).Assembly.Location) is { Length: > 0 } toolingDir)
-        {
-            candidates.Add((Path.Combine(toolingDir, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), Path.Combine(toolingDir, "Hexalith.Builds.Module.Cli.dll")));
-        }
-
-        if (!string.IsNullOrWhiteSpace(packageRoot))
-        {
-            string nugetToolRoot = Path.Combine(packageRoot, "hexalith.builds.module.cli", PlatformTestPins.ToolVersion, "tools", framework, "any");
-            candidates.Add((Path.Combine(nugetToolRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"), Path.Combine(nugetToolRoot, "Hexalith.Builds.Module.Cli.dll")));
-        }
-
-        if (!sourceMode)
-        {
-            candidates.Add((SourceAppHostPath(platformRoot), SourceCliPath(platformRoot, framework)));
-        }
-
-        foreach ((string candidateAppHost, string candidateCli) in candidates)
-        {
-            string appHost = string.IsNullOrWhiteSpace(configuredAppHost) ? candidateAppHost : configuredAppHost;
-            if (File.Exists(appHost) && File.Exists(candidateCli))
+            string fullAppHost = Path.GetFullPath(options.ConfiguredAppHost);
+            if (!File.Exists(fullAppHost))
             {
-                return new LiveRunnerTooling(Path.GetFullPath(appHost), Path.GetFullPath(candidateCli));
+                throw new InvalidOperationException($"HEXALITH_G4_APPHOST points to a missing AppHost binary: '{fullAppHost}'.");
             }
+
+            List<(string Cli, bool IsSource)> pairedClis = PairedCliCandidates(fullAppHost);
+            List<string> rejections = [];
+            bool foundAnyPairedCli = false;
+            foreach ((string pairedCli, bool isSource) in pairedClis)
+            {
+                if (!File.Exists(pairedCli))
+                {
+                    continue;
+                }
+
+                foundAnyPairedCli = true;
+                if (IsCompatiblePair(fullAppHost, pairedCli, isSource, options, readVersion, out string? mismatch))
+                {
+                    return (fullAppHost, Path.GetFullPath(pairedCli));
+                }
+
+                rejections.Add($"'{Path.GetFullPath(pairedCli)}' ({mismatch})");
+            }
+
+            if (!foundAnyPairedCli)
+            {
+                throw new InvalidOperationException(
+                    $"HEXALITH_G4_APPHOST ('{fullAppHost}') has no paired Hexalith.Builds.Module.Cli.dll.");
+            }
+
+            throw new InvalidOperationException(
+                $"HEXALITH_G4_APPHOST ('{fullAppHost}') is incompatible with loaded Hexalith.Builds.Tooling ('{options.LoadedToolingVersion ?? "unavailable"}'): {string.Join("; ", rejections)}.");
         }
 
+        List<(string AppHost, string Cli, bool IsSource)> candidates = [];
+        if (!string.IsNullOrWhiteSpace(options.PublishedToolRoot))
+        {
+            candidates.Add((
+                Path.Combine(options.PublishedToolRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"),
+                Path.Combine(options.PublishedToolRoot, "Hexalith.Builds.Module.Cli.dll"),
+                false));
+        }
+
+        if (options.SourceMode)
+        {
+            candidates.Add((
+                SourceAppHostPathForRoot(options.BuildsRoot, options.Framework),
+                SourceCliPathForRoot(options.BuildsRoot, options.Framework),
+                true));
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.ToolingDirectory))
+        {
+            candidates.Add((
+                Path.Combine(options.ToolingDirectory, "g4-host", "Hexalith.Builds.Module.AppHost.dll"),
+                Path.Combine(options.ToolingDirectory, "Hexalith.Builds.Module.Cli.dll"),
+                false));
+        }
+
+        if (!string.IsNullOrWhiteSpace(options.PackageRoot))
+        {
+            string nugetToolRoot = Path.Combine(options.PackageRoot, "hexalith.builds.module.cli", options.ToolVersion, "tools", options.Framework, "any");
+            candidates.Add((
+                Path.Combine(nugetToolRoot, "g4-host", "Hexalith.Builds.Module.AppHost.dll"),
+                Path.Combine(nugetToolRoot, "Hexalith.Builds.Module.Cli.dll"),
+                false));
+        }
+
+        List<string> candidateRejections = [];
+        foreach ((string candidateAppHost, string candidateCli, bool isSource) in candidates)
+        {
+            if (!File.Exists(candidateAppHost) || !File.Exists(candidateCli))
+            {
+                continue;
+            }
+
+            if (IsCompatiblePair(candidateAppHost, candidateCli, isSource, options, readVersion, out string? mismatch))
+            {
+                return (Path.GetFullPath(candidateAppHost), Path.GetFullPath(candidateCli));
+            }
+
+            candidateRejections.Add($"'{Path.GetFullPath(candidateAppHost)}' ({mismatch})");
+        }
+
+        string rejectionDetail = candidateRejections.Count > 0
+            ? " Rejected candidates: " + string.Join("; ", candidateRejections) + "."
+            : string.Empty;
         throw new InvalidOperationException(
-            $"Live Builds runner binaries are unavailable for framework '{framework}'. Supply a prepared published tool root (-p:HexalithBuildsPublishedToolRoot), restore Hexalith.Builds.Module.Cli/{PlatformTestPins.ToolVersion}, or build Hexalith.Builds.Module.AppHost and Hexalith.Builds.Module.Cli in Debug.");
+            $"Live Builds runner binaries compatible with loaded Hexalith.Builds.Tooling ('{options.LoadedToolingVersion ?? "unavailable"}') are unavailable for framework '{options.Framework}'. Supply a prepared published tool root (-p:HexalithBuildsPublishedToolRoot), restore Hexalith.Builds.Module.Cli/{options.ToolVersion}, or (in Debug source mode) build matching Hexalith.Builds.Module.AppHost and Hexalith.Builds.Module.Cli binaries.{rejectionDetail}");
     }
 
     /// <summary>Follow the actual loaded Builds generation for current and retained source-host checks.</summary>
     internal static string SourceAppHostPath(string platformRoot)
+        => SourceAppHostPathForRoot(PlatformTestRepository.ReferenceRoot(platformRoot, "Hexalith.Builds"), TargetFramework());
+
+    private static string SourceAppHostPathForRoot(string buildsRoot, string framework) =>
+        Path.Combine(buildsRoot, "src", "hosts", "Hexalith.Builds.Module.AppHost", "bin", "Debug", framework, "Hexalith.Builds.Module.AppHost.dll");
+
+    private static string SourceCliPathForRoot(string buildsRoot, string framework) =>
+        Path.Combine(buildsRoot, "src", "libraries", "Hexalith.Builds.Module.Cli", "bin", "Debug", framework, "Hexalith.Builds.Module.Cli.dll");
+
+    private static List<(string Cli, bool IsSource)> PairedCliCandidates(string fullAppHost)
     {
-        return Path.Combine(platformRoot, "references", "Hexalith.Builds", "src", "hosts",
-            "Hexalith.Builds.Module.AppHost", "bin", "Debug", TargetFramework(), "Hexalith.Builds.Module.AppHost.dll");
+        List<(string Cli, bool IsSource)> paired = [];
+        string? appHostDir = Path.GetDirectoryName(fullAppHost);
+        if (!string.IsNullOrWhiteSpace(appHostDir))
+        {
+            if (string.Equals(Path.GetFileName(appHostDir), "g4-host", StringComparison.OrdinalIgnoreCase)
+                && Path.GetDirectoryName(appHostDir) is { Length: > 0 } parentDir)
+            {
+                paired.Add((Path.Combine(parentDir, "Hexalith.Builds.Module.Cli.dll"), false));
+            }
+
+            paired.Add((Path.Combine(appHostDir, "Hexalith.Builds.Module.Cli.dll"), false));
+        }
+
+        if (TryPairedSourceCliPath(fullAppHost) is string sourceCli)
+        {
+            paired.Add((sourceCli, true));
+        }
+
+        return paired;
     }
 
-    private static string SourceCliPath(string platformRoot, string framework) =>
-        Path.Combine(platformRoot, "references", "Hexalith.Builds", "src", "libraries",
-            "Hexalith.Builds.Module.Cli", "bin", "Debug", framework, "Hexalith.Builds.Module.Cli.dll");
+    private static string? TryPairedSourceCliPath(string fullAppHost)
+    {
+        DirectoryInfo? tfmDir = Directory.GetParent(fullAppHost);
+        DirectoryInfo? configDir = tfmDir?.Parent;
+        DirectoryInfo? binDir = configDir?.Parent;
+        DirectoryInfo? hostProjectDir = binDir?.Parent;
+        DirectoryInfo? hostsDir = hostProjectDir?.Parent;
+        DirectoryInfo? srcDir = hostsDir?.Parent;
+        if (tfmDir is null || configDir is null || binDir is null || hostProjectDir is null || hostsDir is null || srcDir is null)
+        {
+            return null;
+        }
+
+        if (!string.Equals(binDir.Name, "bin", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(hostProjectDir.Name, "Hexalith.Builds.Module.AppHost", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(hostsDir.Name, "hosts", StringComparison.OrdinalIgnoreCase)
+            || !string.Equals(srcDir.Name, "src", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        return Path.Combine(srcDir.FullName, "libraries", "Hexalith.Builds.Module.Cli", "bin", configDir.Name, tfmDir.Name, "Hexalith.Builds.Module.Cli.dll");
+    }
+
+    private static bool IsCompatiblePair(
+        string appHostPath,
+        string cliPath,
+        bool isSourceCandidate,
+        LiveRunnerResolutionOptions options,
+        Func<string, string?> readVersion,
+        out string? mismatchReason)
+    {
+        string? appHostVersion = readVersion(appHostPath);
+        string? cliVersion = readVersion(cliPath);
+        if (string.IsNullOrWhiteSpace(appHostVersion) || string.IsNullOrWhiteSpace(cliVersion))
+        {
+            mismatchReason = $"missing version metadata (AppHost '{appHostVersion}', Cli '{cliVersion}')";
+            return false;
+        }
+
+        bool loadedToolingIsPublished = PlatformPartiesValidationContext.IsPublishedPair(
+            options.LoadedToolingVersion,
+            options.LoadedToolingVersion,
+            options.ToolVersionRange);
+
+        if (loadedToolingIsPublished)
+        {
+            if (isSourceCandidate)
+            {
+                mismatchReason = $"source candidate cannot be paired with published Tooling '{options.LoadedToolingVersion}'";
+                return false;
+            }
+
+            string? appHostRefusal = PlatformPartiesValidationContext.PairRefusal(appHostVersion, options.LoadedToolingVersion, options.ToolVersionRange);
+            if (appHostRefusal is not null)
+            {
+                mismatchReason = appHostRefusal;
+                return false;
+            }
+
+            string? cliRefusal = PlatformPartiesValidationContext.PairRefusal(cliVersion, options.LoadedToolingVersion, options.ToolVersionRange);
+            if (cliRefusal is not null)
+            {
+                mismatchReason = cliRefusal.Replace("AppHost", "Cli", StringComparison.Ordinal);
+                return false;
+            }
+
+            mismatchReason = null;
+            return true;
+        }
+
+        if (!TryExtractCommit(options.LoadedToolingVersion, out string? toolingCommit))
+        {
+            mismatchReason = $"loaded Tooling version '{options.LoadedToolingVersion}' has no Git commit identity";
+            return false;
+        }
+
+        if (isSourceCandidate)
+        {
+            if (!options.SourceMode)
+            {
+                mismatchReason = "source runner binaries are not permitted outside source mode";
+                return false;
+            }
+
+            if (!TryExtractCommit(appHostVersion, out string? appHostCommit)
+                || !TryExtractCommit(cliVersion, out string? cliCommit)
+                || !string.Equals(appHostCommit, toolingCommit, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(cliCommit, toolingCommit, StringComparison.OrdinalIgnoreCase))
+            {
+                mismatchReason = $"source pair commit mismatch (AppHost '{appHostVersion}', Cli '{cliVersion}', Tooling '{options.LoadedToolingVersion}')";
+                return false;
+            }
+
+            mismatchReason = null;
+            return true;
+        }
+
+        string? publishedPairRefusal = PlatformPartiesValidationContext.PairRefusal(appHostVersion, cliVersion, options.ToolVersionRange);
+        if (publishedPairRefusal is not null)
+        {
+            mismatchReason = publishedPairRefusal.Replace("Tooling", "Cli", StringComparison.Ordinal);
+            return false;
+        }
+
+        if (!TryExtractCommit(appHostVersion, out string? publishedCommit)
+            || !string.Equals(publishedCommit, toolingCommit, StringComparison.OrdinalIgnoreCase))
+        {
+            mismatchReason = $"published pair '{appHostVersion}' does not match loaded Tooling commit '{toolingCommit}'";
+            return false;
+        }
+
+        mismatchReason = null;
+        return true;
+    }
+
+    private static bool TryExtractCommit(string? informationalVersion, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? commit)
+    {
+        commit = null;
+        if (string.IsNullOrWhiteSpace(informationalVersion))
+        {
+            return false;
+        }
+
+        int separator = informationalVersion.IndexOf('+', StringComparison.Ordinal);
+        if (separator < 0)
+        {
+            return false;
+        }
+
+        string candidate = informationalVersion[(separator + 1)..].Trim();
+        if (candidate.Length is not (40 or 64) || !candidate.All(Uri.IsHexDigit))
+        {
+            return false;
+        }
+
+        commit = candidate;
+        return true;
+    }
 
     private static string TargetFramework() => typeof(CompositionEngine).Assembly
         .GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()?.FrameworkName switch
