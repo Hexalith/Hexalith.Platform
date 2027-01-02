@@ -691,6 +691,52 @@
             "changeClass": "additive",
             "declarationSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3"
           }
+        },
+        {
+          "version": "8.3.1",
+          "commit": "d1bb61803ca8d22bf77085546307c7121498c6f1",
+          "packages": [
+            {
+              "id": "Hexalith.Tenants.Aspire",
+              "sha256": "b23333b3f5760c0d0a91cb181bfd5a3ad9d5a5c179852d4c9fc3544c35d3b6be"
+            },
+            {
+              "id": "Hexalith.Tenants.Client",
+              "sha256": "6b555794ca73e73999b567fbb446bec612f6902557a5dc3ae06f93d5805ca14e"
+            },
+            {
+              "id": "Hexalith.Tenants.Contracts",
+              "sha256": "a13be5cc03d16183bab5775764002e2c77de9ecb325efad9c444995a8c6f9434"
+            },
+            {
+              "id": "Hexalith.Tenants.Server",
+              "sha256": "ca9fff96fa4ce669653011780b7ff143e1fe2c01c27ba716cd6eb8c28811660d"
+            },
+            {
+              "id": "Hexalith.Tenants.Testing",
+              "sha256": "da69da629e9c7b1e5cf78680f26859423fbb8da61dff2e6c861d4eba08846f81"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/tenants",
+              "digest": "sha256:34ee86f3f812b7985cb343ac954ec993f3d7f215161395a524967d1fb39895d7"
+            },
+            {
+              "name": "registry.hexalith.com/tenants-api",
+              "digest": "sha256:cc4cd8759480610a33dccfe8c7936cb3c91433f2120ed5768286bc2ce7379b14"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Tenants/releases/tag/v8.3.1",
+            "https://github.com/Hexalith/Hexalith.Tenants/actions/runs/52972653059",
+            "https://github.com/Hexalith/Hexalith.Tenants/releases/download/v8.3.1/hexalith-package-publication.v1.json"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "5343ced672855f9d075eb3ec1b18e0f335329ebda5414e1993a67048255038a3"
+          }
         }
       ]
     },
@@ -1161,6 +1207,84 @@
           "classification": {
             "changeClass": "additive",
             "declarationSha256": "68e0bcec9ee9d57cb60745ed613297f7a2f78ff8697997c353cbfbde15860b65"
+          }
+        },
+        {
+          "version": "4.7.0",
+          "commit": "f816920c839893ced2eefa924e9ab67d160dd6f1",
+          "packages": [
+            {
+              "id": "Hexalith.Memories.Aspire",
+              "sha256": "0c65983f3f022b8eec0aaf16ded7f0e8eaa496f10f9f0b8731d940066796c314"
+            },
+            {
+              "id": "Hexalith.Memories.Cli",
+              "sha256": "e0f253bdd1425a14dc3e810868b0de0aa126d7ad28fb73adb244a8c3acceb7dd"
+            },
+            {
+              "id": "Hexalith.Memories.Client.Rest",
+              "sha256": "0abdf0c55d025bbaa091bb93c0032984e99bb38a5b4470d930e3ab252cb6976b"
+            },
+            {
+              "id": "Hexalith.Memories.Contracts",
+              "sha256": "22d253b95be13e25c266a40012055f321bf5d2cea52f822bf7145c05c7e0f0dd"
+            },
+            {
+              "id": "Hexalith.Memories.EventStore",
+              "sha256": "9f3a5d85ae997f7d27138c02986316c086862adee74c7e004be91f53559db840"
+            },
+            {
+              "id": "Hexalith.Memories.EventStoreExtensions",
+              "sha256": "5993c2356c8df4763de68bbdbef0a67c609183dd62f42f6001e7842d1aaa004e"
+            },
+            {
+              "id": "Hexalith.Memories.Mcp",
+              "sha256": "5ff4fb68589a7cb159834e960a2f71542d176cf62dcff536fe0f345d0b579494"
+            },
+            {
+              "id": "Hexalith.Memories.Redis",
+              "sha256": "31edbf8ff6d3b2c6f0d518bce8bbe0d1bcaa7cd24a40460dbaae6474b192eb31"
+            },
+            {
+              "id": "Hexalith.Memories.ServiceDefaults",
+              "sha256": "9d3527b9f4ea8b0aa26cac0ee048eaa0c884f11360e92cc9217faf10793b5595"
+            },
+            {
+              "id": "Hexalith.Memories.Telemetry",
+              "sha256": "89b4bf85e1adc2491e84e2442372e9cb5b9806e6928225e62147428122929392"
+            }
+          ],
+          "images": [
+            {
+              "name": "registry.hexalith.com/memories",
+              "digest": "sha256:8452125d8fc5fa4f31a297751e88565738918c254d1a5b1c3c62dbee9f5801f8"
+            },
+            {
+              "name": "registry.hexalith.com/memories-access-telemetry",
+              "digest": "sha256:ec1984596181b972c224b1cb3f3fa0460e031037a65320beed5c1435d8d9bd5a"
+            },
+            {
+              "name": "registry.hexalith.com/memories-access-telemetry-clock",
+              "digest": "sha256:67d81a2e3bccb8311b99c5a6ba3b7e65160ed78c636b616569a0882ffa11e035"
+            },
+            {
+              "name": "registry.hexalith.com/memories-domain-service",
+              "digest": "sha256:c86427d6c1fbfc1511096ea8fbb9e3ed5cc1e29a00b7e7088232b2710d20fb66"
+            },
+            {
+              "name": "registry.hexalith.com/memories-mcp",
+              "digest": "sha256:83ee3870da851068d6efab9f3f47a8c7d9259357151feb7df966062e99f06e8e"
+            }
+          ],
+          "attestation": null,
+          "evidence": [
+            "https://github.com/Hexalith/Hexalith.Memories/releases/tag/v4.7.0",
+            "https://github.com/Hexalith/Hexalith.Memories/actions/runs/52972631344",
+            "https://github.com/Hexalith/Hexalith.Memories/releases/download/v4.7.0/hexalith-package-publication.v1.json"
+          ],
+          "classification": {
+            "changeClass": "additive",
+            "declarationSha256": "309472350b25bb265584de0e12d15560da379590e24aaf60d50fec916d99a648"
           }
         }
       ]
@@ -2637,6 +2761,11 @@
         "changeClass": "additive"
       },
       {
+        "module": "memories",
+        "version": "4.7.0",
+        "changeClass": "additive"
+      },
+      {
         "module": "parties",
         "version": "4.0.1",
         "changeClass": "additive"
@@ -2704,6 +2833,11 @@
       {
         "module": "tenants",
         "version": "8.3.0",
+        "changeClass": "additive"
+      },
+      {
+        "module": "tenants",
+        "version": "8.3.1",
         "changeClass": "additive"
       }
     ],
