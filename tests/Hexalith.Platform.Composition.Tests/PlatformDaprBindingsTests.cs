@@ -125,7 +125,12 @@ public sealed partial class PlatformAppModelTests
             {
                 var sidecar = server.Annotations.OfType<DaprSidecarAnnotation>().Single().Sidecar.Annotations.OfType<DaprSidecarOptionsAnnotation>().Single().Options;
                 string subscriptions = sidecar.ResourcesPaths.Single();
-                Directory.GetFiles(subscriptions, "*.yaml").Length.ShouldBe(3);
+                string[] subscriptionFiles = Directory.GetFiles(subscriptions, "*.yaml");
+                subscriptionFiles.Length.ShouldBe(2);
+                JsonElement[] subscriptionDocuments = subscriptionFiles.Select(file => JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(file))).ToArray();
+                subscriptionDocuments.ShouldContain(sub => sub.GetProperty("scopes")[0].GetString() == "memories" && sub.GetProperty("spec").GetProperty("topic").GetString() == "memories-events" && sub.GetProperty("spec").GetProperty("routes").GetProperty("default").GetString() == "/events/ingest");
+                subscriptionDocuments.ShouldContain(sub => sub.GetProperty("scopes")[0].GetString() == "parties" && sub.GetProperty("spec").GetProperty("topic").GetString() == "system.tenants.events" && sub.GetProperty("spec").GetProperty("routes").GetProperty("default").GetString() == "/tenants/events");
+                subscriptionDocuments.ShouldNotContain(sub => sub.GetProperty("spec").GetProperty("topic").GetString() == "*.*.projection-changed");
                 using JsonDocument acl = JsonDocument.Parse(File.ReadAllText(sidecar.Config!));
                 acl.RootElement.GetProperty("spec").GetProperty("mtls").GetProperty("enabled").GetBoolean().ShouldBeTrue();
                 Dictionary<string, object> environment = [];

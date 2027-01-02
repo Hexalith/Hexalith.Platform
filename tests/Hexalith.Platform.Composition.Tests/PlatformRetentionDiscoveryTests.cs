@@ -70,7 +70,10 @@ public sealed partial class PlatformAppModelTests
                 configuration.ContainsKey("timeout").ShouldBeFalse();
                 string appId = service.Annotations.OfType<PlatformServerAnnotation>().Single().Binding.AppId;
                 int sentryPort = builder.Resources.Single(resource => resource.Name == "dapr-sentry").Annotations.OfType<EndpointAnnotation>().Single(endpoint => endpoint.Name == "grpc").Port!.Value;
-                IReadOnlyDictionary<string, string> baselineFiles = PlatformDaprBindings.Resolve(PlatformDeclarationSet.Load(Options(active: "memories")))
+                PlatformDaprBindings baselineBindings = PlatformDaprBindings.Resolve(PlatformDeclarationSet.Load(Options(active: "memories")));
+                baselineBindings.HasMemoriesReadDeclaration.ShouldBeTrue();
+                baselineBindings.AllowInvocation("eventstore", "memories", PlatformRoutingCatalogBootstrap.MemoriesReadPath, "POST");
+                IReadOnlyDictionary<string, string> baselineFiles = baselineBindings
                     .Render(Path.Combine(Root, "DaprComponents", "reference"), 1234, 2345, "offline-secrets", null, "localhost:" + sentryPort);
                 JsonNode expected = ParseDiscoveryConfiguration(baselineFiles["accesscontrol." + appId + ".yaml"]);
                 JsonNode actual = ParseDiscoveryConfiguration(File.ReadAllText(sidecar.Config!));

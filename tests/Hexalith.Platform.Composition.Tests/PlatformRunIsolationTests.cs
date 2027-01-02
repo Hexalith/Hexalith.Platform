@@ -326,26 +326,68 @@ public sealed partial class PlatformAppModelTests
     public async Task TechnicalSuiteAttributesInfrastructureToItsActualPlatformDeclarationAsync()
     {
         string workspace = Path.Combine(Path.GetTempPath(), "platform-explicit-owner-" + Guid.NewGuid().ToString("N"));
+        string? renderedDirectory = null;
         try
         {
-            CompositionRunPlan initial = await BuildIsolationPlanAsync(workspace, selected: false);
-            CompositionRunPlan plan = initial with
+            string manifest = Path.GetFullPath(Path.Combine(Root, PlatformDeclarationSet.CompleteManifest));
+            Hexalith.Builds.Tooling.Workspace.SourceMapping resolved = await Hexalith.Builds.Tooling.Workspace.WorkspaceRootResolver
+                .ResolveAsync(manifest, Hexalith.Builds.Tooling.Workspace.WorkspaceMode.Source, TestContext.Current.CancellationToken);
+            resolved.IdentityFindings.ShouldAllBe(finding => finding.RuleId == "HXW010");
+            Hexalith.Builds.Tooling.Workspace.SourceMapping mapping = resolved with { IdentityFindings = [] };
+            string completeWorkspace = Path.Combine(workspace, "complete");
+            string tenantsRoot = mapping.Entries.Single(entry => entry.Identity.Equals("Hexalith.Tenants", StringComparison.OrdinalIgnoreCase)).Path!;
+            CompositionRunPlan plan = CompositionRunPlanFactory.Create(CompositionRunPlanFactory.NewRunId(), completeWorkspace, Path.Combine(completeWorkspace, "dapr-home"),
+                CompositionPortAllocator.Allocate(1), [], [], mapping, [manifest], PlatformDeclarationSet.CompleteModule) with
             {
-                PlatformDeclarationPaths = [Path.Combine(Root, "eng/test-environment-provisioning/manifest.v2.json")],
-                PlatformActiveModule = "platform",
+                StartupTasks = [new CompositionStartupTask("tenants", "create-synthetic-tenant",
+                    Path.GetFullPath(Path.Combine(tenantsRoot, "module", "tasks", "create-synthetic-tenant.py")), [])
+                {
+                    Scope = CompositionStartupTasks.EnvironmentCreationScope,
+                    InvocationPath = CompositionStartupTasks.InvocationPathFor(completeWorkspace, "tenants", "create-synthetic-tenant"),
+                }],
             };
+            await CompositionDaprComponentRenderer.WriteAsync(plan, TestContext.Current.CancellationToken);
+
+            CompositionRunPlan nonRootPlatform = plan with
+            {
+                PlatformDeclarationPaths = [Path.Combine(Root, "eng", "test-environment-provisioning", "manifest.v2.json")],
+            };
+            var nonRootBuilder = Builder();
+            nonRootBuilder.Environment.EnvironmentName = "Development";
+            Should.Throw<InvalidDataException>(() => PlatformAppModel.ComposeRun(nonRootBuilder, nonRootPlatform, CompositionSigningKey.Create(), null))
+                .Message.ShouldContain(manifest);
+            nonRootBuilder.Resources.ShouldBeEmpty();
+
             var builder = Builder();
+            builder.Environment.EnvironmentName = "Development";
             PlatformAppModel.ComposeRun(builder, plan, CompositionSigningKey.Create(), null);
             builder.Resources.ShouldNotBeEmpty();
+            renderedDirectory = builder.Resources.OfType<ContainerResource>()
+                .Single(resource => resource.Name == "platform-local-realm")
+                .Annotations.OfType<ContainerMountAnnotation>()
+                .Single(mount => mount.Target == PlatformLocalRealm.ImportContainerDirectory + "hexalith-local-realm.json").Source is { } realmMount
+                ? Path.GetDirectoryName(realmMount) : null;
+            List<string> platformOwned = [];
             foreach (IResource resource in builder.Resources)
             {
                 PlatformServerAnnotation? server = resource.Annotations.OfType<PlatformServerAnnotation>().SingleOrDefault()
                     ?? builder.Resources.FirstOrDefault(candidate => candidate.Annotations.OfType<DaprSidecarAnnotation>().Any(annotation => ReferenceEquals(annotation.Sidecar, resource)))?.Annotations.OfType<PlatformServerAnnotation>().SingleOrDefault();
-                string expected = server is null ? "platform" : PlatformDeclarationSet.Id(server.Binding.Module.Declaration);
+                string expected = server is not null ? PlatformDeclarationSet.Id(server.Binding.Module.Declaration)
+                    : resource.Name is "memories-vectors" or "memories-graph" or "memories-retention-postgresql" ? "memories"
+                    : resource.Name == "projects-conversation-start-setup" ? "projects"
+                    : PlatformDeclarationSet.CompleteModule;
                 resource.Annotations.OfType<PlatformResourceOwnerAnnotation>().Single().ModuleId.ShouldBe(expected, resource.Name);
+                if (expected == PlatformDeclarationSet.CompleteModule) platformOwned.Add(resource.Name);
             }
+            platformOwned.ShouldContain("redis");
+            platformOwned.ShouldContain("dapr-sentry");
+            platformOwned.ShouldContain("platform-local-realm");
         }
-        finally { if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true); }
+        finally
+        {
+            if (renderedDirectory is not null && Directory.Exists(renderedDirectory)) Directory.Delete(renderedDirectory, recursive: true);
+            if (Directory.Exists(workspace)) Directory.Delete(workspace, recursive: true);
+        }
     }
 
     [Theory]
